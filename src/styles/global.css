@@ -144,11 +144,11 @@ tbody tr:nth-child(even):hover { background: #F1F5F9; }
 .badge-purple { background: #EDE9FE; color: #5B21B6; }
 
 /* ── Page layout ── */
+/* Lo spazio per il menu laterale lo dà già .main-area (AppLayout.css): qui niente margine,
+   altrimenti il contenuto si sposta a destra due volte. */
 .page-wrapper {
-  margin-left: var(--sidebar-width);
   padding-top: var(--topbar-height);
   min-height: 100vh;
-  transition: margin-left 0.25s;
 }
 .page-content { padding: 24px; }
 .page-title {
@@ -160,7 +160,6 @@ tbody tr:nth-child(even):hover { background: #F1F5F9; }
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
-  .page-wrapper { margin-left: 0; }
   .page-content { padding: 16px; }
 }
 
