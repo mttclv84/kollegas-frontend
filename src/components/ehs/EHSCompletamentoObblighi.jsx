@@ -139,6 +139,12 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
     }
     return <span title={titolo} style={{ fontSize: 15 }}>{SEMAFORO[s.stato].icona}</span>
   }
+  // Long Absence: pallino visibile ma sbiadito, perché non entra nei conteggi.
+  const cellaPersona = (p, s) => {
+    const contenuto = cella(s)
+    if (!p.long_absence || !s) return contenuto
+    return <span title="Long Absence: non conteggiato" style={{ opacity: 0.3 }}>{contenuto}</span>
+  }
 
   return (
     <div>
@@ -203,7 +209,7 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
                   {p.mansioni.length > 0 && <div style={{ fontSize: 11 }}>{p.mansioni.join(', ')}</div>}
                 </td>
                 {dati.corsi.map(c => (
-                  <td key={c.id} style={{ textAlign: 'center', padding: 4 }}>{cella(p.stati[c.id])}</td>
+                  <td key={c.id} style={{ textAlign: 'center', padding: 4 }}>{cellaPersona(p, p.stati[c.id])}</td>
                 ))}
               </tr>
             ))}
