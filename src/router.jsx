@@ -41,12 +41,12 @@ function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
   return children
 }
 
-// Il livello 'fornitore' ha accesso solo alla sezione EHS: qualunque altra rotta
+// Il livello 'fornitore' ha accesso solo alla sezione EHS (più Assistenza e Guida): qualunque altra rotta
 // (comprese quelle senza `roles`, quindi altrimenti aperte a tutti) lo rimanda a /ehs.
 function FornitoreGuard({ children }) {
   const { user } = useAuth()
   const location = useLocation()
-  if (user?.livello_accesso === 'fornitore' && !location.pathname.startsWith('/ehs') && location.pathname !== '/assistenza') {
+  if (user?.livello_accesso === 'fornitore' && !location.pathname.startsWith('/ehs') && location.pathname !== '/assistenza' && location.pathname !== '/guida') {
     return <Navigate to="/ehs" replace />
   }
   return children
@@ -89,7 +89,7 @@ export const router = createBrowserRouter([
       { path: 'richieste', element: <ProtectedRoute roles={['admin','ho']}><RichiesteModifica ambito="altro" /></ProtectedRoute> },
       { path: 'richieste-password', element: <ProtectedRoute roles={['admin']}><RichiesteResetPassword /></ProtectedRoute> },
       { path: 'assistenza', element: <Assistenza /> },
-      { path: 'guida', element: <ProtectedRoute roles={['admin','ho','area','store']}><Guida /></ProtectedRoute> },
+      { path: 'guida', element: <ProtectedRoute roles={['admin','ho','area','store','fornitore']}><Guida /></ProtectedRoute> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },

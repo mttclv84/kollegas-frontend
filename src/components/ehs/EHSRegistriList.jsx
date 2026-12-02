@@ -6,6 +6,11 @@ import BadgeLA from '../ui/BadgeLA'
 
 const CONFERMA_ELIMINA = 'ELIMINARE DEFINITIVAMENTE'
 
+// Documento già scaricato e conservato nell'archivio aziendale (Archivio documenti EHS).
+const Ark = () => (
+  <span title="Archiviato nell'archivio aziendale" style={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.05em', color: '#B6BCC6' }}>ARK</span>
+)
+
 function EliminaRegistroModal({ registro, onClose, onDeleted }) {
   const [testo, setTesto] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -146,7 +151,8 @@ export function RegistroViewerModal({ registro, onClose, onDocumentoEliminato })
               border: 'none', borderRadius: 6, padding: '6px 12px', cursor: 'pointer', fontSize: 13,
               background: d.id === documentoId ? '#10B981' : '#fff', color: d.id === documentoId ? '#fff' : '#374151',
             }}>
-              {d.archiviato_il ? '📦' : d.disponibile === false ? '⚠️' : '📎'} {d.tipo === 'attestati' ? 'Attestati' : 'Presenze'} · {d.nome_originale || `Documento ${d.id}`}
+              {d.disponibile === false && !d.archiviato_il ? '⚠️' : '📎'} {d.tipo === 'attestati' ? 'Attestati' : 'Presenze'} · {d.nome_originale || `Documento ${d.id}`}
+              {d.archiviato_il && <> <Ark /></>}
             </button>
           ))}
         </div>
@@ -300,7 +306,6 @@ export default function EHSRegistriList() {
               <tbody>
                 {registri.map(r => {
                   const persi = (r.documenti || []).filter(d => d.disponibile === false && !d.archiviato_il).length
-                  const archiviati = (r.documenti || []).filter(d => d.archiviato_il).length
                   return (
                     <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => setViewing(r)}>
                       <td>
@@ -317,19 +322,16 @@ export default function EHSRegistriList() {
                       <td>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'flex-start' }}>
                           {[['presenze', 'Presenze', r.presenze_caricate_il], ['attestati', 'Attestati', r.attestati_caricati_il]].map(([tipo, label, completata]) => (
-                            <span key={tipo} style={{
-                              fontSize: 11, fontWeight: 600, borderRadius: 4, padding: '1px 7px', whiteSpace: 'nowrap',
-                              background: completata ? '#D1FAE5' : '#FEF3C7', color: completata ? '#065F46' : '#92400E',
-                            }}>
-                              {completata ? '✓' : '⏳'} {label} ({(r.documenti || []).filter(d => d.tipo === tipo).length})
+                            <span key={tipo} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{
+                                fontSize: 11, fontWeight: 600, borderRadius: 4, padding: '1px 7px', whiteSpace: 'nowrap',
+                                background: completata ? '#D1FAE5' : '#FEF3C7', color: completata ? '#065F46' : '#92400E',
+                              }}>
+                                {completata ? '✓' : '⏳'} {label} ({(r.documenti || []).filter(d => d.tipo === tipo).length})
+                              </span>
+                              {(r.documenti || []).some(d => d.tipo === tipo && d.archiviato_il) && <Ark />}
                             </span>
                           ))}
-                          {archiviati > 0 && (
-                            <span style={{ fontSize: 11, color: '#6B7280', whiteSpace: 'nowrap' }}
-                              title="Documenti archiviati: si consultano nell'archivio aziendale">
-                              📦 {archiviati} archiviati
-                            </span>
-                          )}
                           {persi > 0 && (
                             <span style={{ fontSize: 11, color: '#991B1B', whiteSpace: 'nowrap' }}
                               title="File andati persi sul server prima dell'archivio nel database: vanno ricaricati">
