@@ -93,7 +93,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const puoAnnullare = sessione && !['COMPLETATA', 'ANNULLATA', 'RIFIUTATA'].includes(sessione.stato) && (
     isStoreProprietario || isAdmin || isMioFornitore
   )
-  const puoRimuoverePartecipanti = sessione?.stato === 'CONFERMATA' && (isStoreProprietario || isAdmin || isMioFornitore)
+  const puoRimuoverePartecipanti = sessione?.stato === 'CONFERMATA' && (isStoreProprietario || isAdmin)
 
   const senzaFornitore = sessione && (
     sessione.stato === 'NON_DISPONIBILE' || (sessione.stato === 'RICHIESTA_INVIATA' && !sessione.fornitore)
@@ -194,7 +194,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
 
   const handleProponiData = () => {
     if (!nuovaData) { toast.error('Seleziona data e ora.'); return }
-    if (!docenteNome.trim() || !docenteTelefono.trim()) { toast.error('Nome e telefono del docente sono obbligatori.'); return }
+    if (!docenteNome.trim() || !docenteTelefono.trim()) { toast.error('Nome del docente e telefono (docente o ente) sono obbligatori.'); return }
     const online = modalitaScelta === 'ONLINE'
     const link = linkOnline.trim() || sessione.link_online
     if (online && !link) { toast.error('Inserisci il link alla call.'); return }
@@ -373,7 +373,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                 style={{ background: presenze[p.id] === false ? '#EF4444' : '#F3F4F6', color: presenze[p.id] === false ? '#fff' : '#374151' }}
                 onClick={() => setPresenze(prev => ({ ...prev, [p.id]: false }))}
               >✕</button>
-              {presenze[p.id] === false && (
+              {presenze[p.id] === false && !isFornitore && (
                 <input className="form-control" placeholder="Motivo (opz.)" style={{ maxWidth: 160 }}
                   value={motivi[p.id] || ''}
                   onChange={e => setMotivi(prev => ({ ...prev, [p.id]: e.target.value }))} />
@@ -440,7 +440,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
               <div className="detail-row"><span>Data proposta</span><strong>{sessione.data_proposta ? new Date(sessione.data_proposta).toLocaleString('it-IT') : '—'}</strong></div>
               <div className="detail-row"><span>Data confermata</span><strong>{sessione.data_confermata ? new Date(sessione.data_confermata).toLocaleString('it-IT') : '—'}</strong></div>
               <div className="detail-row"><span>Docente</span><strong>{sessione.docente_nome || '—'} {sessione.docente_telefono ? `— ${sessione.docente_telefono}` : ''}</strong></div>
-              <div className="detail-row"><span>Contatto negozio</span><strong>{sessione.contatto_negozio_nome || '—'}</strong></div>
+              <div className="detail-row"><span>Contatto negozio</span><strong>{sessione.contatto_negozio_nome || '—'}{sessione.contatto_negozio_telefono ? ` — ${sessione.contatto_negozio_telefono}` : ''}</strong></div>
               {sessione.creata_dal_fornitore && (
                 <div className="detail-row"><span>Origine</span><strong>Aula creata dal fornitore</strong></div>
               )}
@@ -554,7 +554,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                 <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                   <input className="form-control" placeholder="Nome docente *" value={docenteNome}
                     onChange={e => setDocenteNome(e.target.value)} />
-                  <input className="form-control" placeholder="Telefono docente *" value={docenteTelefono}
+                  <input className="form-control" placeholder="Telefono docente o ente *" value={docenteTelefono}
                     onChange={e => setDocenteTelefono(e.target.value)} />
                 </div>
                 {campiPartecipanti}

@@ -44,7 +44,7 @@ export default function EHSAulaFornitoreModal({ dataIniziale, onClose, onCreated
   const handleCrea = async () => {
     if (!corso || !negozio) { toast.error('Seleziona corso e negozio.'); return }
     if (!data || !data.includes('T') || data.endsWith('T')) { toast.error('Seleziona data e ora.'); return }
-    if (!docenteNome.trim() || !docenteTelefono.trim()) { toast.error('Nome e telefono del docente sono obbligatori.'); return }
+    if (!docenteNome.trim() || !docenteTelefono.trim()) { toast.error('Nome del docente e telefono (docente o ente) sono obbligatori.'); return }
     const online = modalita === 'ONLINE'
     const minimo = Number(partMin), massimo = Number(partMax)
     // Online nessun minimo: la formazione si svolge a prescindere, serve solo il massimo.
@@ -125,7 +125,7 @@ export default function EHSAulaFornitoreModal({ dataIniziale, onClose, onCreated
               <div style={{ display: 'flex', gap: 8 }}>
                 <input className="form-control" placeholder="Nome docente *" value={docenteNome}
                   onChange={e => setDocenteNome(e.target.value)} />
-                <input className="form-control" placeholder="Telefono docente *" value={docenteTelefono}
+                <input className="form-control" placeholder="Telefono docente o ente *" value={docenteTelefono}
                   onChange={e => setDocenteTelefono(e.target.value)} />
               </div>
             </div>
