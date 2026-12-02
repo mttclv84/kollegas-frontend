@@ -20,7 +20,7 @@ const NAV_ITEMS = [
       { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
       { to: '/ehs/stats', label: 'Stats EHS', icon: <EhsIcon nome="stats" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: <EhsIcon nome="archivio" />, roles: ['admin', 'admin_ehs'], archivioBadge: true },
-      { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'] },
+      { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'], inserimentiBadge: true },
     ],
   },
   { divider: true },
@@ -84,6 +84,8 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   // Promemoria archivio mensile: documenti EHS dei mesi precedenti ancora in Kollegas.
   const [archivioBadge, setArchivioBadge] = useState(0)
   const [resetBadge, setResetBadge] = useState(0)
+  // Inserimenti manuali di formazione EHS chiesti dagli store, da approvare.
+  const [inserimentiBadge, setInserimentiBadge] = useState(0)
 
   // Disattivazioni di attività chieste dagli HO, da approvare: pallino su Richieste di Modifica.
   const [disattivazioniBadge, setDisattivazioniBadge] = useState(0)
@@ -107,6 +109,12 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
       .then(({ data }) => setArchivioBadge(data.esportazione_aperta ? 0 : (data.mesi_precedenti || 0)))
       .catch(() => {})
   }, [user, location.pathname === '/ehs/archivio'])
+
+  useEffect(() => {
+    if (!user || !can(['admin', 'admin_ehs'])) return
+    api.get('/ehs/richieste-inserimento/', { params: { stato: 'pending' } })
+      .then(({ data }) => setInserimentiBadge(data.length)).catch(() => {})
+  }, [user, location.pathname])
 
   useEffect(() => {
     if (!user || !can(['admin', 'ho'])) return
@@ -192,6 +200,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                     {visibleChildren.map(child => {
                       const hasAccBadge = (child.accountBadge && accountBadge > 0 && can(['admin', 'ho']))
                         || (child.archivioBadge && archivioBadge > 0)
+                        || (child.inserimentiBadge && inserimentiBadge > 0)
                       if (child.lockedRoles && can(child.lockedRoles)) {
                         return (
                           <span

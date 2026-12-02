@@ -159,6 +159,63 @@ function NuovaFormazioneModal({ persona, corsi, onClose, onSalvata }) {
   )
 }
 
+// Lo store non registra direttamente: invia una richiesta che Admin o EHS Admin
+// approvano in "Richieste di modifica EHS".
+function RichiestaInserimentoModal({ persona, corsi, onClose, onInviata }) {
+  const [form, setForm] = useState({ corso: '', data: '', motivazione: '' })
+  const [saving, setSaving] = useState(false)
+  const setF = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const oggi = new Date().toISOString().slice(0, 10)
+
+  const invia = async (e) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await api.post('/ehs/richieste-inserimento/', { utente: persona.id, ...form })
+      toast.success("Richiesta inviata: la formazione comparirà dopo l'approvazione dell'EHS Admin.")
+      onInviata()
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Errore.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title={`Registra formazione — ${persona.nome_completo}`} onClose={onClose}>
+      <form onSubmit={invia}>
+        <p style={{ fontSize: 13, color: '#6B7280', marginTop: 0 }}>
+          Per una formazione già svolta che non risulta in Kollegas. La richiesta va all'EHS Admin, che la approva.
+        </p>
+        <div className="form-group">
+          <label className="form-label">Formazione *</label>
+          <select className="form-control" value={form.corso} onChange={e => setF('corso', e.target.value)} required>
+            <option value="">Seleziona formazione...</option>
+            {corsi.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Data in cui è stata svolta *</label>
+          <input type="date" className="form-control" style={{ maxWidth: 200 }} value={form.data} max={oggi}
+            onChange={e => setF('data', e.target.value)} required />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Motivazione *</label>
+          <textarea className="form-control" rows={3} value={form.motivazione} required
+            placeholder="Es. aula svolta con un fornitore esterno, attestato disponibile in negozio"
+            onChange={e => setF('motivazione', e.target.value)} />
+        </div>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Annulla</button>
+          <button type="submit" className="btn btn-primary" disabled={saving || !form.motivazione.trim()}>
+            {saving ? 'Invio...' : 'Invia richiesta'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 // Conferma forzata: il pulsante si abilita solo scrivendo esattamente ELIMINA.
 function ConfermaEliminaModal({ formazione, persona, onClose, onConferma }) {
   const [testo, setTesto] = useState('')
@@ -208,6 +265,14 @@ function PersoneRegistro({ matrice }) {
   const [persone, setPersone] = useState([])
   const [loading, setLoading] = useState(false)
   const [nuova, setNuova] = useState(null)
+  // Store: richieste di inserimento del negozio (in attesa o rifiutate), mostrate sotto la persona.
+  const [richieste, setRichieste] = useState([])
+  const caricaRichieste = useCallback(() => {
+    if (!isStore) return
+    api.get('/ehs/richieste-inserimento/').then(({ data }) => setRichieste(data.filter(r => r.stato !== 'approvata')))
+      .catch(() => {})
+  }, [isStore])
+  useEffect(caricaRichieste, [caricaRichieste])
   const [daEliminare, setDaEliminare] = useState(null) // { formazione, persona }
   // Ricerca "aperta": anche solo il cognome, su tutti i negozi (lo store sul proprio).
   const [cerca, setCerca] = useState('')
@@ -309,7 +374,7 @@ function PersoneRegistro({ matrice }) {
                     {inRicerca && p.store_nome && (
                       <div style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>{p.store_nome}</div>
                     )}
-                    {gestisceRegistro && (
+                    {(gestisceRegistro || isStore) && (
                       <div>
                         <button className="btn btn-ghost btn-sm" style={{ padding: '2px 0', fontSize: 12 }}
                           onClick={() => setNuova(p)}>+ registra formazione</button>
@@ -338,6 +403,13 @@ function PersoneRegistro({ matrice }) {
                   </td>
                   <td style={{ padding: '6px 8px' }}>
                     {p.formazioni.length === 0 && <span style={{ color: '#9CA3AF' }}>Nessuna formazione registrata</span>}
+                    {richieste.filter(r => r.utente === p.id).map(r => (
+                      <div key={`r-${r.id}`} style={{ fontSize: 12, marginBottom: 2, color: r.stato === 'pending' ? '#1D4ED8' : '#991B1B' }}
+                        title={`Motivazione: ${r.motivazione}`}>
+                        {r.stato === 'pending' ? '⏳' : '✕'} <strong>{r.corso_nome}</strong> {fmtData(r.data)} ·{' '}
+                        {r.stato === 'pending' ? "in attesa di approvazione" : `rifiutata${r.processed_by_nome ? ` da ${r.processed_by_nome}` : ''}`}
+                      </div>
+                    ))}
                     {p.formazioni.map(f => (
                       <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 2 }}>
                         <strong>{f.corso_nome}{f.aggiornamento ? ' (agg.)' : ''}</strong>
@@ -365,7 +437,11 @@ function PersoneRegistro({ matrice }) {
         </div>
       )}
 
-      {nuova && (
+      {nuova && isStore && (
+        <RichiestaInserimentoModal persona={nuova} corsi={matrice.corsi} onClose={() => setNuova(null)}
+          onInviata={() => { setNuova(null); caricaRichieste() }} />
+      )}
+      {nuova && !isStore && (
         <NuovaFormazioneModal persona={nuova} corsi={matrice.corsi} onClose={() => setNuova(null)}
           onSalvata={() => { setNuova(null); carica() }} />
       )}

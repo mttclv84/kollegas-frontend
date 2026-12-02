@@ -66,6 +66,80 @@ function FornitoriDaValidare() {
   )
 }
 
+// Formazioni EHS svolte ma non registrate, segnalate dagli store dal Panel:
+// approvate, entrano nel registro.
+function InserimentiDaApprovare() {
+  const [richieste, setRichieste] = useState([])
+  const [busy, setBusy] = useState(null)
+  const carica = () => {
+    api.get('/ehs/richieste-inserimento/', { params: { stato: 'pending' } }).then(({ data }) => setRichieste(data)).catch(() => {})
+  }
+  useEffect(carica, [])
+
+  const decidi = async (r, azione) => {
+    const cosa = `${r.corso_nome} del ${new Date(r.data).toLocaleDateString('it-IT')} per ${r.utente_nome}`
+    if (!window.confirm(azione === 'approva' ? `Registrare ${cosa}?` : `Rifiutare l'inserimento di ${cosa}?`)) return
+    setBusy(r.id)
+    try {
+      await api.post(`/ehs/richieste-inserimento/${r.id}/`, { azione })
+      toast.success(azione === 'approva' ? 'Formazione registrata.' : 'Richiesta rifiutata.')
+      carica()
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Errore.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <div className="card-header">
+        Inserimenti manuali di formazione da approvare <span className="badge badge-neutral">{richieste.length}</span>
+      </div>
+      {richieste.length === 0 ? (
+        <div className="card-body" style={{ color: '#9CA3AF' }}>Nessun inserimento da approvare.</div>
+      ) : (
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Negozio</th><th>Persona</th><th>Formazione</th><th>Data svolta</th><th>Motivazione</th><th>Richiesta il</th><th>Azioni</th></tr>
+            </thead>
+            <tbody>
+              {richieste.map(r => (
+                <tr key={r.id}>
+                  <td><span className="badge badge-neutral">{r.negozio_nome || '—'}</span></td>
+                  <td style={{ fontWeight: 600 }}>
+                    {r.utente_nome}
+                    {r.utente_ruolo && <div style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>{r.utente_ruolo}</div>}
+                  </td>
+                  <td>{r.corso_nome}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{new Date(r.data).toLocaleDateString('it-IT')}</td>
+                  <td style={{ maxWidth: 260, fontSize: 13, color: '#374151' }}>{r.motivazione}</td>
+                  <td style={{ whiteSpace: 'nowrap', color: '#6B7280', fontSize: 12 }}>
+                    {new Date(r.created_at).toLocaleDateString('it-IT')}
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap' }}>
+                      <button className="btn btn-sm" disabled={busy === r.id} onClick={() => decidi(r, 'approva')}
+                        style={{ background: '#D1FAE5', color: '#065F46', border: '1px solid #6EE7B7', whiteSpace: 'nowrap' }}>
+                        ✓ Approva
+                      </button>
+                      <button className="btn btn-sm" disabled={busy === r.id} onClick={() => decidi(r, 'rifiuta')}
+                        style={{ background: '#FEE2E2', color: '#991B1B', border: '1px solid #FCA5A5', whiteSpace: 'nowrap' }}>
+                        ✕ Rifiuta
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Disattivazioni di attività del catalogo chieste dagli HO: le approva o rifiuta l'Admin.
 function DisattivazioniDaApprovare() {
   const [richieste, setRichieste] = useState([])
@@ -179,6 +253,7 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
       <h1 className="page-title">🔔 Richieste di Modifica{isEHS ? ' EHS' : ''}</h1>
 
       {isEHS && <FornitoriDaValidare />}
+      {isEHS && <InserimentiDaApprovare />}
       {!isEHS && can(['admin']) && <DisattivazioniDaApprovare />}
       {!isEHS && can(['admin']) && <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Cancellazioni di iscritti</h3>}
       {isEHS && <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Cancellazioni di iscritti a formazioni EHS</h3>}
