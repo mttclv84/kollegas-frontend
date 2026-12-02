@@ -40,7 +40,7 @@ function Anello({ pct, iscrittePct, colore }) {
   const pieno = ((pct || 0) / 100) * C
   const tratteggio = ((iscrittePct || 0) / 100) * C
   return (
-    <svg viewBox="0 0 80 80" style={{ width: 84, height: 84, transform: 'rotate(-90deg)' }}>
+    <svg viewBox="0 0 80 80" style={{ width: 64, height: 64, transform: 'rotate(-90deg)' }}>
       <circle cx="40" cy="40" r="34" fill="none" stroke="#E5E7EB" strokeWidth="8" />
       <circle cx="40" cy="40" r="34" fill="none" stroke={colore} strokeWidth="8"
         strokeDasharray={`${pieno} ${C}`} />
@@ -56,17 +56,17 @@ function CardCorso({ corso, dati }) {
   const pct = dati.percentuale
   const iscrittePct = dati.dovuti ? (100 * dati.iscritta) / dati.dovuti : 0
   return (
-    <div className="card" style={{ padding: 14 }}>
-      <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>{corso.nome}</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="card" style={{ padding: 10 }}>
+      <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 6 }}>{corso.nome}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ position: 'relative' }}>
           <Anello pct={pct} iscrittePct={iscrittePct} colore={coloreDi(dati)} />
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 800, fontSize: 16, color: coloreDi(dati) }}>
+            fontWeight: 800, fontSize: 13, color: coloreDi(dati) }}>
             {pct == null ? '—' : `${pct}%`}
           </div>
         </div>
-        <div style={{ fontSize: 12, color: '#374151', lineHeight: 1.6 }}>
+        <div style={{ fontSize: 11, color: '#374151', lineHeight: 1.5 }}>
           <div><strong>{dati.conformi}</strong>/{dati.dovuti} in regola</div>
           {daFormare(dati) > 0 && <div style={{ color: '#DC2626' }}>{daFormare(dati)} da formare</div>}
           {dati.in_scadenza > 0 && <div style={{ color: '#B45309' }}>{dati.in_scadenza} in scadenza</div>}
@@ -84,7 +84,7 @@ function CardCorso({ corso, dati }) {
 
 function GrigliaCorsi({ corsi, riepilogo }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 12, marginBottom: 20 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 10, marginBottom: 16 }}>
       {corsi.filter(c => riepilogo[c.id]?.dovuti || riepilogo[c.id]?.facoltativi).map(c => (
         <CardCorso key={c.id} corso={c} dati={riepilogo[c.id]} />
       ))}
@@ -186,19 +186,19 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
 
       <Legenda />
       <div className="card" style={{ overflowX: 'auto' }}>
-        <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+        <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
           <thead>
             <tr style={{ borderBottom: '2px solid #FCA5A5' }}>
               <th style={{ textAlign: 'left', padding: '7px 8px', minWidth: 180 }}>Persona</th>
               <th style={{ textAlign: 'left', padding: '7px 8px' }}>Ruolo</th>
-              {dati.corsi.map(c => <th key={c.id} style={{ padding: '10px 6px', textAlign: 'center' }}>{c.nome}</th>)}
+              {dati.corsi.map(c => <th key={c.id} style={{ padding: '7px 5px', textAlign: 'center', fontSize: 11 }}>{c.nome}</th>)}
             </tr>
           </thead>
           <tbody>
             {dati.persone.map(p => (
               <tr key={p.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                <td style={{ padding: '6px 8px', fontWeight: 600 }}>{p.nome_completo}<BadgeLA attivo={p.long_absence} /></td>
-                <td style={{ padding: '6px 8px', color: '#6B7280' }}>
+                <td style={{ padding: '5px 7px', fontWeight: 600 }}>{p.nome_completo}<BadgeLA attivo={p.long_absence} /></td>
+                <td style={{ padding: '5px 7px', color: '#6B7280' }}>
                   {p.ruolo_nome || '—'}
                   {p.mansioni.length > 0 && <div style={{ fontSize: 11 }}>{p.mansioni.join(', ')}</div>}
                 </td>
@@ -222,10 +222,10 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
 function CellaPct({ dati }) {
   if (!dati || !dati.dovuti) return <td style={{ textAlign: 'center', color: '#D1D5DB' }}>—</td>
   return (
-    <td style={{ textAlign: 'center', padding: 3 }}>
+    <td style={{ textAlign: 'center', padding: 2 }}>
       <div title={`${dati.conformi}/${dati.dovuti} in regola · ${daFormare(dati)} da formare · ${dati.iscritta} iscritti`}
         style={{ background: sfondoDi(dati), color: coloreDi(dati), borderRadius: 6,
-          padding: '4px 2px', fontWeight: 700, fontSize: 12 }}>
+          padding: '3px 2px', fontWeight: 700, fontSize: 11 }}>
         {dati.percentuale}%
         <div style={{ fontWeight: 400, fontSize: 10, color: '#6B7280' }}>{dati.conformi}/{dati.dovuti}</div>
       </div>
@@ -245,17 +245,17 @@ function Mappa({ dati, area, onApri }) {
 
   return (
     <div className="card" style={{ overflowX: 'auto' }}>
-      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 12 }}>
         <thead>
           <tr style={{ borderBottom: '2px solid #FCA5A5' }}>
             <th style={{ textAlign: 'left', padding: '7px 8px', minWidth: 190 }}>Negozio</th>
-            {dati.corsi.map(c => <th key={c.id} style={{ padding: '10px 4px', minWidth: 78 }}>{c.nome}</th>)}
+            {dati.corsi.map(c => <th key={c.id} style={{ padding: '7px 3px', minWidth: 64, fontSize: 11 }}>{c.nome}</th>)}
           </tr>
         </thead>
         <tbody>
           {gruppi.map(g => [
             <tr key={`g-${g.titolo}`} style={{ background: '#FEF2F2', borderTop: '2px solid #FCA5A5' }}>
-              <td style={{ padding: '6px 8px', fontWeight: 800 }}>
+              <td style={{ padding: '5px 7px', fontWeight: 800 }}>
                 {g.titolo}
                 {g.sotto && <div style={{ fontWeight: 400, fontSize: 11, color: '#6B7280' }}>{g.sotto}</div>}
               </td>
@@ -264,7 +264,7 @@ function Mappa({ dati, area, onApri }) {
             ...g.negozi.map(n => (
               <tr key={n.id} onClick={() => onApri(n)} style={{ cursor: 'pointer', borderBottom: '1px solid var(--color-border)' }}
                 title="Apri il dettaglio persone">
-                <td style={{ padding: '6px 8px 6px 18px', fontWeight: 600, color: '#1F2937' }}>
+                <td style={{ padding: '5px 7px 5px 16px', fontWeight: 600, color: '#1F2937' }}>
                   🔍 {n.nome}
                   <span style={{ fontWeight: 400, fontSize: 11, color: '#9CA3AF' }}> · {n.persone} persone</span>
                 </td>
