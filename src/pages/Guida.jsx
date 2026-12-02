@@ -114,17 +114,21 @@ function ModificaArgomento({ argomento, profilo, onClose, onSalvato }) {
 export default function Guida() {
   const { can } = useAuth()
   const isAdmin = can(['admin'])
-  const [profilo, setProfilo] = useState('area')
+  // L'Admin EHS consulta in sola lettura le guide di fornitori e store.
+  const isAdminEhs = can(['admin_ehs'])
+  const sceltaProfilo = isAdmin || isAdminEhs
+  const profiliScelta = isAdmin ? PROFILI : PROFILI.filter(p => ['fornitore', 'store'].includes(p.valore))
+  const [profilo, setProfilo] = useState(isAdmin ? 'area' : 'fornitore')
   const [argomenti, setArgomenti] = useState(null)
   const [selezionato, setSelezionato] = useState(null)
   const [cerca, setCerca] = useState('')
   const [modifica, setModifica] = useState(null) // { argomento } oppure { nuovo: true }
 
   const carica = useCallback(async (dopo) => {
-    const { data } = await api.get('/guida/', { params: isAdmin ? { profilo } : {} })
+    const { data } = await api.get('/guida/', { params: sceltaProfilo ? { profilo } : {} })
     setArgomenti(data)
     setSelezionato(s => dopo ?? (data.some(a => a.id === s) ? s : data[0]?.id ?? null))
-  }, [isAdmin, profilo])
+  }, [sceltaProfilo, profilo])
 
   useEffect(() => { setArgomenti(null); carica().catch(() => setArgomenti([])) }, [carica])
 
@@ -162,13 +166,13 @@ export default function Guida() {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
         <h1 className="page-title" style={{ marginBottom: 0 }}>📘 Guida</h1>
-        {isAdmin && (
+        {sceltaProfilo && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <label className="form-label" htmlFor="g-profilo" style={{ marginBottom: 0 }}>Guida per</label>
             <select id="g-profilo" className="form-control" value={profilo} onChange={e => { setProfilo(e.target.value); setSelezionato(null) }}>
-              {PROFILI.map(p => <option key={p.valore} value={p.valore}>{p.etichetta}</option>)}
+              {profiliScelta.map(p => <option key={p.valore} value={p.valore}>{p.etichetta}</option>)}
             </select>
-            <button className="btn btn-primary" onClick={() => setModifica({ nuovo: true })}>+ Nuovo argomento</button>
+            {isAdmin && <button className="btn btn-primary" onClick={() => setModifica({ nuovo: true })}>+ Nuovo argomento</button>}
           </div>
         )}
       </div>
