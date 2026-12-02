@@ -19,6 +19,7 @@ import AuditLog from './pages/AuditLog'
 import GestioneAree from './pages/GestioneAree'
 import EccezioniCalendario from './pages/EccezioniCalendario'
 import Stats from './pages/Stats'
+import StatsEHS from './pages/StatsEHS'
 import RichiesteModifica from './pages/RichiesteModifica'
 import IscrizioniStore from './pages/IscrizioniStore'
 import EHS from './pages/EHS'
@@ -85,7 +86,8 @@ export const router = createBrowserRouter([
       { path: 'completamento', element: <Completamento /> },
       { path: 'development', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area']}><Development /></ProtectedRoute> },
       { path: 'audit', element: <ProtectedRoute roles={['admin']}><AuditLog /></ProtectedRoute> },
-      { path: 'stats', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area']}><Stats /></ProtectedRoute> },
+      { path: 'stats', element: <ProtectedRoute roles={['admin','ho','area']}><Stats /></ProtectedRoute> },
+      { path: 'ehs/stats', element: <ProtectedRoute roles={['admin','admin_ehs']}><StatsEHS /></ProtectedRoute> },
       { path: 'richieste', element: <ProtectedRoute roles={['admin','ho']}><RichiesteModifica ambito="altro" /></ProtectedRoute> },
       { path: 'richieste-password', element: <ProtectedRoute roles={['admin']}><RichiesteResetPassword /></ProtectedRoute> },
       { path: 'assistenza', element: <Assistenza /> },

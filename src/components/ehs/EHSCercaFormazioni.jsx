@@ -53,7 +53,7 @@ export default function EHSCercaFormazioni({ onApri }) {
         padding: '12px 16px', fontWeight: 700, fontSize: 14, display: 'flex', justifyContent: 'space-between',
       }}>
         <span>🔎 Cerca una formazione</span>
-        <span style={{ color: '#6B7280' }}>{aperta ? '▲' : '▼'}</span>
+        <span style={{ color: '#6B7280', fontSize: 18, fontWeight: 700, lineHeight: 1 }}>{aperta ? '−' : '+'}</span>
       </button>
 
       {aperta && (

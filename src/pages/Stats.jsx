@@ -33,7 +33,7 @@ function writeCache(data) {
 const TIPOLOGIE = [
   { value: 'ld',         label: 'L&D' },
   { value: 'recruiting', label: 'RECRUITING' },
-  { value: 'ehs',        label: 'EHS' },
+  // EHS escluso: le attività EHS hanno le loro Stats (EHS > Stats EHS).
   { value: 'payroll',    label: 'PAYROLL' },
   { value: 'altro',      label: 'ALTRO' },
 ]
@@ -128,7 +128,7 @@ export default function Stats() {
             <label className="form-label">Attività</label>
             <select className="form-control" value={filterAttivita} onChange={e => setFilterAttivita(e.target.value)}>
               <option value="">Tutte le attività</option>
-              {attivitaList.map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
+              {attivitaList.filter(a => a.tipologia !== 'ehs').map(a => <option key={a.id} value={a.id}>{a.nome}</option>)}
             </select>
           </div>
           <div className="form-group" style={{ marginBottom: 0, minWidth: 140 }}>

@@ -18,6 +18,7 @@ const NAV_ITEMS = [
       { to: '/ehs/fornitori', label: 'Fornitori EHS', icon: <EhsIcon nome="fornitori" />, roles: ['admin', 'admin_ehs', 'ho'] },
       { to: '/ehs/corsi', label: 'Tabella Corsi EHS', icon: <EhsIcon nome="corsi" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
+      { to: '/ehs/stats', label: 'Stats EHS', icon: '📊', roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: '🗄️', roles: ['admin', 'admin_ehs'], archivioBadge: true },
       { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'] },
     ],
@@ -59,7 +60,8 @@ const NAV_ITEMS = [
   { to: '/audit',            label: 'Audit Log',              icon: '📋', roles: ['admin'] },
   { to: '/guida',            label: 'Guida',                  icon: '📘', roles: ['admin', 'ho', 'area', 'store', 'fornitore'] },
   { to: '/assistenza',       label: 'Assistenza',             icon: '🛟', roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'], assistenzaBadge: true },
-  { to: '/stats',            label: 'Stats',                  icon: '📊', roles: ['admin', 'admin_ehs', 'ho', 'area'] },
+  // Admin EHS ha solo le Stats EHS (gruppo EHS), che non si sommano a queste.
+  { to: '/stats',            label: 'Stats',                  icon: '📊', roles: ['admin', 'ho', 'area'] },
   {
     group: 'Disattivati',
     icon: '🚫',
@@ -177,8 +179,9 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                     <>
                       <span className="nav-label">{item.group}</span>
                       {visibleChildren.every(c => c.lockedRoles && can(c.lockedRoles)) && <span className="nav-lock">🔒</span>}
-                      <span className={`nav-group-chevron ${open ? 'open' : ''}`}>
-                        <span className="nav-chevron-icon">▼</span>
+                      {/* + apre il gruppo, − lo chiude */}
+                      <span className="nav-group-chevron" aria-label={open ? 'Chiudi' : 'Apri'}>
+                        <span className="nav-chevron-icon">{open ? '−' : '+'}</span>
                       </span>
                     </>
                   )}
