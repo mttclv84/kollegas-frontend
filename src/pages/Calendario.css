@@ -63,6 +63,13 @@
 
 .cal-day.festivo { background: #FFF5F5; }
 .cal-day.festivo:hover { background: #FEE2E2; }
+/* Sabato e domenica: grigio scuro e bassi, non si usano. */
+.cal-day.weekend { min-height: 0; padding-top: 4px; padding-bottom: 4px; background: #9CA3AF; }
+.cal-day.weekend.clickable:hover { background: #8B929E; }
+.cal-day.weekend .cal-day-header { margin-bottom: 0; }
+.cal-day.weekend .cal-day-num { font-size: 13px; color: #fff; }
+.cal-day.weekend .cal-day-name { color: #F3F4F6; }
+.cal-day.weekend .cal-day-events:empty { display: none; }
 .cal-day.oggi { background: #E0F7FC; }
 .cal-day.oggi .cal-day-num {
   background: var(--color-primary);

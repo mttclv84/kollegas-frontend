@@ -132,11 +132,12 @@ export default function EHS() {
     const eventiGiorno = eventsByDay[key] || []
     const isToday = key === format(new Date(), 'yyyy-MM-dd')
     const isSun = isSunday(giorno)
+    const isWeekend = isSun || getDay(giorno) === 6
     // Il fornitore clicca un giorno futuro del calendario per creare un'aula in quella data.
     const creabile = isFornitore && key > format(new Date(), 'yyyy-MM-dd')
 
     return (
-      <div key={key} className={`cal-day ${isSun ? 'festivo' : ''} ${isToday ? 'oggi' : ''}`}
+      <div key={key} className={`cal-day ${isSun ? 'festivo' : ''} ${isWeekend ? 'weekend' : ''} ${isToday ? 'oggi' : ''}`}
         onClick={creabile ? () => setCreaAulaData(key) : undefined}
         title={creabile ? "Clicca per creare un'aula in questo giorno" : undefined}
         style={creabile ? { cursor: 'pointer' } : undefined}>

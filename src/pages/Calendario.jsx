@@ -126,12 +126,13 @@ export default function Calendario() {
     const eventiGiorno = eventsByDay[key] || []
     const isToday = key === format(new Date(), 'yyyy-MM-dd')
     const isSun = isSunday(giorno)
+    const isWeekend = isSun || getDay(giorno) === 6
     const eccezione = eccezioni[key]
 
     return (
       <div
         key={key}
-        className={`cal-day ${isSun ? 'festivo' : ''} ${isToday ? 'oggi' : ''} ${canEdit ? 'clickable' : ''}`}
+        className={`cal-day ${isSun ? 'festivo' : ''} ${isWeekend ? 'weekend' : ''} ${isToday ? 'oggi' : ''} ${canEdit ? 'clickable' : ''}`}
         onClick={() => handleDayClick(giorno)}
       >
         <div className="cal-day-header">
