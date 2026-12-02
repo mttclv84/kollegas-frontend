@@ -569,7 +569,8 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                 </div>
                 {modalitaScelta === 'ONLINE' && campoLinkOnline}
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-success btn-sm" disabled={busy} onClick={handleProponiData}>
+                  <button className="btn btn-success btn-sm" disabled={busy} onClick={handleProponiData}
+                    style={confermaDataStore ? undefined : { background: '#FACC15', borderColor: '#EAB308', color: '#422006' }}>
                     {confermaDataStore ? '✓ Conferma data' : 'Invia proposta'}
                   </button>
                   <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setMostraNonDisponibile(v => !v)}>Non disponibile</button>
