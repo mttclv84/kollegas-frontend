@@ -38,6 +38,18 @@ const SIMBOLI = {
       <path d="M6 11.5v4.5c3.5 2.5 8.5 2.5 12 0v-4.5M22 9.5v5" />
     </>
   ),
+  stats: (
+    <>
+      <path d="M3.5 20.5h17" />
+      <path d="M6.5 20.5v-6M12 20.5V5M17.5 20.5v-10" />
+    </>
+  ),
+  archivio: (
+    <>
+      <rect x="3" y="4" width="18" height="5" rx="1" />
+      <path d="M5 9v10.5h14V9M10 13h4" />
+    </>
+  ),
 }
 
 export default function EhsIcon({ nome }) {
