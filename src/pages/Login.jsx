@@ -14,6 +14,13 @@ export default function Login() {
   const [errore, setErrore] = useState(false)
   const [modoReset, setModoReset] = useState(false)
   const [esitoReset, setEsitoReset] = useState('')
+  const [inattivita] = useState(() => {
+    try {
+      const v = sessionStorage.getItem('logout_inattivita') === '1'
+      sessionStorage.removeItem('logout_inattivita')
+      return v
+    } catch { return false }
+  })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -87,6 +94,12 @@ export default function Login() {
           <img src={kollegalogo} alt="Kollegas" style={{ width: 180, marginBottom: 12 }} />
           <p className="login-subtitle">Primark Italy — Learning & Development</p>
         </div>
+
+        {inattivita && (
+          <p role="status" style={{ fontSize: 13, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '10px 12px', margin: '0 0 12px' }}>
+            Sei stato disconnesso dopo 60 minuti di inattività. Accedi di nuovo.
+          </p>
+        )}
 
         {modoReset ? (
           <form className="login-form" onSubmit={handleRichiediReset}>
