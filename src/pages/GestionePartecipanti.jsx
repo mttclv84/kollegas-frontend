@@ -116,7 +116,7 @@ export default function GestionePartecipanti() {
       const iscrittiIds = new Set(iscrittiData.map(i => i.user))
       const allUsers = usersRes.data.results || usersRes.data
       // L'account del negozio (e quello dei fornitori) non è una persona da iscrivere.
-      setDisponibili(allUsers.filter(u => !iscrittiIds.has(u.id) && !['store', 'fornitore'].includes(u.livello_accesso)))
+      setDisponibili(allUsers.filter(u => !iscrittiIds.has(u.id) && !['store', 'fornitore', 'pc'].includes(u.livello_accesso)))
     } finally {
       setLoading(false)
     }
