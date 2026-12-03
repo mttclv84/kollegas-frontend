@@ -544,7 +544,7 @@ function ZoomModal({ storeId, programma, onClose }) {
 
 export default function Completamento() {
   const { user, can } = useAuth()
-  const isStore = ['store', 'pc'].includes(user?.livello_accesso)
+  const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
   // Il riquadro del singolo negozio lo vedono solo admin (tutti i negozi) e store (il proprio):
   // area, HO e admin EHS vedono solo il completamento Italia/aree.
   const soloItalia = !isStore && user?.livello_accesso !== 'admin'

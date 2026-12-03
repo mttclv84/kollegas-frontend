@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/client'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth, PROFILI_MULTI_NEGOZIO, ETICHETTA_LIVELLO } from '../../context/AuthContext'
 import './Topbar.css'
 
 export default function Topbar({ onMenuToggle }) {
@@ -24,7 +24,7 @@ export default function Topbar({ onMenuToggle }) {
         <span className="topbar-title">POPSQUARE</span>
       </div>
       <div className="topbar-right">
-        {user?.livello_accesso === 'pc' && (
+        {PROFILI_MULTI_NEGOZIO.includes(user?.livello_accesso) && (
           <label className="topbar-negozio" title="Negozio su cui stai lavorando">
             <span>Negozio</span>
             {(user.negozi_gestiti || []).length > 0 ? (
@@ -39,7 +39,7 @@ export default function Topbar({ onMenuToggle }) {
         {user && (
           <span className="topbar-user">
             {user.nome_completo}
-            <span className="topbar-role" title="Livello di accesso">{user.sola_lettura ? 'GUEST' : user.livello_accesso === 'pc' ? 'PEOPLE&CULTURE' : user.livello_accesso.toUpperCase()}</span>
+            <span className="topbar-role" title="Livello di accesso">{user.sola_lettura ? 'GUEST' : ETICHETTA_LIVELLO[user.livello_accesso] || user.livello_accesso.toUpperCase()}</span>
             {ruolo && <span className="topbar-ruolo" title="Ruolo">{ruolo}</span>}
           </span>
         )}

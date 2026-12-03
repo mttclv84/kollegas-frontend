@@ -19,6 +19,7 @@ const LIVELLI_PER_RUOLO = {
     { value: 'ho', label: 'HO' },
     { value: 'store', label: 'Store' },
     { value: 'pc', label: 'People&Culture' },
+    { value: 'pcbp', label: 'P&C BP' },
     { value: 'area', label: 'Area Manager' },
     { value: 'base', label: 'Base' },
   ],
@@ -36,8 +37,10 @@ const SESSI = [
   { value: 'F', label: 'Femmina' },
   { value: 'NS', label: 'Non specificato' },
 ]
-const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', base: 'neutral' }
-const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE' }
+const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', pcbp: 'success', base: 'neutral' }
+const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP' }
+// Livelli che gestiscono uno o più negozi (li assegna l'Admin).
+const MULTI_NEGOZIO = ['pc', 'pcbp']
 const ACCOUNT_NEGOZIO = ['store', 'pc']
 
 // Nelle richieste: chi le ha fatte, se è un People&Culture (lavora per quel negozio).
@@ -75,7 +78,7 @@ function NegoziGestiti({ stores, valore, onChange }) {
   }
   return (
     <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-      <label className="form-label">Negozi gestiti dal People&Culture ({scelti.size})</label>
+      <label className="form-label">Negozi gestiti ({scelti.size})</label>
       <input className="form-control" placeholder="Cerca negozio..." value={cerca}
         onChange={e => setCerca(e.target.value)} style={{ marginBottom: 6 }} />
       <div style={{ maxHeight: 190, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 6,
@@ -309,7 +312,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       if (accountNegozio && modal.mode === 'create') payload.codice_matricola = ''
       // I negozi del People&Culture li assegna solo l'Admin (vuoti se il livello non è P&C).
       if (user?.livello_accesso === 'admin') {
-        payload.negozi_gestiti = payload.livello_accesso === 'pc' ? payload.negozi_gestiti : []
+        payload.negozi_gestiti = MULTI_NEGOZIO.includes(payload.livello_accesso) ? payload.negozi_gestiti : []
       } else {
         delete payload.negozi_gestiti
       }
@@ -746,7 +749,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 </label>
               </div>
 
-              {user?.livello_accesso === 'admin' && form.livello_accesso === 'pc' && (
+              {user?.livello_accesso === 'admin' && MULTI_NEGOZIO.includes(form.livello_accesso) && (
                 <NegoziGestiti stores={stores} valore={form.negozi_gestiti}
                   onChange={v => setF('negozi_gestiti', v)} />
               )}
@@ -798,7 +801,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       )}
 
       {docsUser && (
-        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc'].includes(user?.livello_accesso)} />
+        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc', 'pcbp'].includes(user?.livello_accesso)} />
       )}
     </div>
   )

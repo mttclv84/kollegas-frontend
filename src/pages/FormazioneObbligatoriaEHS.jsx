@@ -257,7 +257,7 @@ function ConfermaEliminaModal({ formazione, persona, onClose, onConferma }) {
 
 function PersoneRegistro({ matrice }) {
   const { user, can } = useAuth()
-  const isStore = ['store', 'pc'].includes(user?.livello_accesso)
+  const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
   const gestisceRegistro = can(['admin', 'admin_ehs'])
   const gestisceMansioni = can(['admin', 'admin_ehs', 'store'])
   const [stores, setStores] = useState([])

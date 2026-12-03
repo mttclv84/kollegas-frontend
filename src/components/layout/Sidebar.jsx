@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth, ETICHETTA_LIVELLO } from '../../context/AuthContext'
 import api from '../../api/client'
 import kollegalogo from '../../assets/kollegas-logo.jpeg'
 import EhsIcon from './EhsIcon'
@@ -289,7 +289,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
             <div className="user-avatar">{user.nome_completo?.[0] || '?'}</div>
             <div className="user-details">
               <span className="user-name">{user.nome_completo}</span>
-              <span className="user-role">{user.sola_lettura ? 'GUEST' : user.livello_accesso === 'pc' ? 'PEOPLE&CULTURE' : user.livello_accesso.toUpperCase()}</span>
+              <span className="user-role">{user.sola_lettura ? 'GUEST' : ETICHETTA_LIVELLO[user.livello_accesso] || user.livello_accesso.toUpperCase()}</span>
             </div>
           </div>
         )}

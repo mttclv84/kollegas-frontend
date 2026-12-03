@@ -10,8 +10,11 @@ const INATTIVITA_MS = 60 * 60 * 1000
 const CHIAVE_ATTIVITA = 'ultima_attivita'
 const EVENTI_ATTIVITA = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'wheel']
 
-// People&Culture: lavora come lo Store sul negozio scelto tra quelli assegnati.
+// People&Culture e P&C BP: lavorano come lo Store sul negozio scelto tra quelli assegnati.
 const CHIAVE_NEGOZIO = 'negozio_attivo'
+export const PROFILI_MULTI_NEGOZIO = ['pc', 'pcbp']
+export const ETICHETTA_LIVELLO = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP' }
+const multiNegozio = (u) => PROFILI_MULTI_NEGOZIO.includes(u?.livello_accesso)
 
 function leggiUltimaAttivita() {
   try { return Number(localStorage.getItem(CHIAVE_ATTIVITA)) || 0 } catch { return 0 }
@@ -28,7 +31,7 @@ function leggiNegozio() {
 }
 // Tiene valido il negozio scelto: se non è più tra quelli assegnati vale il primo.
 function allineaNegozio(utente) {
-  if (utente?.livello_accesso !== 'pc') return
+  if (!multiNegozio(utente)) return
   const elenco = utente.negozi_gestiti || []
   const scelto = leggiNegozio()
   if (!elenco.some(n => n.id === scelto)) {
@@ -64,7 +67,7 @@ export function AuthProvider({ children }) {
 
   // People&Culture: l'elenco dei negozi può cambiare (lo assegna l'Admin): lo si rilegge.
   useEffect(() => {
-    if (utenteReale?.livello_accesso !== 'pc') return
+    if (!multiNegozio(utenteReale)) return
     api.get('/me/').then(({ data }) => {
       const aggiornato = { ...utenteReale, negozi_gestiti: data.negozi_elenco || [] }
       if (JSON.stringify(aggiornato.negozi_gestiti) === JSON.stringify(utenteReale.negozi_gestiti)) return
@@ -149,13 +152,13 @@ export function AuthProvider({ children }) {
   // Per le pagine il P&C è lo Store del negozio scelto: store_id e store_nome sono
   // quelli del negozio attivo (il livello resta 'pc' per etichette e Gestione Account).
   const user = useMemo(() => {
-    if (!utenteReale || utenteReale.livello_accesso !== 'pc') return utenteReale
+    if (!multiNegozio(utenteReale)) return utenteReale
     const negozio = (utenteReale.negozi_gestiti || []).find(n => n.id === negozioId) || null
     return { ...utenteReale, store_id: negozio?.id ?? null, store_nome: negozio?.nome ?? null }
   }, [utenteReale, negozioId])
 
   const can = (livelli) => !!user && (livelli.includes(user.livello_accesso)
-    || (user.livello_accesso === 'pc' && livelli.includes('store')))
+    || (multiNegozio(user) && livelli.includes('store')))
 
   return (
     <AuthContext.Provider value={{ user, loading, login, logout, can, aggiornaSessione, cambiaNegozio }}>
