@@ -38,6 +38,7 @@ const SESSI = [
 ]
 const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', base: 'neutral' }
 const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE' }
+const ACCOUNT_NEGOZIO = ['store', 'pc']
 
 // Nelle richieste: chi le ha fatte, se è un People&Culture (lavora per quel negozio).
 function BadgeRichiedente({ r }) {
@@ -286,7 +287,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    if (!form.ruolo) { toast.error('Il ruolo è obbligatorio.'); return }
+    // Store e People&Culture sono account di negozio, non persone: niente ruolo.
+    const accountNegozio = ACCOUNT_NEGOZIO.includes(form.livello_accesso)
+    if (!form.ruolo && !accountNegozio) { toast.error('Il ruolo è obbligatorio.'); return }
 
     if (modal.mode === 'edit' && String(form.store) !== String(modal.data.store || '')) {
       const nuovoStore = stores.find(s => String(s.id) === String(form.store))
@@ -302,6 +305,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       if (!payload.password) delete payload.password
       if (!payload.store) payload.store = null
       if (!payload.ruolo) payload.ruolo = null
+      // Agli account di negozio non serve un codice matricola: non se ne consuma uno.
+      if (accountNegozio && modal.mode === 'create') payload.codice_matricola = ''
       // I negozi del People&Culture li assegna solo l'Admin (vuoti se il livello non è P&C).
       if (user?.livello_accesso === 'admin') {
         payload.negozi_gestiti = payload.livello_accesso === 'pc' ? payload.negozi_gestiti : []
@@ -726,8 +731,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Ruolo *</label>
-                <select className="form-control" value={form.ruolo} onChange={e => setF('ruolo', e.target.value)} required>
+                <label className="form-label">Ruolo{ACCOUNT_NEGOZIO.includes(form.livello_accesso) ? '' : ' *'}</label>
+                <select className="form-control" value={form.ruolo} onChange={e => setF('ruolo', e.target.value)}
+                  required={!ACCOUNT_NEGOZIO.includes(form.livello_accesso)}>
                   <option value="">— Seleziona ruolo —</option>
                   {ruoli.map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}
                 </select>
