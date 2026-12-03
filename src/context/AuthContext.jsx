@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useRef } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react'
 import api from '../api/client'
 
 const AuthContext = createContext(null)
@@ -10,6 +10,9 @@ const INATTIVITA_MS = 60 * 60 * 1000
 const CHIAVE_ATTIVITA = 'ultima_attivita'
 const EVENTI_ATTIVITA = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'wheel']
 
+// People&Culture: lavora come lo Store sul negozio scelto tra quelli assegnati.
+const CHIAVE_NEGOZIO = 'negozio_attivo'
+
 function leggiUltimaAttivita() {
   try { return Number(localStorage.getItem(CHIAVE_ATTIVITA)) || 0 } catch { return 0 }
 }
@@ -20,10 +23,26 @@ function sessioneScaduta() {
   const ultima = leggiUltimaAttivita()
   return ultima > 0 && Date.now() - ultima > INATTIVITA_MS
 }
+function leggiNegozio() {
+  try { return Number(localStorage.getItem(CHIAVE_NEGOZIO)) || null } catch { return null }
+}
+// Tiene valido il negozio scelto: se non è più tra quelli assegnati vale il primo.
+function allineaNegozio(utente) {
+  if (utente?.livello_accesso !== 'pc') return
+  const elenco = utente.negozi_gestiti || []
+  const scelto = leggiNegozio()
+  if (!elenco.some(n => n.id === scelto)) {
+    try {
+      if (elenco.length) localStorage.setItem(CHIAVE_NEGOZIO, String(elenco[0].id))
+      else localStorage.removeItem(CHIAVE_NEGOZIO)
+    } catch {}
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
+  const [utenteReale, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [negozioId, setNegozioId] = useState(leggiNegozio)
   const ultimaScrittura = useRef(0)
 
   useEffect(() => {
@@ -34,30 +53,48 @@ export function AuthProvider({ children }) {
         try { sessionStorage.setItem('logout_inattivita', '1') } catch {}
       } else {
         segnaAttivita()
-        setUser(JSON.parse(stored))
+        const utente = JSON.parse(stored)
+        allineaNegozio(utente)
+        setNegozioId(leggiNegozio())
+        setUser(utente)
       }
     }
     setLoading(false)
   }, [])
 
-  const login = async (email, password) => {
-    const { data } = await api.post('/auth/login/', { email, password })
+  // People&Culture: l'elenco dei negozi può cambiare (lo assegna l'Admin): lo si rilegge.
+  useEffect(() => {
+    if (utenteReale?.livello_accesso !== 'pc') return
+    api.get('/me/').then(({ data }) => {
+      const aggiornato = { ...utenteReale, negozi_gestiti: data.negozi_elenco || [] }
+      if (JSON.stringify(aggiornato.negozi_gestiti) === JSON.stringify(utenteReale.negozi_gestiti)) return
+      localStorage.setItem('user', JSON.stringify(aggiornato))
+      const prima = leggiNegozio()
+      allineaNegozio(aggiornato)
+      setUser(aggiornato)
+      if (leggiNegozio() !== prima) window.location.reload()
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [utenteReale?.id, utenteReale?.livello_accesso])
+
+  const salvaSessione = (data) => {
     localStorage.setItem('access_token', data.access)
     localStorage.setItem('refresh_token', data.refresh)
     localStorage.setItem('user', JSON.stringify(data.user))
+    allineaNegozio(data.user)
+    setNegozioId(leggiNegozio())
     segnaAttivita()
     setUser(data.user)
+  }
+
+  const login = async (email, password) => {
+    const { data } = await api.post('/auth/login/', { email, password })
+    salvaSessione(data)
     return data.user
   }
 
   // Dopo il cambio password il backend chiude le vecchie sessioni e ne apre una nuova.
-  const aggiornaSessione = (data) => {
-    localStorage.setItem('access_token', data.access)
-    localStorage.setItem('refresh_token', data.refresh)
-    localStorage.setItem('user', JSON.stringify(data.user))
-    segnaAttivita()
-    setUser(data.user)
-  }
+  const aggiornaSessione = (data) => salvaSessione(data)
 
   const logout = async () => {
     try {
@@ -68,10 +105,17 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // Cambio negozio del People&Culture: si ricarica la pagina, così tutti i dati
+  // (iscrizioni, richieste, Panel EHS...) arrivano già del nuovo negozio.
+  const cambiaNegozio = (id) => {
+    try { localStorage.setItem(CHIAVE_NEGOZIO, String(id)) } catch {}
+    window.location.reload()
+  }
+
   // Controllo inattività: registra l'attività (al massimo una scrittura ogni 30 s)
   // e ogni 30 s verifica se sono passati 60 minuti dall'ultima, in qualunque scheda.
   useEffect(() => {
-    if (!user) return
+    if (!utenteReale) return
     const suAttivita = () => {
       const ora = Date.now()
       if (ora - ultimaScrittura.current > 30000) {
@@ -99,12 +143,22 @@ export function AuthProvider({ children }) {
       document.removeEventListener('visibilitychange', controlla)
       clearInterval(timer)
     }
-  }, [user])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [utenteReale])
 
-  const can = (livelli) => user && livelli.includes(user.livello_accesso)
+  // Per le pagine il P&C è lo Store del negozio scelto: store_id e store_nome sono
+  // quelli del negozio attivo (il livello resta 'pc' per etichette e Gestione Account).
+  const user = useMemo(() => {
+    if (!utenteReale || utenteReale.livello_accesso !== 'pc') return utenteReale
+    const negozio = (utenteReale.negozi_gestiti || []).find(n => n.id === negozioId) || null
+    return { ...utenteReale, store_id: negozio?.id ?? null, store_nome: negozio?.nome ?? null }
+  }, [utenteReale, negozioId])
+
+  const can = (livelli) => !!user && (livelli.includes(user.livello_accesso)
+    || (user.livello_accesso === 'pc' && livelli.includes('store')))
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, can, aggiornaSessione }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, can, aggiornaSessione, cambiaNegozio }}>
       {children}
     </AuthContext.Provider>
   )

@@ -444,6 +444,9 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
               {sessione.creata_dal_fornitore && (
                 <div className="detail-row"><span>Origine</span><strong>Aula creata dal fornitore</strong></div>
               )}
+              {sessione.creata_da_profilo && (
+                <div className="detail-row"><span>Richiesta da</span><strong style={{ color: '#047857' }}>{sessione.creata_da_profilo}: {sessione.creata_da_nome}</strong></div>
+              )}
               <div className="detail-row">
                 <span>Partecipanti iscritti</span>
                 <strong style={{ color: sessione.sotto_minimo ? '#DC2626' : undefined }}>

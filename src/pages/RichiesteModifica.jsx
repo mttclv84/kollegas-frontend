@@ -107,7 +107,14 @@ function InserimentiDaApprovare() {
             <tbody>
               {richieste.map(r => (
                 <tr key={r.id}>
-                  <td><span className="badge badge-neutral">{r.negozio_nome || '—'}</span></td>
+                  <td>
+                    <span className="badge badge-neutral">{r.negozio_nome || '—'}</span>
+                    {r.richiedente_profilo && (
+                      <div style={{ fontSize: 11, color: '#047857', marginTop: 3 }}>
+                        {r.richiedente_profilo}: {r.richiedente_nome}
+                      </div>
+                    )}
+                  </td>
                   <td style={{ fontWeight: 600 }}>
                     {r.utente_nome}
                     {r.utente_ruolo && <div style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>{r.utente_ruolo}</div>}
@@ -307,6 +314,11 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
                     {isAdminHO && (
                       <td>
                         <span className="badge badge-neutral">{r.richiedente_store || '—'}</span>
+                        {r.richiedente_profilo && (
+                          <div style={{ fontSize: 11, color: '#047857', marginTop: 3 }}>
+                            {r.richiedente_profilo}: {r.richiedente_nome}
+                          </div>
+                        )}
                       </td>
                     )}
                     <td style={{ fontWeight: 600 }}>{r.partecipante_nome || '—'}</td>

@@ -286,7 +286,7 @@ function Mappa({ dati, area, onApri }) {
 
 export default function EHSCompletamentoObblighi() {
   const { user } = useAuth()
-  const isStore = user?.livello_accesso === 'store'
+  const isStore = ['store', 'pc'].includes(user?.livello_accesso)
   const [dati, setDati] = useState(null)
   const [area, setArea] = useState('')
   const [negozio, setNegozio] = useState(null)

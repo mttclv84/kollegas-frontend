@@ -18,6 +18,7 @@ const LIVELLI_PER_RUOLO = {
     { value: 'admin_ehs', label: 'Admin EHS' },
     { value: 'ho', label: 'HO' },
     { value: 'store', label: 'Store' },
+    { value: 'pc', label: 'People&Culture' },
     { value: 'area', label: 'Area Manager' },
     { value: 'base', label: 'Base' },
   ],
@@ -35,16 +36,62 @@ const SESSI = [
   { value: 'F', label: 'Femmina' },
   { value: 'NS', label: 'Non specificato' },
 ]
-const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', base: 'neutral' }
+const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', base: 'neutral' }
+const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE' }
+
+// Nelle richieste: chi le ha fatte, se è un People&Culture (lavora per quel negozio).
+function BadgeRichiedente({ r }) {
+  return (
+    <>
+      <span className="badge badge-neutral">{r.richiedente_store || '—'}</span>
+      {r.richiedente_profilo && (
+        <div style={{ fontSize: 11, color: '#047857', marginTop: 3 }}>
+          {r.richiedente_profilo}: {r.richiedente_nome}
+        </div>
+      )}
+    </>
+  )
+}
 
 const EMPTY_FORM = {
   cognome: '', nome: '', email: '', sesso: 'NS', livello_accesso: 'base',
   store: '', codice_matricola: '', ruolo: '',
-  long_absence: false, password: '',
+  long_absence: false, password: '', negozi_gestiti: [],
 }
 
 const STATO_BADGE = { pending: 'warning', approvata: 'success', rifiutata: 'danger' }
 const STATO_LABEL = { pending: 'In attesa', approvata: 'Approvata', rifiutata: 'Rifiutata' }
+
+// People&Culture: i negozi su cui lavora (come uno Store, uno alla volta).
+function NegoziGestiti({ stores, valore, onChange }) {
+  const [cerca, setCerca] = useState('')
+  const scelti = new Set((valore || []).map(Number))
+  const visibili = stores.filter(s => s.nome.toLowerCase().includes(cerca.toLowerCase()))
+  const cambia = (id) => {
+    const nuovi = new Set(scelti)
+    if (nuovi.has(id)) nuovi.delete(id); else nuovi.add(id)
+    onChange([...nuovi])
+  }
+  return (
+    <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+      <label className="form-label">Negozi gestiti dal People&Culture ({scelti.size})</label>
+      <input className="form-control" placeholder="Cerca negozio..." value={cerca}
+        onChange={e => setCerca(e.target.value)} style={{ marginBottom: 6 }} />
+      <div style={{ maxHeight: 190, overflowY: 'auto', border: '1px solid var(--color-border)', borderRadius: 6,
+        padding: '6px 10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '2px 12px' }}>
+        {visibili.map(s => (
+          <label key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer', padding: '2px 0' }}>
+            <input type="checkbox" checked={scelti.has(s.id)} onChange={() => cambia(s.id)} />
+            {s.nome}
+          </label>
+        ))}
+      </div>
+      {scelti.size === 0 && (
+        <div style={{ fontSize: 12, color: '#B45309', marginTop: 4 }}>Scegli almeno un negozio: senza negozi il profilo non vede nulla.</div>
+      )}
+    </div>
+  )
+}
 
 function DocsModal({ targetUser, onClose, canUpload }) {
   const [docs, setDocs] = useState([])
@@ -224,7 +271,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       cognome: u.cognome, nome: u.nome, email: u.email, sesso: u.sesso,
       livello_accesso: u.livello_accesso, store: u.store || '',
       codice_matricola: u.codice_matricola || '', ruolo: u.ruolo || '',
-      long_absence: u.long_absence, password: '',
+      long_absence: u.long_absence, password: '', negozi_gestiti: u.negozi_gestiti || [],
     })
     setModal({ mode: 'edit', data: u })
   }
@@ -255,6 +302,12 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       if (!payload.password) delete payload.password
       if (!payload.store) payload.store = null
       if (!payload.ruolo) payload.ruolo = null
+      // I negozi del People&Culture li assegna solo l'Admin (vuoti se il livello non è P&C).
+      if (user?.livello_accesso === 'admin') {
+        payload.negozi_gestiti = payload.livello_accesso === 'pc' ? payload.negozi_gestiti : []
+      } else {
+        delete payload.negozi_gestiti
+      }
 
       if (modal.mode === 'create') {
         if (isStore) {
@@ -386,7 +439,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
     { key: 'nome', label: 'Nome', sortable: true },
     {
       key: 'livello_accesso', label: 'Livello',
-      render: u => <span className={`badge badge-${LIVELLO_BADGE[u.livello_accesso] || 'neutral'}`}>{u.livello_accesso.toUpperCase()}</span>
+      render: u => <span className={`badge badge-${LIVELLO_BADGE[u.livello_accesso] || 'neutral'}`}>{LIVELLO_ETICHETTA[u.livello_accesso] || u.livello_accesso.toUpperCase()}</span>
     },
     { key: 'store_nome', label: 'Workplace', accessor: u => u.store_nome || '—' },
     { key: 'ruolo_nome', label: 'Ruolo', accessor: u => u.ruolo_nome || '—' },
@@ -466,7 +519,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
           onVisto={vistoCreazione}
           cols={['Store richiedente', 'Cognome', 'Nome', 'Email', 'Ruolo', 'Stato', 'Data', '']}
           renderCells={r => (<>
-            <td><span className="badge badge-neutral">{r.richiedente_store || '—'}</span></td>
+            <td><BadgeRichiedente r={r} /></td>
             <td>{r.cognome}</td>
             <td>{r.nome}</td>
             <td style={{ fontSize: 12 }}>{r.email}</td>
@@ -489,7 +542,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
           onVisto={vistoEliminazione}
           cols={['Store richiedente', 'Profilo da eliminare', 'Stato', 'Data', '']}
           renderCells={r => (<>
-            <td><span className="badge badge-neutral">{r.richiedente_store || '—'}</span></td>
+            <td><BadgeRichiedente r={r} /></td>
             <td>{r.snap_nome}</td>
             <td><span className={`badge badge-${STATO_BADGE[r.stato]}`}>{STATO_LABEL[r.stato]}</span></td>
             <td style={{ fontSize: 12, color: '#6B7280' }}>{new Date(r.created_at).toLocaleDateString('it-IT')}</td>
@@ -686,6 +739,11 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                   <span className="form-label" style={{ margin: 0 }}>Long Absence</span>
                 </label>
               </div>
+
+              {user?.livello_accesso === 'admin' && form.livello_accesso === 'pc' && (
+                <NegoziGestiti stores={stores} valore={form.negozi_gestiti}
+                  onChange={v => setF('negozi_gestiti', v)} />
+              )}
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', paddingTop: 16, borderTop: '1px solid var(--color-border)', marginTop: 8 }}>
               <button type="button" className="btn btn-secondary" onClick={() => setModal(null)}>Annulla</button>
@@ -734,7 +792,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       )}
 
       {docsUser && (
-        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={user?.livello_accesso === 'store'} />
+        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc'].includes(user?.livello_accesso)} />
       )}
     </div>
   )

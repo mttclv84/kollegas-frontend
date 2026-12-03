@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import './Topbar.css'
 
 export default function Topbar({ onMenuToggle }) {
-  const { user } = useAuth()
+  const { user, cambiaNegozio } = useAuth()
   // Il ruolo arriva con il login; per le sessioni aperte prima si legge una volta da /me/.
   const [ruolo, setRuolo] = useState(user?.ruolo_nome)
 
@@ -24,10 +24,22 @@ export default function Topbar({ onMenuToggle }) {
         <span className="topbar-title">POPSQUARE</span>
       </div>
       <div className="topbar-right">
+        {user?.livello_accesso === 'pc' && (
+          <label className="topbar-negozio" title="Negozio su cui stai lavorando">
+            <span>Negozio</span>
+            {(user.negozi_gestiti || []).length > 0 ? (
+              <select value={user.store_id || ''} onChange={e => cambiaNegozio(e.target.value)}>
+                {user.negozi_gestiti.map(n => <option key={n.id} value={n.id}>{n.nome}</option>)}
+              </select>
+            ) : (
+              <em>nessun negozio assegnato</em>
+            )}
+          </label>
+        )}
         {user && (
           <span className="topbar-user">
             {user.nome_completo}
-            <span className="topbar-role" title="Livello di accesso">{user.sola_lettura ? 'GUEST' : user.livello_accesso.toUpperCase()}</span>
+            <span className="topbar-role" title="Livello di accesso">{user.sola_lettura ? 'GUEST' : user.livello_accesso === 'pc' ? 'PEOPLE&CULTURE' : user.livello_accesso.toUpperCase()}</span>
             {ruolo && <span className="topbar-ruolo" title="Ruolo">{ruolo}</span>}
           </span>
         )}

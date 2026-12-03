@@ -20,6 +20,11 @@ api.interceptors.request.use((config) => {
   }
   const token = localStorage.getItem('access_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
+  // People&Culture: il negozio su cui sta lavorando (il backend accetta solo i suoi).
+  try {
+    const negozio = localStorage.getItem('negozio_attivo')
+    if (negozio) config.headers['X-Negozio'] = negozio
+  } catch { /* storage non disponibile: vale il primo negozio */ }
   return config
 })
 

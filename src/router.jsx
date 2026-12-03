@@ -34,11 +34,11 @@ import Guida from './pages/Guida'
 import Assistenza from './pages/Assistenza'
 
 function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
-  const { user, loading } = useAuth()
+  const { user, loading, can } = useAuth()
   if (loading) return <div className="loading-center"><div className="spinner" /></div>
   if (!user) return <Navigate to="/login" replace />
   if (user.deve_cambiare_password && !paginaCambioPassword) return <Navigate to="/cambia-password" replace />
-  if (roles && !roles.includes(user.livello_accesso)) return <Navigate to="/" replace />
+  if (roles && !can(roles)) return <Navigate to="/" replace />
   return children
 }
 
