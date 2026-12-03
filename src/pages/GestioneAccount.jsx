@@ -246,7 +246,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
         api.get('/richieste-eliminazione/').catch(() => ({ data: [] })),
       ]
       const [uRes, sRes, rRes, rcRes, reRes] = await Promise.all(reqs.map(r => r || Promise.resolve(null)))
-      setUtenti(uRes.data.results || uRes.data)
+      // I fornitori EHS si gestiscono da Fornitori EHS: qui compaiono solo tra i disattivati.
+      const elenco = uRes.data.results || uRes.data
+      setUtenti(mostraDisattivati ? elenco : elenco.filter(u => u.livello_accesso !== 'fornitore'))
       if (sRes) { const d = sRes.data.results || sRes.data; setStores(d); lsSet('kol_stores', d) }
       if (rRes) { const d = rRes.data.results || rRes.data; setRuoli(d); lsSet('kol_ruoli', d) }
       setRichiesteCreazione(rcRes.data.results || rcRes.data)
@@ -621,7 +623,6 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 <select className="form-control" value={filterLivello} onChange={e => setFilterLivello(e.target.value)}>
                   <option value="">Tutti i livelli</option>
                   {LIVELLI_PER_RUOLO.admin.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-                  <option value="fornitore">Fornitore EHS</option>
                 </select>
               </div>
             )}

@@ -36,7 +36,10 @@ export default function GestioneStore() {
     try {
       if (modal.mode === 'create') {
         await api.post('/stores/', form)
-        toast.success('Store creato.')
+        const codice = String(form.codice_store || '').trim()
+        toast.success(/^\d+$/.test(codice)
+          ? `Store creato, con il profilo Store e il profilo People&Culture sm${codice}@primark.it (password da generare con Reset password in Gestione Account).`
+          : 'Store creato.', { duration: 7000 })
       } else {
         await api.patch(`/stores/${modal.data.id}/`, form)
         toast.success('Store aggiornato.')
