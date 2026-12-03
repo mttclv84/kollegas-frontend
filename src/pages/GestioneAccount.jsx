@@ -223,6 +223,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
   const [shownPassword, setShownPassword] = useState(null)
   const [filterStore, setFilterStore] = useState('')
   const [filterRuolo, setFilterRuolo] = useState('')
+  const [filterLivello, setFilterLivello] = useState('')
   const [soloLongAbsence, setSoloLongAbsence] = useState(false)
   const [docsUser, setDocsUser] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -434,6 +435,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
   const utentiFiltrati = utenti.filter(u => {
     if (filterStore && String(u.store) !== filterStore) return false
     if (filterRuolo && String(u.ruolo) !== filterRuolo) return false
+    if (filterLivello && u.livello_accesso !== filterLivello) return false
     if (soloLongAbsence && !u.long_absence) return false
     return true
   })
@@ -447,6 +449,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
     { key: 'nome', label: 'Nome', sortable: true },
     {
       key: 'livello_accesso', label: 'Livello',
+      // La ricerca trova anche "People&Culture", "P&C BP", "Store"...
+      accessor: u => `${LIVELLO_ETICHETTA[u.livello_accesso] || ''} ${LIVELLI_PER_RUOLO.admin.find(l => l.value === u.livello_accesso)?.label || u.livello_accesso}`,
       render: u => <span className={`badge badge-${LIVELLO_BADGE[u.livello_accesso] || 'neutral'}`}>{LIVELLO_ETICHETTA[u.livello_accesso] || u.livello_accesso.toUpperCase()}</span>
     },
     { key: 'store_nome', label: 'Workplace', accessor: u => u.store_nome || '—' },
@@ -611,12 +615,22 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 {ruoli.map(r => <option key={r.id} value={String(r.id)}>{r.nome}</option>)}
               </select>
             </div>
+            {can(['admin', 'ho']) && (
+              <div className="form-group" style={{ marginBottom: 0, minWidth: 160 }}>
+                <label className="form-label">Livello</label>
+                <select className="form-control" value={filterLivello} onChange={e => setFilterLivello(e.target.value)}>
+                  <option value="">Tutti i livelli</option>
+                  {LIVELLI_PER_RUOLO.admin.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+                  <option value="fornitore">Fornitore EHS</option>
+                </select>
+              </div>
+            )}
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 14, paddingBottom: 8 }}>
               <input type="checkbox" checked={soloLongAbsence} onChange={e => setSoloLongAbsence(e.target.checked)} />
               Solo Long Absence
             </label>
-            {(filterStore || filterRuolo || soloLongAbsence) && (
-              <button className="btn btn-secondary" onClick={() => { setFilterStore(''); setFilterRuolo(''); setSoloLongAbsence(false) }}>Reset</button>
+            {(filterStore || filterRuolo || filterLivello || soloLongAbsence) && (
+              <button className="btn btn-secondary" onClick={() => { setFilterStore(''); setFilterRuolo(''); setFilterLivello(''); setSoloLongAbsence(false) }}>Reset</button>
             )}
           </div>
         </div>
