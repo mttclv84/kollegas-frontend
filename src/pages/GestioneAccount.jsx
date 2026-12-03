@@ -285,7 +285,12 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
 
   const STORE_EDITABLE = ['store', 'ruolo', 'commento_mapping', 'long_absence']
 
+  // Profilo Store del negozio: email, nome, negozio, livello e stato si cambiano da Gestione Store.
+  const CAMPI_DA_GESTIONE_STORE = ['cognome', 'nome', 'email', 'store', 'livello_accesso']
+  const bloccatoDaStore = (field) => modal?.mode === 'edit' && modal.data?.profilo_negozio && CAMPI_DA_GESTIONE_STORE.includes(field)
+
   const canEditField = (field) => {
+    if (bloccatoDaStore(field)) return false
     if (canAdmin) return true
     if (isStore) return STORE_EDITABLE.includes(field)
     return false
@@ -661,7 +666,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                       {can(['admin']) && (
                         <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleResetPassword(u)} title="Reset password">🔑</button>
                       )}
-                      {canAdmin && !mostraDisattivati && !protetto && (
+                      {canAdmin && !mostraDisattivati && !protetto && !u.profilo_negozio && (
                         <button className="btn btn-dark btn-sm btn-icon" onClick={() => handleDisattiva(u)} title="Disattiva">🗑️</button>
                       )}
                       {isStore && !mostraDisattivati && u.livello_accesso !== 'store' && (
@@ -689,6 +694,12 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
               La richiesta sarà visibile ad Admin/HO per approvazione. Il profilo verrà creato solo dopo l'approvazione.
             </div>
           )}
+          {modal.mode === 'edit' && modal.data?.profilo_negozio && (
+            <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: '#92400E' }}>
+              È il profilo Store del negozio: email, nome, negozio e disattivazione <strong>si modificano da Gestione Store</strong>.
+              Qui puoi generare la password e gestire i documenti.
+            </div>
+          )}
           <form onSubmit={handleSave}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 16px' }}>
               <div className="form-group">
@@ -706,7 +717,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
               <div className="form-group">
                 <label className="form-label">Email *</label>
                 <input type="email" className="form-control" value={form.email} onChange={e => setF('email', e.target.value)} required
-                  disabled={!can(['admin'])} style={!can(['admin']) ? disabledStyle : {}} />
+                  disabled={!can(['admin']) || bloccatoDaStore('email')} style={!can(['admin']) || bloccatoDaStore('email') ? disabledStyle : {}} />
               </div>
               <div className="form-group">
                 <label className="form-label">Sesso</label>
@@ -721,8 +732,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 <div className="form-group">
                   <label className="form-label">Livello accesso</label>
                   <select className="form-control" value={form.livello_accesso} onChange={e => setF('livello_accesso', e.target.value)}
-                    disabled={modal.mode === 'edit' && !canAdmin}
-                    style={modal.mode === 'edit' && !canAdmin ? disabledStyle : {}}>
+                    disabled={modal.mode === 'edit' && (!canAdmin || bloccatoDaStore('livello_accesso'))}
+                    style={modal.mode === 'edit' && (!canAdmin || bloccatoDaStore('livello_accesso')) ? disabledStyle : {}}>
                     {livelliDisponibili.map(l => (
                       <option key={l.value} value={l.value}>{l.label}</option>
                     ))}
@@ -734,8 +745,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 <label className="form-label">Workplace *</label>
                 <select className="form-control" value={form.store} onChange={e => setF('store', e.target.value)}
                   required
-                  disabled={isStore && modal.mode === 'create'}
-                  style={isStore && modal.mode === 'create' ? disabledStyle : {}}>
+                  disabled={(isStore && modal.mode === 'create') || bloccatoDaStore('store')}
+                  style={(isStore && modal.mode === 'create') || bloccatoDaStore('store') ? disabledStyle : {}}>
                   <option value="">— Seleziona workplace —</option>
                   {stores.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
                 </select>
