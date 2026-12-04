@@ -5,7 +5,7 @@ import DataTable from '../components/ui/DataTable'
 import Modal from '../components/ui/Modal'
 import { PasswordTemporaneaModal } from './RichiesteResetPassword'
 
-const EMPTY_STORE = { codice_store: '', nome: '', comune: '', provincia: '', indirizzo: '', email_store: '' }
+const EMPTY_STORE = { codice_store: '', nome: '', comune: '', provincia: '', indirizzo: '', email_store: '', email_pc: '' }
 
 
 export default function GestioneStore() {
@@ -28,7 +28,7 @@ export default function GestioneStore() {
 
   const openCreate = () => { setForm(EMPTY_STORE); setModal({ mode: 'create' }) }
   const openEdit = (s) => {
-    setForm({ codice_store: s.codice_store || '', nome: s.nome, comune: s.comune, provincia: s.provincia, indirizzo: s.indirizzo || '', email_store: s.email_store })
+    setForm({ codice_store: s.codice_store || '', nome: s.nome, comune: s.comune, provincia: s.provincia, indirizzo: s.indirizzo || '', email_store: s.email_store, email_pc: s.profilo_sm?.email || '' })
     setModal({ mode: 'edit', data: s })
   }
 
@@ -39,8 +39,9 @@ export default function GestioneStore() {
       if (modal.mode === 'create') {
         await api.post('/stores/', form)
         const codice = String(form.codice_store || '').trim()
-        toast.success(/^\d+$/.test(codice)
-          ? `Store creato, con il profilo Store e il profilo People&Culture sm${codice}@primark.it: genera le password con 🔑 nella tabella.`
+        const emailPc = form.email_pc.trim() || (/^\d+$/.test(codice) ? `sm${codice}@primark.it` : '')
+        toast.success(emailPc
+          ? `Store creato, con il profilo Store e il profilo People&Culture ${emailPc}: genera le password con 🔑 nella tabella.`
           : 'Store creato.', { duration: 7000 })
       } else {
         await api.patch(`/stores/${modal.data.id}/`, form)
@@ -48,7 +49,8 @@ export default function GestioneStore() {
       }
       setModal(null); fetch()
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Errore.')
+      const dati = err.response?.data
+      toast.error(dati?.detail || dati?.email_pc?.[0] || dati?.email_store?.[0] || dati?.codice_store?.[0] || 'Errore.')
     } finally { setSaving(false) }
   }
 
@@ -139,6 +141,16 @@ export default function GestioneStore() {
               <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="form-label">Email Store *</label>
                 <input type="email" className="form-control" value={form.email_store} onChange={e => setF('email_store', e.target.value)} required placeholder="store000@primark.it" />
+              </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="form-label">Email People&amp;Culture</label>
+                <input type="email" className="form-control" value={form.email_pc} onChange={e => setF('email_pc', e.target.value)}
+                  placeholder={/^\d+$/.test(String(form.codice_store || '').trim()) ? `sm${String(form.codice_store).trim()}@primark.it` : 'sm000@primark.it'} />
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted, #6B7280)', marginTop: 4 }}>
+                  {modal.mode === 'create'
+                    ? 'Se la lasci vuota si usa sm + codice store.'
+                    : 'Profilo People&Culture del solo negozio. Se il negozio non ne ha uno, indicando la mail lo crei.'}
+                </div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', paddingTop: 16, borderTop: '1px solid var(--color-border)' }}>
