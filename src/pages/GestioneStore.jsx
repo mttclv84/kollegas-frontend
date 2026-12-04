@@ -3,6 +3,7 @@ import api from '../api/client'
 import toast from 'react-hot-toast'
 import DataTable from '../components/ui/DataTable'
 import Modal from '../components/ui/Modal'
+import { PasswordTemporaneaModal } from './RichiesteResetPassword'
 
 const EMPTY_STORE = { codice_store: '', nome: '', comune: '', provincia: '', indirizzo: '', email_store: '' }
 
@@ -13,6 +14,7 @@ export default function GestioneStore() {
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState(EMPTY_STORE)
   const [saving, setSaving] = useState(false)
+  const [passwordMostrata, setPasswordMostrata] = useState(null)
 
   const fetch = useCallback(async () => {
     setLoading(true)
@@ -38,7 +40,7 @@ export default function GestioneStore() {
         await api.post('/stores/', form)
         const codice = String(form.codice_store || '').trim()
         toast.success(/^\d+$/.test(codice)
-          ? `Store creato, con il profilo Store e il profilo People&Culture sm${codice}@primark.it (password da generare con Reset password in Gestione Account).`
+          ? `Store creato, con il profilo Store e il profilo People&Culture sm${codice}@primark.it: genera le password con 🔑 nella tabella.`
           : 'Store creato.', { duration: 7000 })
       } else {
         await api.patch(`/stores/${modal.data.id}/`, form)
@@ -58,12 +60,32 @@ export default function GestioneStore() {
 
   const setF = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
+  // Password temporanea per uno dei due profili del negozio (Store o People&Culture sm).
+  const resetPassword = async (profilo, etichetta) => {
+    if (!window.confirm(`Generare una password temporanea per ${profilo.email}? Quella attuale smetterà di funzionare.`)) return
+    try {
+      const { data } = await api.post(`/users/${profilo.id}/reset-password/`)
+      setPasswordMostrata({ nome: `${etichetta} — ${profilo.email}`, password: data.password_temporanea })
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Errore durante il reset.')
+    }
+  }
+
+  const cellaProfilo = (profilo, etichetta) => profilo ? (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+      <span style={profilo.attivo === false ? { color: '#9CA3AF', textDecoration: 'line-through' } : undefined}>{profilo.email}</span>
+      <button className="btn btn-ghost btn-sm btn-icon" title={`Reset password ${etichetta}`}
+        onClick={() => resetPassword(profilo, etichetta)}>🔑</button>
+    </span>
+  ) : <span style={{ color: '#9CA3AF' }}>—</span>
+
   const columns = [
     { key: 'codice_store', label: 'Codice Store', sortable: true, accessor: s => s.codice_store || '—' },
     { key: 'nome', label: 'Nome Store', sortable: true },
     { key: 'comune', label: 'Comune', sortable: true },
     { key: 'provincia', label: 'Prov.' },
-    { key: 'email_store', label: 'Email Store' },
+    { key: 'email_store', label: 'Profilo Store', accessor: s => s.email_store, render: s => cellaProfilo(s.profilo_store, 'profilo Store') },
+    { key: 'profilo_sm', label: 'Profilo People&Culture', accessor: s => s.profilo_sm?.email || '', render: s => cellaProfilo(s.profilo_sm, 'profilo People&Culture') },
   ]
 
   return (
@@ -87,6 +109,8 @@ export default function GestioneStore() {
           />
         )}
       </div>
+
+      {passwordMostrata && <PasswordTemporaneaModal dati={passwordMostrata} onClose={() => setPasswordMostrata(null)} />}
 
       {modal && (
         <Modal title={modal.mode === 'create' ? 'Nuovo Store' : `Modifica — ${modal.data?.nome}`} onClose={() => setModal(null)}>

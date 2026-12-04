@@ -654,7 +654,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
               const protetto = can(['ho']) && !LIVELLI_GESTITI_DA_HO.includes(u.livello_accesso)
               return (
               <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                {!(isStore && u.livello_accesso === 'store') && !protetto && (
+                {/* I profili Store si gestiscono solo da Gestione Store. */}
+                {u.livello_accesso !== 'store' && !protetto && (
                   <button className="btn btn-ghost btn-sm btn-icon" onClick={() => openEdit(u)} title="Modifica">✏️</button>
                 )}
                 <button className="btn btn-ghost btn-sm btn-icon" onClick={() => setDocsUser(u)} title="Docs" style={{ color: '#D97706' }}>📁</button>
