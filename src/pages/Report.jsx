@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import DataTable from '../components/ui/DataTable'
@@ -110,7 +111,7 @@ ${dettaglio}`)) return
     { key: 'store_nome', label: 'Store', accessor: d => d.store_nome || '—' },
     {
       key: 'collaboratore', label: 'Collaboratore', accessor: d => `${d.user_cognome} ${d.user_nome}`,
-      render: d => <>{d.user_cognome} {d.user_nome}<BadgeLA attivo={d.user_long_absence} /></>,
+      render: d => <>{d.user_cognome} {d.user_nome}<BadgeLA attivo={d.user_long_absence} /><BadgeTMT userId={d.user} /></>,
     },
     { key: 'user_sesso', label: 'Sesso' },
     { key: 'location_display', label: 'Location', accessor: d => d.location_display || '—' },

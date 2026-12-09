@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react'
 import api from '../api/client'
+import { svuotaCacheGwu } from '../utils/gwu'
 
 const AuthContext = createContext(null)
 
@@ -81,6 +82,7 @@ export function AuthProvider({ children }) {
   }, [utenteReale?.id, utenteReale?.livello_accesso])
 
   const salvaSessione = (data) => {
+    svuotaCacheGwu()
     localStorage.setItem('access_token', data.access)
     localStorage.setItem('refresh_token', data.refresh)
     localStorage.setItem('user', JSON.stringify(data.user))
@@ -105,6 +107,7 @@ export function AuthProvider({ children }) {
       if (refresh) await api.post('/auth/logout/', { refresh })
     } catch {}
     localStorage.clear()
+    svuotaCacheGwu()
     setUser(null)
   }
 

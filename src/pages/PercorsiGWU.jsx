@@ -1,0 +1,267 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import api from '../api/client'
+import { useAuth } from '../context/AuthContext'
+import SchedaPercorso from '../components/gwu/SchedaPercorso'
+import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
+import { ESITI, FASI, dataIt, etichetta, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu } from '../utils/gwu'
+
+const stileTab = (attiva) => ({
+  padding: '7px 14px', borderRadius: 8, border: '1px solid', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+  borderColor: attiva ? '#1F3864' : '#E5E7EB', background: attiva ? '#1F3864' : '#fff', color: attiva ? '#fff' : '#374151',
+})
+
+function Fase({ p }) {
+  const [testo, classe] = FASI[p.fase] || ['', 'badge-neutral']
+  return (
+    <span className={`badge ${classe}`} style={{ whiteSpace: 'nowrap' }}>
+      {testo}{p.mese_percorso ? ` · ${p.mese_percorso}° mese` : ''}
+    </span>
+  )
+}
+
+function Elenco({ negozi, puoEliminare }) {
+  const [righe, setRighe] = useState(null)
+  const [q, setQ] = useState('')
+  const [fy, setFy] = useState('')
+  const [fase, setFase] = useState('in_corso')
+  const [scheda, setScheda] = useState(undefined) // undefined: chiusa, null: nuovo
+
+  const carica = () => api.get('/gwu/percorsi/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
+  useEffect(() => { carica() }, [])
+
+  const annate = useMemo(() => [...new Set((righe || []).map(r => r.fy).filter(Boolean))].sort().reverse(), [righe])
+  const filtrate = useMemo(() => (righe || []).filter(r => {
+    if (fy && r.fy !== fy) return false
+    if (fase === 'in_corso' && !['ra', 'tm_training', 'futuro', 'da_decidere'].includes(r.fase)) return false
+    if (fase && fase !== 'in_corso' && r.fase !== fase) return false
+    const testo = q.trim().toLowerCase()
+    return !testo || `${r.cognome} ${r.nome} ${r.edizione} ${r.store_partenza_nome}`.toLowerCase().includes(testo)
+  }), [righe, q, fy, fase])
+
+  const salvato = () => { setScheda(undefined); svuotaCacheGwu(); carica() }
+
+  if (righe === null) return <div className="loading-center"><div className="spinner" /></div>
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+        <input className="form-control" style={{ maxWidth: 240 }} placeholder="Cerca nome, edizione, negozio…" value={q} onChange={e => setQ(e.target.value)} />
+        <select className="form-control" style={{ maxWidth: 140 }} value={fy} onChange={e => setFy(e.target.value)}>
+          <option value="">Tutti gli FY</option>
+          {annate.map(a => <option key={a} value={a}>FY {a}</option>)}
+        </select>
+        <select className="form-control" style={{ maxWidth: 200 }} value={fase} onChange={e => setFase(e.target.value)}>
+          <option value="in_corso">In corso</option>
+          <option value="">Tutti</option>
+          {Object.entries(FASI).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+        <span style={{ fontSize: 12.5, color: '#6B7280' }}>{filtrate.length} persone</span>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+          <button className="btn btn-secondary" onClick={() => scaricaExcel('/gwu/percorsi/excel/', 'Percorsi_GWU_RA-TM.xlsx').catch(() => toast.error('Export non riuscito.'))}>⬇ Excel completo</button>
+          <button className="btn btn-primary" onClick={() => setScheda(null)}>+ Nuovo percorso</button>
+        </div>
+      </div>
+      <div className="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Persona</th><th>FY</th><th>Ed.</th><th>Ruolo</th><th>INT/EST</th><th>Store partenza</th><th>Start</th>
+              <th>Fase</th><th>RA</th><th>TM in training</th><th>Nomina</th><th>Preferenza</th><th>Destinazione</th><th>Profilo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtrate.map(r => (
+              <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
+                <td style={{ fontWeight: 600 }}>{r.cognome} {r.nome}</td>
+                <td>{r.fy}</td>
+                <td>{r.edizione}</td>
+                <td>{r.ruolo_target}</td>
+                <td>{r.provenienza}</td>
+                <td>{r.store_partenza_nome}</td>
+                <td>{dataIt(r.data_start)}</td>
+                <td><Fase p={r} /></td>
+                <td>{r.provenienza === 'INT' ? '—' : etichetta(ESITI, r.esito_ra)}</td>
+                <td>{etichetta(ESITI, r.esito_tm_training)}</td>
+                <td>{dataIt(r.data_nomina)}</td>
+                <td>{preferenzaTesto(r)}</td>
+                <td>{r.store_destinazione_nome}</td>
+                <td style={{ fontSize: 11.5, color: r.utente ? (r.utente_attivo ? '#065F46' : '#9CA3AF') : '#9CA3AF' }}>
+                  {r.utente ? (r.utente_attivo ? 'attivo' : 'disattivato') : 'solo storico'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {scheda !== undefined && (
+        <SchedaPercorso percorso={scheda} negozi={negozi} puoEliminare={puoEliminare}
+          onClose={() => setScheda(undefined)} onSalvato={salvato} />
+      )}
+    </div>
+  )
+}
+
+function RichiestaEsiti({ negozi }) {
+  const [righe, setRighe] = useState(null)
+  const [scheda, setScheda] = useState(undefined)
+  const carica = () => api.get('/gwu/feedback/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
+  useEffect(() => { carica() }, [])
+
+  const scarica = async () => {
+    try {
+      await scaricaExcel('/gwu/feedback/excel/', `Richiesta_esiti_GWU_${new Date().toISOString().slice(0, 10)}.xlsx`)
+      carica()
+    } catch { toast.error('Export non riuscito.') }
+  }
+
+  if (righe === null) return <div className="loading-center"><div className="spinner" /></div>
+  return (
+    <div>
+      <p style={{ color: '#4B5563', fontSize: 13, margin: '0 0 10px' }}>
+        Persone a 40 giorni (o meno) dalla nomina a TM di ruolo, senza esito. Scarica l'Excel da girare ai negozi;
+        quando arrivano le risposte apri la persona e inserisci l'esito. I positivi passano nelle Destinazioni.
+      </p>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <button className="btn btn-primary" onClick={scarica} disabled={!righe.length}>⬇ Excel per i negozi ({righe.length})</button>
+        <button className="btn btn-secondary" disabled title="In arrivo: invio automatico della richiesta ai P&C BP">✉ Richiedi ai P&C BP (in arrivo)</button>
+      </div>
+      {!righe.length ? <p style={{ color: '#6B7280' }}>Nessuna persona da chiedere al momento.</p> : (
+        <div className="table-wrapper">
+          <table>
+            <thead><tr><th>Persona</th><th>Store</th><th>INT/EST</th><th>Edizione</th><th>Fase</th><th>Nomina</th><th>Richiesta inviata</th></tr></thead>
+            <tbody>
+              {righe.map(r => (
+                <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
+                  <td style={{ fontWeight: 600 }}>{r.cognome} {r.nome}</td>
+                  <td>{r.store_partenza_nome}</td>
+                  <td>{r.provenienza}</td>
+                  <td>{r.edizione}</td>
+                  <td><Fase p={r} /></td>
+                  <td>{dataIt(r.data_nomina)}</td>
+                  <td>{r.feedback_richiesto_il ? dataIt(r.feedback_richiesto_il) : <span style={{ color: '#B45309' }}>non ancora</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {scheda !== undefined && (
+        <SchedaPercorso percorso={scheda} negozi={negozi} onClose={() => setScheda(undefined)}
+          onSalvato={() => { setScheda(undefined); svuotaCacheGwu(); carica() }} />
+      )}
+    </div>
+  )
+}
+
+function Accessi() {
+  const [dati, setDati] = useState({ abilitati: [], risultati: [] })
+  const [q, setQ] = useState('')
+  const [link, setLink] = useState('')
+
+  const carica = (testo = q) => api.get('/gwu/accessi/', { params: { q: testo } }).then(({ data }) => setDati(data))
+  useEffect(() => {
+    carica('')
+    api.get('/gwu/configurazione/').then(({ data }) => setLink(data.link_sharepoint || ''))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    const t = setTimeout(() => carica(q), 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
+
+  const cambia = async (u, attivo) => {
+    try {
+      await api.post(`/gwu/accessi/${u.id}/`, { attivo })
+      toast.success(attivo ? `Sezione sbloccata per ${u.nome_completo}.` : `Sezione bloccata per ${u.nome_completo}.`)
+      carica()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+  }
+
+  const salvaLink = async () => {
+    try {
+      await api.patch('/gwu/configurazione/', { link_sharepoint: link })
+      svuotaCacheGwu()
+      toast.success('Link SharePoint salvato.')
+    } catch (e) { toast.error(e.response?.data?.detail || 'Link non valido.') }
+  }
+
+  const riga = (u, azione) => (
+    <tr key={u.id}>
+      <td style={{ fontWeight: 600 }}>{u.nome_completo}</td><td>{u.email}</td><td>{u.livello_accesso}</td><td>{u.store_nome}</td>
+      <td>{azione}</td>
+    </tr>
+  )
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div className="card"><div className="card-body">
+        <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Chi vede la sezione</h3>
+        <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 8px' }}>L'Admin la vede sempre. Le persone abilitate vedono tutto e possono modificare. Gli Area Manager vedono solo la pagina Destinazioni GWU.</p>
+        {!dati.abilitati.length ? <p style={{ color: '#6B7280', fontSize: 13 }}>Nessuno abilitato oltre all'Admin.</p> : (
+          <div className="table-wrapper"><table>
+            <thead><tr><th>Persona</th><th>Email</th><th>Livello</th><th>Negozio</th><th></th></tr></thead>
+            <tbody>{dati.abilitati.map(u => riga(u, <button className="btn btn-sm btn-secondary" onClick={() => cambia(u, false)}>🔒 Blocca</button>))}</tbody>
+          </table></div>
+        )}
+        <div style={{ marginTop: 12 }}>
+          <input className="form-control" style={{ maxWidth: 320 }} placeholder="Cerca un profilo da abilitare…" value={q} onChange={e => setQ(e.target.value)} />
+          {dati.risultati.length > 0 && (
+            <div className="table-wrapper" style={{ marginTop: 8 }}><table>
+              <tbody>{dati.risultati.map(u => riga(u, <button className="btn btn-sm btn-primary" onClick={() => cambia(u, true)}>🔓 Sblocca</button>))}</tbody>
+            </table></div>
+          )}
+        </div>
+      </div></div>
+      <div className="card"><div className="card-body">
+        <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Cartella SharePoint (motivi di uscita)</h3>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="form-control" placeholder="https://…sharepoint.com/…" value={link} onChange={e => setLink(e.target.value)} />
+          <button className="btn btn-primary" onClick={salvaLink}>Salva</button>
+        </div>
+      </div></div>
+    </div>
+  )
+}
+
+export default function PercorsiGWU() {
+  const accesso = useAccessoGwu()
+  const { user } = useAuth()
+  const [tab, setTab] = useState('elenco')
+  const [negozi, setNegozi] = useState([])
+
+  useEffect(() => {
+    if (accesso?.sezione) api.get('/stores/').then(({ data }) => setNegozi(data.results || data))
+  }, [accesso?.sezione])
+
+  if (accesso === null) return <div className="loading-center"><div className="spinner" /></div>
+  if (!accesso.sezione) return <Navigate to={accesso.destinazioni ? '/gwu/destinazioni' : '/'} replace />
+
+  const admin = user?.livello_accesso === 'admin'
+  const schede = [['elenco', '👥 Elenco'], ['esiti', '📨 Richiesta esiti'], ['destinazioni', '📍 Destinazioni'],
+    ...(admin ? [['accessi', '🔐 Accessi']] : [])]
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <h1 className="page-title" style={{ margin: 0 }}>Percorsi GWU RA-TM</h1>
+        {accesso.link_sharepoint && (
+          <a className="btn btn-secondary" href={accesso.link_sharepoint} target="_blank" rel="noopener noreferrer">📁 Motivi di uscita (SharePoint)</a>
+        )}
+      </div>
+      <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
+        INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
+        nomina l'ultimo giorno dell'ultimo mese, trasferimento entro nomina + 1 mese + 1 giorno.
+      </p>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+        {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
+      </div>
+      {tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
+      {tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
+      {tab === 'destinazioni' && <TabellaDestinazioni />}
+      {tab === 'accessi' && admin && <Accessi />}
+    </div>
+  )
+}

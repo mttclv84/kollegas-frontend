@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import api from '../api/client'
+
+// Percorsi GWU RA-TM: cosa può vedere chi è collegato e chi oggi è in percorso.
+// Le risposte si tengono in memoria per qualche minuto, così menu, pagine e segnali
+// accanto ai nomi non rifanno la stessa richiesta.
+const DURATA_MS = 5 * 60 * 1000
+const cache = {}
+
+function leggi(url) {
+  const voce = cache[url]
+  if (voce && Date.now() - voce.quando < DURATA_MS) return voce.promessa
+  const promessa = api.get(url).then(r => r.data).catch(() => null)
+  cache[url] = { promessa, quando: Date.now() }
+  return promessa
+}
+
+export function svuotaCacheGwu() {
+  Object.keys(cache).forEach(k => delete cache[k])
+}
+
+export function useAccessoGwu() {
+  const [accesso, setAccesso] = useState(null)
+  useEffect(() => {
+    let vivo = true
+    leggi('/gwu/accesso/').then(d => vivo && setAccesso(d || { sezione: false, destinazioni: false }))
+    return () => { vivo = false }
+  }, [])
+  return accesso
+}
+
+export function useFasiGwu() {
+  const [fasi, setFasi] = useState({})
+  useEffect(() => {
+    let vivo = true
+    leggi('/gwu/fasi/').then(d => vivo && setFasi(d || {}))
+    return () => { vivo = false }
+  }, [])
+  return fasi
+}
+
+export const ESITI = [
+  ['positivo', 'Positivo'], ['negativo', 'Negativo'], ['dimesso', 'Dimesso'],
+  ['interruzione', 'Interruzione percorso'], ['pdp', 'Mancato superamento pdp'], ['na', 'Non applicabile'],
+]
+export const PREFERENZE = [['nord', 'Area Nord'], ['centro_sud', 'Area Centro-Sud'], ['nazionale', 'Nazionale']]
+export const CONFERME_TI = [['da_confermare', 'Da confermare'], ['si', 'Sì'], ['no', 'No'], ['na', 'Non applicabile']]
+export const CONFERME_TRASFERIMENTO = [['si', 'Sì'], ['no', 'No'], ['alto', 'Alto'], ['medio', 'Medio'], ['basso', 'Basso']]
+export const FASI = {
+  futuro: ['Non iniziato', 'badge-neutral'],
+  ra: ['Fase RA', 'badge-blue'],
+  tm_training: ['TM in training', 'badge-violet'],
+  da_decidere: ['Esito da inserire', 'badge-warning'],
+  nominato: ['TM di ruolo', 'badge-success'],
+  uscito: ['Uscito', 'badge-danger'],
+}
+
+export const etichetta = (elenco, valore) => (elenco.find(([v]) => v === valore) || [null, ''])[1]
+
+export function dataIt(iso) {
+  if (!iso) return ''
+  const [a, m, g] = iso.slice(0, 10).split('-')
+  return `${g}/${m}/${a}`
+}
+
+export function preferenzaTesto(p) {
+  let t = etichetta(PREFERENZE, p.preferenza_territoriale)
+  if (p.preferenza_flessibile) t = `${t} (flessibile)`.trim()
+  if (p.preferenza_note) t = t ? `${t} – ${p.preferenza_note}` : p.preferenza_note
+  return t
+}
+
+export async function scaricaExcel(url, nome) {
+  const { data } = await api.get(url, { responseType: 'blob' })
+  const link = URL.createObjectURL(data)
+  const a = document.createElement('a')
+  a.href = link
+  a.download = nome
+  a.click()
+  URL.revokeObjectURL(link)
+}

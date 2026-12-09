@@ -4,6 +4,7 @@ import { useAuth, ETICHETTA_LIVELLO } from '../../context/AuthContext'
 import api from '../../api/client'
 import kollegalogo from '../../assets/kollegas-logo.jpeg'
 import EhsIcon from './EhsIcon'
+import { useAccessoGwu } from '../../utils/gwu'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
@@ -38,6 +39,9 @@ const NAV_ITEMS = [
     ],
   },
   { to: '/development',   label: 'Development',      icon: '🚀', roles: ['admin', 'admin_ehs', 'ho', 'area'] },
+  // Sezione riservata: la vede chi ha l'accesso (gwu), gli Area Manager solo le Destinazioni.
+  { to: '/gwu',              label: 'Percorsi GWU RA-TM',  icon: '🌱', gwu: 'sezione' },
+  { to: '/gwu/destinazioni', label: 'Destinazioni GWU',    icon: '📍', gwu: 'solo_destinazioni' },
   { divider: true },
   {
     group: 'Gestione',
@@ -76,7 +80,14 @@ const NAV_ITEMS = [
 ]
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
-  const { user, logout, can } = useAuth()
+  const { user, logout, can: puo } = useAuth()
+  const accessoGwu = useAccessoGwu()
+  // Le voci GWU dipendono dall'accesso concesso dall'Admin, non dal livello.
+  const can = (roles, voce) => {
+    if (voce?.gwu === 'sezione') return !!accessoGwu?.sezione
+    if (voce?.gwu === 'solo_destinazioni') return !!accessoGwu?.destinazioni && !accessoGwu?.sezione
+    return puo(roles)
+  }
   const location = useLocation()
   const [openGroups, setOpenGroups] = useState({ EHS: false, Report: false, Gestione: true }) // EHS e Report partono chiusi a ogni accesso
   const [pendingCount, setPendingCount] = useState(0)
@@ -148,7 +159,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
 
   // Rimuove i divider "orfani" (senza contenuto visibile prima/dopo per il ruolo corrente)
   const visibleNavItems = NAV_ITEMS
-    .filter(item => item.divider || (item.group ? item.children.some(c => can(c.roles)) : can(item.roles)))
+    .filter(item => item.divider || (item.group ? item.children.some(c => can(c.roles)) : can(item.roles, item)))
     .filter((item, i, arr) => !item.divider || (i > 0 && i < arr.length - 1 && !arr[i - 1].divider))
 
   return (
@@ -248,7 +259,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
           }
 
           // ── Flat item ──
-          if (!can(item.roles)) return null
+          if (!can(item.roles, item)) return null
           const hasBadge = (item.alertBadge && (pendingCount > 0 || disattivazioniBadge > 0)) || (item.resetBadge && resetBadge > 0)
             || (item.assistenzaBadge && assistenzaBadge > 0 && location.pathname !== '/assistenza')
           return (

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import BadgeTMT from '../components/ui/BadgeTMT'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
@@ -446,7 +447,7 @@ export default function GestionePartecipanti() {
                           <span className="badge badge-neutral">{i.store_nome || '—'}</span>
                         </td>
                         <td>
-                          {i.user_cognome} {i.user_nome}<BadgeLA attivo={i.user_long_absence} />
+                          {i.user_cognome} {i.user_nome}<BadgeLA attivo={i.user_long_absence} /><BadgeTMT userId={i.user} />
                           {i.esito_edizione === 'parziale' && (
                             <span title="Non presente a tutte le giornate: non conta come partecipato"
                               style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#92400E', background: '#FEF3C7',
@@ -555,7 +556,7 @@ export default function GestionePartecipanti() {
                   ) : filteredDisponibili.map(u => (
                     <tr key={u.id}>
                       <td><span className="badge badge-neutral">{u.store_nome || '—'}</span></td>
-                      <td>{u.cognome} {u.nome}<BadgeLA attivo={u.long_absence} /></td>
+                      <td>{u.cognome} {u.nome}<BadgeLA attivo={u.long_absence} /><BadgeTMT userId={u.id} /></td>
                       <td>
                         <button className="btn btn-primary btn-sm" disabled={postiEsauriti} onClick={() => avviaAssegna(u)}>
                           + Assegna

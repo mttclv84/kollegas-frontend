@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import './Completamento.css'
@@ -342,7 +343,7 @@ function PersoneArea({ area, programma, negozio }) {
           <tbody>
             {paginaDi(persone, pagina).map(p => (
               <tr key={p.id}>
-                <td style={{ ...cella, fontWeight: 600, color: '#1F2937' }}>{p.cognome} {p.nome}<BadgeLA attivo={p.long_absence} /></td>
+                <td style={{ ...cella, fontWeight: 600, color: '#1F2937' }}>{p.cognome} {p.nome}<BadgeLA attivo={p.long_absence} /><BadgeTMT userId={p.id} /></td>
                 <td style={{ ...cella, color: '#374151' }}>{p.codice_negozio ? `${p.codice_negozio} — ` : ''}{p.negozio}</td>
                 <td style={{ ...cella, color: '#6B7280' }}>{p.ruolo}</td>
                 {dati.corsi.map(c => (
@@ -508,7 +509,7 @@ function ZoomModal({ storeId, programma, onClose }) {
               <tbody>
                 {zoom.utenti.map(u => (
                   <tr key={u.id}>
-                    <td style={{ ...cella, fontWeight: 600, color: '#1F2937' }}>{u.cognome} {u.nome}<BadgeLA attivo={u.long_absence} /></td>
+                    <td style={{ ...cella, fontWeight: 600, color: '#1F2937' }}>{u.cognome} {u.nome}<BadgeLA attivo={u.long_absence} /><BadgeTMT userId={u.id} /></td>
                     <td style={{ ...cella, color: '#6B7280' }}>{ETICHETTE_RUOLO[u.ruolo] || u.ruolo}</td>
                     {zoom.corsi.map(c => (
                       <td key={c.id} style={{ ...cella, textAlign: 'center' }}>

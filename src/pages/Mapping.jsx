@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import './Mapping.css'
@@ -81,7 +82,7 @@ function Avatar({ user, onEditComment }) {
         }
         {user.long_absence && <span className="absence-badge" title="Long Absence">!</span>}
       </div>
-      <div className="mapping-name">{user.cognome} {user.nome}</div>
+      <div className="mapping-name">{user.cognome} {user.nome}<BadgeTMT userId={user.id} /></div>
       <button
         className="comment-bubble-btn"
         onClick={() => onEditComment(user)}

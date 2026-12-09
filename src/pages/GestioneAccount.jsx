@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
@@ -447,7 +448,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
 
   const columns = [
     { key: 'id', label: 'IK', sortable: true },
-    { key: 'cognome', label: 'Cognome', sortable: true },
+    { key: 'cognome', label: 'Cognome', sortable: true, render: r => <>{r.cognome}<BadgeTMT userId={r.id} /></> },
     { key: 'nome', label: 'Nome', sortable: true },
     {
       key: 'livello_accesso', label: 'Livello',

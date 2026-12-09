@@ -32,6 +32,8 @@ import CambiaPassword from './pages/CambiaPassword'
 import RichiesteResetPassword from './pages/RichiesteResetPassword'
 import Guida from './pages/Guida'
 import Assistenza from './pages/Assistenza'
+import PercorsiGWU from './pages/PercorsiGWU'
+import DestinazioniGWU from './pages/DestinazioniGWU'
 
 function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
   const { user, loading, can } = useAuth()
@@ -92,6 +94,9 @@ export const router = createBrowserRouter([
       { path: 'richieste-password', element: <ProtectedRoute roles={['admin']}><RichiesteResetPassword /></ProtectedRoute> },
       { path: 'assistenza', element: <Assistenza /> },
       { path: 'guida', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area','store','fornitore']}><Guida /></ProtectedRoute> },
+      // Sezione riservata: le pagine stesse controllano l'accesso (sbloccato persona per persona dall'Admin).
+      { path: 'gwu', element: <PercorsiGWU /> },
+      { path: 'gwu/destinazioni', element: <DestinazioniGWU /> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },
