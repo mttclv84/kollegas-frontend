@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import api from '../api/client'
 import { NomeGWU, Provenienza, etichettaFlusso } from '../components/gwu/NomeGWU'
 import ValutaModal from '../components/gwu/ValutaModal'
-import { ESITI, FASI, etichetta, useAccessoGwu } from '../utils/gwu'
+import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve } from '../utils/gwu'
 import './PercorsiGWU.css'
 
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
@@ -113,7 +113,7 @@ export default function ValutazioniGWU({ storico = false }) {
                       <NomeGWU r={r} avvisoDisattivato={storico} />
                       <td>{r.edizione}</td>
                       <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
-                      <td>{r.store_partenza_nome}</td>
+                      <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                       <td>{dataBreve(r.data_start)}</td>
                       {!storico && <td><span className={`badge ${classe}`} style={{ fontSize: 10, padding: '1px 5px' }}>{fase}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>}
                       {storico ? (

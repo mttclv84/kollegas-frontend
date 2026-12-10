@@ -8,7 +8,8 @@ import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
 import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
-import { ESITI, FASI, dataIt, etichetta, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu } from '../utils/gwu'
+import { origine } from '../utils/regioni'
+import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu } from '../utils/gwu'
 
 const stileTab = (attiva) => ({
   padding: '7px 14px', borderRadius: 8, border: '1px solid', fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -18,7 +19,7 @@ const stileTab = (attiva) => ({
 // Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
 const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Interr', pdp: 'PdP', na: '—' }
-const PREF_BREVE = { nord: 'Nord', centro_sud: 'C-Sud', nazionale: 'Naz' }
+const PREF_BREVE = { nord: 'Nord', centro_sud: 'CentroSud', nazionale: 'Nazionale' }
 // Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
 const RUOLI_DEL_PERCORSO = ['GWU RA-TM', 'Team Manager', 'Team Visual Manager', 'Retail Assistant', '']
 const cresciuto = (r) => r.esito_finale === 'positivo' && !RUOLI_DEL_PERCORSO.includes(r.utente_ruolo || '')
@@ -151,7 +152,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
         <table className="tabella-gwu">
           <thead>
             <tr>
-              <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Start</th>
+              <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Origine</th><th>Start</th>
               <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
               <th>Preferenza</th><th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
               {storico && <><th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th></>}
@@ -165,7 +166,8 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
                 <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
-                <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
+                <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
+                {(() => { const o = origine(r.citta_origine); return <td title={o.regione || o.originale || undefined}>{o.citta}</td> })()}
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
                 {storico ? (
@@ -182,7 +184,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 )}
                 <td>{dataBreve(r.data_nomina)}</td>
                 <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
-                <td title={r.store_destinazione_nome}>{r.store_destinazione_codice || r.store_destinazione_nome}</td>
+                <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>
                 <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
                   style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                   {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
@@ -192,7 +194,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                     <td title={r.utente_ruolo}>
                       {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
                     </td>
-                    <td title={r.utente_store}>{r.utente_store}</td>
+                    <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
                   </>
                 )}
               </tr>
@@ -243,7 +245,7 @@ function RichiestaEsiti({ negozi }) {
               {righe.map(r => (
                 <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
                   <NomeGWU r={r} />
-                  <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
+                  <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                   <td><Provenienza v={r.provenienza} /></td>
                   <td>{r.edizione}</td>
                   <td><Fase p={r} breve /></td>
