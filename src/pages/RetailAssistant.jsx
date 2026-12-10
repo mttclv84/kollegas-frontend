@@ -73,6 +73,9 @@ export default function RetailAssistant() {
         Profili per la formazione EHS e le iscrizioni (es. assessment): niente accesso al portale e niente approvazioni.
         Se una persona cambia ruolo diventa un profilo normale e porta con sé la sua formazione.
       </p>
+      <div style={{ fontSize: 12.5, color: '#065F46', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 8, padding: '8px 12px', marginBottom: 12 }}>
+        ✅ La <b>creazione</b> e la <b>disattivazione</b> dei Retail Assistant <b>non richiedono l'approvazione dell'Admin</b>: hanno effetto subito.
+      </div>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
         {!isStore && (

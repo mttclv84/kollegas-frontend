@@ -779,8 +779,19 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                 <select className="form-control" value={form.ruolo} onChange={e => setF('ruolo', e.target.value)}
                   required={!ACCOUNT_NEGOZIO.includes(form.livello_accesso)}>
                   <option value="">— Seleziona ruolo —</option>
-                  {ruoli.map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}
+                  {ruoli.map(r => {
+                    // GWU RA-TM si crea solo da Area Riservata > Percorsi GWU RA-TM (resta visibile, in grigio).
+                    const soloDaGwu = r.nome === 'GWU RA-TM' && String(form.ruolo) !== String(r.id)
+                    return <option key={r.id} value={r.id} disabled={soloDaGwu} style={soloDaGwu ? { color: '#B0B7C3' } : undefined}>
+                      {r.nome}{soloDaGwu ? ' (si crea dalla sezione Percorsi GWU RA-TM)' : ''}</option>
+                  })}
                 </select>
+                {ruoli.find(r => String(r.id) === String(form.ruolo))?.nome === 'Retail Assistant' && (
+                  <div style={{ fontSize: 12, color: '#065F46', background: '#ECFDF5', borderRadius: 6, padding: '6px 8px', marginTop: 6 }}>
+                    💡 I Retail Assistant si creano più in fretta da <b>EHS → Retail Assistant</b>: anche in batteria e
+                    <b> senza approvazione dell'Admin</b> (lo stesso vale per la disattivazione).
+                  </div>
+                )}
               </div>
 
               <div className="form-group" style={{ display: 'flex', alignItems: 'center', paddingTop: 24 }}>
