@@ -20,6 +20,7 @@ const NAV_ITEMS = [
       { to: '/ehs/fornitori', label: 'Fornitori EHS', icon: <EhsIcon nome="fornitori" />, roles: ['admin', 'admin_ehs', 'ho'] },
       { to: '/ehs/corsi', label: 'Tabella Corsi EHS', icon: <EhsIcon nome="corsi" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
+      { to: '/ehs/retail-assistant', label: 'Retail Assistant', icon: '👥', roles: ['admin', 'admin_ehs', 'store'] },
       { to: '/ehs/stats', label: 'Stats EHS', icon: <EhsIcon nome="stats" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: <EhsIcon nome="archivio" />, roles: ['admin', 'admin_ehs'], archivioBadge: true },
       { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'], inserimentiBadge: true },

@@ -277,6 +277,8 @@ function PersoneRegistro({ matrice }) {
   // Ricerca "aperta": anche solo il cognome, su tutti i negozi (lo store sul proprio).
   const [cerca, setCerca] = useState('')
   const inRicerca = cerca.trim().length >= 2
+  // Retail Assistant a parte: sono tanti e hanno la loro sezione (10/12/2026).
+  const [soloRA, setSoloRA] = useState(false)
 
   useEffect(() => {
     if (isStore) return
@@ -292,13 +294,13 @@ function PersoneRegistro({ matrice }) {
     if (testo.length < 2 && !negozio) return
     setLoading(true)
     try {
-      const params = testo.length >= 2 ? { q: testo } : { negozio }
+      const params = { ...(testo.length >= 2 ? { q: testo } : { negozio }), ...(soloRA ? { ra: 1 } : {}) }
       const { data } = await api.get('/ehs/persone/', { params })
       setPersone(data)
     } finally {
       setLoading(false)
     }
-  }, [negozio, cerca])
+  }, [negozio, cerca, soloRA])
 
   // Piccolo ritardo mentre si scrive, per non interrogare il server a ogni lettera.
   useEffect(() => {
@@ -338,6 +340,12 @@ function PersoneRegistro({ matrice }) {
         <input className="form-control" style={{ maxWidth: 320 }} value={cerca} onChange={e => setCerca(e.target.value)}
           placeholder={isStore ? '🔍 Cerca persona (es. cognome)...' : '🔍 Cerca persona in tutti i negozi (es. cognome)...'} />
         {cerca && <button className="btn btn-ghost btn-sm" onClick={() => setCerca('')}>✕ Annulla ricerca</button>}
+        <div style={{ display: 'inline-flex', border: '1px solid #D1D5DB', borderRadius: 6, overflow: 'hidden' }}>
+          {[[false, 'Manager e altri ruoli'], [true, 'Retail Assistant']].map(([v, t]) => (
+            <button key={t} onClick={() => setSoloRA(v)} style={{ fontSize: 12, padding: '4px 10px', border: 0, cursor: 'pointer',
+              background: soloRA === v ? '#1F2937' : '#fff', color: soloRA === v ? '#fff' : '#374151' }}>{t}</button>
+          ))}
+        </div>
         {!isStore && !inRicerca && (
           <>
             <label className="form-label" style={{ marginBottom: 0, marginLeft: 8 }}>oppure Negozio:</label>
@@ -457,6 +465,7 @@ function PersoneRegistro({ matrice }) {
 // modificabile solo da Admin ed EHS Admin.
 const TABS = [
   { key: 'completamento', label: '📈 Completamento', ruoli: ['admin', 'admin_ehs', 'ho', 'area', 'store'] },
+  { key: 'completamento_ra', label: '📈 % Completamento RA', ruoli: ['admin', 'admin_ehs', 'ho', 'area', 'store'] },
   { key: 'matrice', label: '📋 Cosa deve fare chi', ruoli: null },
   { key: 'persone', label: '👥 Persone e registro', ruoli: ['admin', 'admin_ehs', 'ho', 'area', 'store'] },
   { key: 'scadenze', label: '⏰ Scadenze', ruoli: ['admin', 'admin_ehs', 'ho', 'store'] },
@@ -514,6 +523,7 @@ export default function FormazioneObbligatoriaEHS() {
       </div>
 
       {tab === 'completamento' && <EHSCompletamentoObblighi />}
+      {tab === 'completamento_ra' && <EHSCompletamentoObblighi ra />}
       {tab === 'scadenze' && <EHSScadenzeList />}
       {tab === 'registri' && <EHSRegistriList />}
       {!matrice && ['matrice', 'persone'].includes(tab) && <div className="loading-center"><div className="spinner" /></div>}

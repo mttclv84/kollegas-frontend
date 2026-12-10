@@ -110,7 +110,7 @@ const daMettereInAula = (dati, corsoId) => dati.persone.filter(p => {
   return s && !s.facoltativo && ['mancante', 'scaduta', 'in_scadenza'].includes(s.stato)
 })
 
-export function DettaglioNegozio({ negozioId, conAnelli = false }) {
+export function DettaglioNegozio({ negozioId, conAnelli = false, ra = false }) {
   const { can } = useAuth()
   const puoRichiedere = can(['store', 'admin', 'admin_ehs'])
   const [dati, setDati] = useState(null)
@@ -118,8 +118,8 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
 
   useEffect(() => {
     setDati(null)
-    api.get(`/ehs/completamento/negozio/${negozioId}/`).then(({ data }) => setDati(data))
-  }, [negozioId])
+    api.get(`/ehs/completamento/negozio/${negozioId}/`, { params: ra ? { ra: 1 } : {} }).then(({ data }) => setDati(data))
+  }, [negozioId, ra])
 
   if (!dati) return <div className="loading-center"><div className="spinner" /></div>
   if (dati.persone.length === 0) {
@@ -151,7 +151,7 @@ export function DettaglioNegozio({ negozioId, conAnelli = false }) {
       {conAnelli && (
         <>
           <p style={{ fontSize: 12, color: '#6B7280', marginTop: 0 }}>
-            {dati.negozio.nome} · % = persone in regola sul totale di chi ha l'obbligo (Retail Assistant esclusi) ·
+            {dati.negozio.nome} · % = persone in regola sul totale di chi ha l'obbligo ({ra ? 'solo Retail Assistant' : 'Retail Assistant esclusi: sono in % Completamento RA'}) ·
             tratteggio = iscritti a un'aula confermata · ⭐ = facoltativa fatta in anticipo, non conteggiata nella %.
           </p>
           <GrigliaCorsi corsi={dati.corsi} riepilogo={dati.riepilogo} />
@@ -284,7 +284,8 @@ function Mappa({ dati, area, onApri }) {
   )
 }
 
-export default function EHSCompletamentoObblighi() {
+// ra: la sezione "% Completamento RA" (solo Retail Assistant); senza, tutti gli altri ruoli.
+export default function EHSCompletamentoObblighi({ ra = false }) {
   const { user } = useAuth()
   const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
   const [dati, setDati] = useState(null)
@@ -293,11 +294,12 @@ export default function EHSCompletamentoObblighi() {
 
   useEffect(() => {
     if (isStore) return
-    api.get('/ehs/completamento/').then(({ data }) => setDati(data))
-  }, [isStore])
+    setDati(null)
+    api.get('/ehs/completamento/', { params: ra ? { ra: 1 } : {} }).then(({ data }) => setDati(data))
+  }, [isStore, ra])
 
   // Lo store vede la stessa vista, ma solo del proprio negozio (il backend rifiuta gli altri).
-  if (isStore) return <DettaglioNegozio negozioId={user.store_id} conAnelli />
+  if (isStore) return <DettaglioNegozio negozioId={user.store_id} conAnelli ra={ra} />
   if (!dati) return <div className="loading-center"><div className="spinner" /></div>
 
   const riepilogo = area ? dati.aree.find(a => a.numero === Number(area))?.corsi || {} : dati.italia
@@ -315,7 +317,7 @@ export default function EHSCompletamentoObblighi() {
         <span style={{ color: '#10B981', fontWeight: 700 }}>verde</span> = tutti formati ·{' '}
         <span style={{ color: '#B45309', fontWeight: 700 }}>giallo</span> = qualcuno in scadenza (45 gg) ·{' '}
         <span style={{ color: '#EF4444', fontWeight: 700 }}>rosso</span> = almeno uno scaduto o da formare ·
-        % = persone in regola sul totale di chi ha l'obbligo (Retail Assistant esclusi) · tratteggio = iscritti a un'aula confermata ·
+        % = persone in regola sul totale di chi ha l'obbligo ({ra ? 'solo Retail Assistant' : 'Retail Assistant esclusi: sono in % Completamento RA'}) · tratteggio = iscritti a un'aula confermata ·
         ⭐ = facoltativa fatta in anticipo, non conteggiata nella %.
       </p>
 
@@ -324,7 +326,7 @@ export default function EHSCompletamentoObblighi() {
 
       {negozio && (
         <Modal title={`${negozio.nome} — formazione obbligatoria`} onClose={() => setNegozio(null)} size="xl">
-          <DettaglioNegozio negozioId={negozio.id} />
+          <DettaglioNegozio negozioId={negozio.id} ra={ra} />
         </Modal>
       )}
     </div>

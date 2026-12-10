@@ -109,7 +109,7 @@ export default function GestionePartecipanti() {
         api.get(`/eventi/${eventoId}/`),
         api.get('/iscrizioni/', { params: { evento: eventoId } }),
         // L'Area Manager vede solo gli iscritti: l'elenco delle persone da assegnare non gli serve.
-        can(['area']) ? Promise.resolve({ data: [] }) : api.get('/users/'),
+        can(['area']) ? Promise.resolve({ data: [] }) : api.get('/users/', { params: { ra: 1 } }),
       ])
       setEvento(evRes.data)
       const iscrittiData = iscRes.data.results || iscRes.data

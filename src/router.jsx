@@ -1,3 +1,4 @@
+import RetailAssistant from './pages/RetailAssistant'
 import PinGate from './components/gwu/PinGate'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
@@ -103,6 +104,7 @@ export const router = createBrowserRouter([
       { path: 'gwu/storico', element: <PinGate><PercorsiGWU storico key="storico" /></PinGate> },
       { path: 'gwu/valutazioni', element: <PinGate><ValutazioniGWU key="valutazioni" /></PinGate> },
       { path: 'gwu/valutazioni/storico', element: <PinGate><ValutazioniGWU storico key="valutazioni-storico" /></PinGate> },
+      { path: 'ehs/retail-assistant', element: <ProtectedRoute roles={['admin','admin_ehs','store']}><RetailAssistant /></ProtectedRoute> },
       { path: 'gwu/analytics', element: <PinGate><AnalyticsGWU /></PinGate> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
