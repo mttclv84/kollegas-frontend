@@ -101,3 +101,12 @@ export function negozioBreve(nome) {
   const numero = parole[parole.length - 1]
   return /^\d+$/.test(numero) ? `${parole[0]} ${numero}` : parole.join(' ')
 }
+
+// Data di oggi (locale) come 'AAAA-MM-GG'.
+export function oggiIso() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Il negozio di destinazione resta in grassetto fino alla data del trasferimento, poi torna normale.
+export const destinazioneInGrassetto = (r) => !r.scadenza_trasferimento || oggiIso() < r.scadenza_trasferimento

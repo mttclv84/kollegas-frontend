@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import api from '../api/client'
 import { NomeGWU, Provenienza, RuoloGWU } from '../components/gwu/NomeGWU'
 import ValutaModal from '../components/gwu/ValutaModal'
-import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve } from '../utils/gwu'
+import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve, destinazioneInGrassetto } from '../utils/gwu'
 import './PercorsiGWU.css'
 
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
@@ -137,7 +137,7 @@ export default function ValutazioniGWU({ storico = false }) {
                         </>
                       )}
                       <td title={r.store_destinazione_nome && r.scadenza_trasferimento ? `Trasferimento il ${dataBreve(r.scadenza_trasferimento)}` : undefined}
-                        style={{ whiteSpace: 'nowrap' }}>{r.store_destinazione_nome ? <strong>{negozioBreve(r.store_destinazione_nome)}</strong> : <span style={{ color: '#9CA3AF' }}>—</span>}</td>
+                        style={{ whiteSpace: 'nowrap' }}>{r.store_destinazione_nome ? <span style={{ fontWeight: destinazioneInGrassetto(r) ? 700 : 400 }}>{negozioBreve(r.store_destinazione_nome)}</span> : <span style={{ color: '#9CA3AF' }}>—</span>}</td>
                       <td>{dataBreve(r.data_nomina)}</td>
                       {storico ? (
                         <>
