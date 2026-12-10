@@ -44,10 +44,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
   }
 
   const salvaBlocca = async (g) => {
-    const testo = g.stato === 'aperto'
-      ? `Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Per cambiarle poi servirà l'autorizzazione dell'Admin.`
-      : `Salvare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Resta bloccata, con il tuo come ultimo salvataggio.`
-    if (!window.confirm(testo)) return
+    if (!window.confirm(`Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Poi nessuno potrà più modificarle finché l'Admin non la sblocca.`)) return
     try {
       await api.post('/gwu/destinazioni/blocca/', { chiave: g.chiave })
       toast.success(`Edizione ${g.edizione} ${g.provenienza} salvata e bloccata.`)
@@ -63,6 +60,16 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
       toast.success("Richiesta di sblocco inviata all'Admin.")
       carica()
     } catch (e) { errore(e, 'Richiesta non riuscita.') }
+  }
+
+  const sblocca = async (g) => {
+    if (!window.confirm(`Sbloccare l'edizione ${g.edizione} ${g.provenienza}? Le destinazioni tornano modificabili.`)) return
+    try {
+      await api.post('/gwu/destinazioni/sblocca/', { chiave: g.chiave })
+      toast.success(`Edizione ${g.edizione} ${g.provenienza} sbloccata.`)
+      carica()
+      onCambio?.()
+    } catch (e) { errore(e, 'Sblocco non riuscito.') }
   }
 
   const decidiSblocco = async (g, approva) => {
@@ -95,20 +102,25 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             </span>
             <StatoBlocco g={g} />
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+              {/* Un solo tasto: Salva e blocca; da bloccata diventa grigio "Richiedi sblocco".
+                  L'Admin invece sblocca subito, senza richiesta. */}
               {!solaLettura && g.puo_bloccare && (
                 <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
               )}
-              {!solaLettura && admin && g.puo_risalvare && (
-                <button className="btn btn-sm btn-primary" onClick={() => salvaBlocca(g)} title="Salva le modifiche: diventa l'ultimo salvataggio Admin">🔒 Salva e blocca</button>
+              {!solaLettura && g.puo_sbloccare && (
+                <button className="btn btn-sm btn-secondary" onClick={() => sblocca(g)}
+                  title={g.stato === 'richiesta' ? `Richiesta di ${g.richiesta_da}: ${g.motivo || 'senza motivo'}` : "Sblocca subito l'edizione"}>🔓 Sblocca</button>
               )}
-              {!solaLettura && !admin && g.stato === 'bloccato' && (
-                <button className="btn btn-sm btn-secondary" onClick={() => chiediSblocco(g)} title="Cliccando richiedi lo sblocco ad Admin">🔓 Richiedi sblocco</button>
+              {!solaLettura && admin && g.stato === 'richiesta' && (
+                <button className="btn btn-sm btn-secondary" onClick={() => decidiSblocco(g, false)} title="Lascia l'edizione bloccata">✕ Rifiuta</button>
               )}
-              {admin && g.stato === 'richiesta' && (
-                <>
-                  <button className="btn btn-sm btn-primary" onClick={() => decidiSblocco(g, true)} title={g.motivo}>✓ Autorizza sblocco</button>
-                  <button className="btn btn-sm btn-secondary" onClick={() => decidiSblocco(g, false)}>✕ Rifiuta</button>
-                </>
+              {!solaLettura && !g.puo_sbloccare && g.stato === 'bloccato' && (
+                <button className="btn btn-sm btn-secondary" onClick={() => chiediSblocco(g)} title="Richiesta di sblocco ad Admin"
+                  style={{ background: '#E5E7EB', color: '#4B5563' }}>🔓 Richiedi sblocco</button>
+              )}
+              {g.stato === 'richiesta' && !g.puo_sbloccare && (
+                <button className="btn btn-sm btn-secondary" disabled title="Richiesta di sblocco ad Admin già inviata"
+                  style={{ background: '#E5E7EB', color: '#9CA3AF' }}>⏳ Sblocco richiesto</button>
               )}
             </div>
           </div>
