@@ -6,13 +6,13 @@ import { useAuth } from '../context/AuthContext'
 // Retail Assistant (10/12/2026): profili "leggeri" per la bacheca EHS e le iscrizioni
 // (es. assessment). Solo cognome, nome, ruolo e negozio; si creano in batteria incollando
 // le righe da Excel, senza approvazione; si disattivano a mano.
-export default function RetailAssistant() {
+// disattivati: la pagina "RA disattivati" (area Disattivati), solo consultazione e Riattiva.
+export default function RetailAssistant({ disattivati = false }) {
   const { user } = useAuth()
   const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
   const [stores, setStores] = useState([])
   const [negozio, setNegozio] = useState(isStore ? String(user.store_id || '') : '')
   const [dati, setDati] = useState(null)
-  const [disattivati, setDisattivati] = useState(false)
   const [cerca, setCerca] = useState('')
   const [incolla, setIncolla] = useState(null) // testo incollato, null = riquadro chiuso
   const [anteprima, setAnteprima] = useState(null)
@@ -33,7 +33,7 @@ export default function RetailAssistant() {
     api.get('/retail-assistant/', { params: { ...(isStore ? {} : { negozio }), ...(disattivati ? { disattivati: 1 } : {}) } })
       .then(({ data }) => setDati(data)).catch(e => { setDati({ persone: [] }); toast.error(e.response?.data?.detail || 'Caricamento non riuscito.') })
   }
-  useEffect(carica, [negozio, disattivati]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(carica, [negozio]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const persone = useMemo(() => {
     const t = cerca.trim().toLowerCase()
@@ -68,7 +68,12 @@ export default function RetailAssistant() {
 
   return (
     <div>
-      <h1 className="page-title">👥 Retail Assistant</h1>
+      <h1 className="page-title">👥 {disattivati ? 'RA disattivati' : 'Retail Assistant'}</h1>
+      {disattivati ? (
+        <p style={{ fontSize: 12.5, color: '#6B7280', marginTop: -6 }}>
+          I Retail Assistant disattivati del negozio: restano nello storico EHS e si possono riattivare con un clic, senza approvazione.
+        </p>
+      ) : (<>
       <p style={{ fontSize: 12.5, color: '#6B7280', marginTop: -6 }}>
         Profili per la formazione EHS e le iscrizioni (es. assessment): niente accesso al portale e niente approvazioni.
         Se una persona cambia ruolo diventa un profilo normale e porta con sé la sua formazione.
@@ -76,6 +81,7 @@ export default function RetailAssistant() {
       <div style={{ fontSize: 12.5, color: '#065F46', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 8, padding: '8px 12px', marginBottom: 12 }}>
         ✅ La <b>creazione</b> e la <b>disattivazione</b> dei Retail Assistant <b>non richiedono l'approvazione dell'Admin</b>: hanno effetto subito.
       </div>
+      </>)}
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
         {!isStore && (
@@ -84,11 +90,8 @@ export default function RetailAssistant() {
           </select>
         )}
         <input className="form-control" style={{ maxWidth: 240 }} placeholder="🔍 Cerca per nome…" value={cerca} onChange={e => setCerca(e.target.value)} />
-        <label style={{ fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 5 }}>
-          <input type="checkbox" checked={disattivati} onChange={e => setDisattivati(e.target.checked)} /> Mostra i disattivati
-        </label>
         <span style={{ fontSize: 12.5, color: '#6B7280' }}>{dati ? `${persone.length} persone` : ''}</span>
-        <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => { setIncolla(''); setAnteprima(null) }}>➕ Aggiungi in batteria</button>
+        {!disattivati && <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => { setIncolla(''); setAnteprima(null) }}>➕ Aggiungi in batteria</button>}
       </div>
 
       {incolla !== null && (

@@ -20,7 +20,6 @@ const NAV_ITEMS = [
       { to: '/ehs/fornitori', label: 'Fornitori EHS', icon: <EhsIcon nome="fornitori" />, roles: ['admin', 'admin_ehs', 'ho'] },
       { to: '/ehs/corsi', label: 'Tabella Corsi EHS', icon: <EhsIcon nome="corsi" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
-      { to: '/ehs/retail-assistant', label: 'Retail Assistant', icon: '👥', roles: ['admin', 'admin_ehs', 'store'] },
       { to: '/ehs/stats', label: 'Stats EHS', icon: <EhsIcon nome="stats" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: <EhsIcon nome="archivio" />, roles: ['admin', 'admin_ehs'], archivioBadge: true },
       { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'], inserimentiBadge: true },
@@ -61,9 +60,10 @@ const NAV_ITEMS = [
   {
     group: 'Gestione',
     icon: '⚙️',
-    roles: ['admin', 'ho', 'store'],
+    roles: ['admin', 'admin_ehs', 'ho', 'store'],
     children: [
       { to: '/account',      label: 'Gestione Account',   icon: '👤', roles: ['admin', 'ho', 'store'], accountBadge: true },
+      { to: '/retail-assistant', label: 'Retail Assistant', icon: '👥', roles: ['admin', 'admin_ehs', 'store'] },
       { to: '/attivita',     label: 'Catalogo Attività',  icon: '🎓', roles: ['admin', 'ho'] },
       { to: '/store',        label: 'Gestione Store',     icon: '🏪', roles: ['admin'] },
       { to: '/store-config', label: 'Gestione Cluster', icon: '⚙️', roles: ['admin'] },
@@ -84,9 +84,10 @@ const NAV_ITEMS = [
   {
     group: 'Disattivati',
     icon: '🚫',
-    roles: ['admin', 'admin_ehs'],
+    roles: ['admin', 'admin_ehs', 'store'],
     children: [
-      { to: '/disattivati',       label: 'Account disattivati', icon: <span className="icona-barrata">👤</span>, roles: ['admin', 'admin_ehs'] },
+      { to: '/disattivati',       label: 'Account disattivati', icon: <span className="icona-barrata">👤</span>, roles: ['admin', 'admin_ehs', 'store'] },
+      { to: '/ra-disattivati',    label: 'RA disattivati',      icon: <span className="icona-barrata">👥</span>, roles: ['admin', 'admin_ehs', 'store'] },
       { to: '/dettaglio-disattivati', label: 'Dettaglio disattivati', icon: <span className="icona-barrata">🔍</span>, roles: ['admin', 'admin_ehs'] },
       // Corsi EHS e attività del catalogo disattivati: solo Admin generale.
       { to: '/corsi-disattivati', label: 'Corsi disattivati',   icon: <span className="icona-barrata">🎓</span>, roles: ['admin'] },
