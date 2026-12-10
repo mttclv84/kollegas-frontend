@@ -44,7 +44,7 @@ export const ESITI = [
   ['positivo', 'Positivo'], ['negativo', 'Negativo'], ['dimesso', 'Dimesso'],
   ['interruzione', 'Interruzione percorso'], ['pdp', 'Mancato superamento pdp'], ['na', 'Non applicabile'],
 ]
-export const PREFERENZE = [['nord', 'Area Nord'], ['centro_sud', 'Area Centro-Sud'], ['nazionale', 'Nazionale']]
+export const PREFERENZE = [['nord', 'Nord'], ['centro_sud', 'CentroSud'], ['nazionale', 'Nazionale']]
 export const CONFERME_TI = [['da_confermare', 'Da confermare'], ['si', 'Sì'], ['no', 'No'], ['na', 'Non applicabile']]
 export const CONFERME_TRASFERIMENTO = [['si', 'Sì'], ['no', 'No'], ['alto', 'Alto'], ['medio', 'Medio'], ['basso', 'Basso']]
 export const FASI = {
@@ -92,4 +92,12 @@ export function opzioniFy(oggi = new Date()) {
 export function opzioniEdizione(oggi = new Date()) {
   const ed = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getFullYear()).slice(2)}`
   return [ed(oggi), ed(new Date(oggi.getFullYear(), oggi.getMonth() + 1, 1))]
+}
+
+// "Torino ToDream 287" → "Torino 287": prima parola e numero del negozio.
+export function negozioBreve(nome) {
+  const parole = String(nome || '').trim().split(/\s+/).filter(Boolean)
+  if (parole.length <= 2) return parole.join(' ')
+  const numero = parole[parole.length - 1]
+  return /^\d+$/.test(numero) ? `${parole[0]} ${numero}` : parole.join(' ')
 }
