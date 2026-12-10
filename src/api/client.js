@@ -51,8 +51,17 @@ function rinnovaSessione(refresh) {
   return rinnovoInCorso
 }
 
+// Dopo ogni modifica riuscita (Visto, approva, rifiuta, sblocca…) il menu ricontrolla i pallini rossi.
+export const EVENTO_AGGIORNA_PALLINI = 'kollegas:aggiorna-pallini'
+
 api.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    const metodo = (res.config?.method || 'get').toLowerCase()
+    if (metodo !== 'get' && !/\/auth\//.test(res.config?.url || '')) {
+      try { window.dispatchEvent(new Event(EVENTO_AGGIORNA_PALLINI)) } catch { /* niente */ }
+    }
+    return res
+  },
   async (err) => {
     const original = err.config
     // Sessione già aperta quando è scattato l'obbligo di cambio password.

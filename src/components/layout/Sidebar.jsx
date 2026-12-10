@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth, ETICHETTA_LIVELLO } from '../../context/AuthContext'
-import api from '../../api/client'
+import api, { EVENTO_AGGIORNA_PALLINI } from '../../api/client'
 import kollegalogo from '../../assets/kollegas-logo.jpeg'
 import EhsIcon from './EhsIcon'
-import { useAccessoGwu } from '../../utils/gwu'
+import { svuotaCacheGwu, useAccessoGwu } from '../../utils/gwu'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
@@ -92,7 +92,15 @@ const NAV_ITEMS = [
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   const { user, logout, can: puo } = useAuth()
-  const accessoGwu = useAccessoGwu()
+  // `giro` cambia dopo ogni modifica riuscita: tutti i pallini rossi si ricontrollano subito
+  // (es. dopo "Visto" o dopo aver deciso una richiesta il pallino sparisce senza ricaricare).
+  const [giro, setGiro] = useState(0)
+  useEffect(() => {
+    const aggiorna = () => { svuotaCacheGwu(); setGiro(n => n + 1) }
+    window.addEventListener(EVENTO_AGGIORNA_PALLINI, aggiorna)
+    return () => window.removeEventListener(EVENTO_AGGIORNA_PALLINI, aggiorna)
+  }, [])
+  const accessoGwu = useAccessoGwu(giro)
   // Le voci GWU dipendono dall'accesso concesso dall'Admin, non dal livello.
   const can = (roles, voce) => {
     if (voce?.gwu === 'sezione') return !!accessoGwu?.sezione
@@ -130,26 +138,26 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   useEffect(() => {
     if (!user || user.sola_lettura) return
     api.get('/assistenza/contatori/').then(({ data }) => setAssistenzaBadge(data.da_vedere || 0)).catch(() => {})
-  }, [user, location.pathname])
+  }, [user, location.pathname, giro])
 
   useEffect(() => {
     if (!user || !can(['admin'])) return
     api.get('/richieste-reset-password/').then(({ data }) => setResetBadge(data.length)).catch(() => {})
     api.get('/richieste-disattivazione-attivita/').then(({ data }) => setDisattivazioniBadge(data.length)).catch(() => {})
-  }, [user, location.pathname])
+  }, [user, location.pathname, giro])
 
   useEffect(() => {
     if (!user || !can(['admin', 'admin_ehs'])) return
     api.get('/ehs/archivio-documenti/')
       .then(({ data }) => setArchivioBadge(data.esportazione_aperta ? 0 : (data.mesi_precedenti || 0)))
       .catch(() => {})
-  }, [user, location.pathname === '/ehs/archivio'])
+  }, [user, location.pathname === '/ehs/archivio', giro])
 
   useEffect(() => {
     if (!user || !can(['admin', 'admin_ehs'])) return
     api.get('/ehs/richieste-inserimento/', { params: { stato: 'pending' } })
       .then(({ data }) => setInserimentiBadge(data.length)).catch(() => {})
-  }, [user, location.pathname])
+  }, [user, location.pathname, giro])
 
   useEffect(() => {
     if (!user || !can(['admin', 'ho'])) return
@@ -161,7 +169,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     fetch()
     const timer = setInterval(fetch, 3600000)
     return () => clearInterval(timer)
-  }, [user])
+  }, [user, location.pathname, giro])
 
   useEffect(() => {
     if (!user || !can(['admin', 'ho'])) return
@@ -173,7 +181,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     fetch()
     const timer = setInterval(fetch, 3600000)
     return () => clearInterval(timer)
-  }, [user])
+  }, [user, location.pathname, giro])
 
   const toggleGroup = (name) =>
     setOpenGroups(prev => ({ ...prev, [name]: !prev[name] }))
