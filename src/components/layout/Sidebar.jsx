@@ -48,6 +48,9 @@ const NAV_ITEMS = [
       { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione', gwuBadge: true },
       { to: '/gwu/storico',      label: 'Storico GWU',        icon: '🗄️', gwu: 'sezione' },
       { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
+      // P&C BP: le persone partite dai propri negozi (valutazioni e storico).
+      { to: '/gwu/valutazioni',         label: 'Valutazioni GWU', icon: '📝', gwu: 'bp' },
+      { to: '/gwu/valutazioni/storico', label: 'Storico GWU',     icon: '🗄️', gwu: 'bp_storico' },
     ],
   },
   { divider: true },
@@ -94,6 +97,8 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   const can = (roles, voce) => {
     if (voce?.gwu === 'sezione') return !!accessoGwu?.sezione
     if (voce?.gwu === 'solo_destinazioni') return !!accessoGwu?.destinazioni && !accessoGwu?.sezione
+    if (voce?.gwu === 'bp') return !!accessoGwu?.valutazioni
+    if (voce?.gwu === 'bp_storico') return !!accessoGwu?.valutazioni && !accessoGwu?.sezione
     return puo(roles)
   }
   const location = useLocation()
@@ -239,7 +244,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                         <NavLink
                           key={child.to}
                           to={child.to}
-                          end={child.to === '/' || child.to === '/gwu'}
+                          end={['/', '/gwu', '/gwu/valutazioni'].includes(child.to)}
                           className={({ isActive }) =>
                             `nav-item nav-child ${isActive ? 'active' : ''}`
                           }

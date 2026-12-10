@@ -44,7 +44,7 @@ function CellaEsito({ r, campo, onAggiornato }) {
   if (campo === 'esito_ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
   const cambia = async (valore) => {
     if (ESITI_NEGATIVI.includes(valore) && r.utente &&
-        !window.confirm(`${r.cognome} ${r.nome}: con l'esito "${etichetta(ESITI, valore)}" torna subito Retail Assistant. Confermi?`)) return
+        !window.confirm(`${r.cognome} ${r.nome}: con l'esito "${etichetta(ESITI, valore)}" tornerà Retail Assistant dal 1° del mese successivo (downgrade automatico). Confermi?`)) return
     setSalvando(true)
     try {
       const { data } = await api.patch(`/gwu/percorsi/${r.id}/`, { [campo]: valore })
@@ -226,7 +226,9 @@ function RichiestaEsiti({ negozi }) {
       </p>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <button className="btn btn-primary" onClick={scarica} disabled={!righe.length}>⬇ Excel per i negozi ({righe.length})</button>
-        <button className="btn btn-secondary" disabled title="In arrivo: invio automatico della richiesta ai P&C BP">✉ Richiedi ai P&C BP (in arrivo)</button>
+        <span style={{ fontSize: 12, color: '#6B7280', alignSelf: 'center' }}>
+          I P&C BP valutano le persone dei loro negozi da Area Riservata → Valutazioni GWU (pulsante VALUTA, dai 40 giorni).
+        </span>
       </div>
       {!righe.length ? <p style={{ color: '#6B7280' }}>Nessuna persona da chiedere al momento.</p> : (
         <div className="table-wrapper">

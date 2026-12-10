@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { dataIt, preferenzaTesto } from '../../utils/gwu'
-import { NomeGWU, Provenienza } from './NomeGWU'
+import { NomeGWU, Provenienza, etichettaFlusso } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
 
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
@@ -125,7 +125,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <table className="tabella-gwu">
               <thead>
                 <tr>
-                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th><th>Esito</th>
+                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Indicato dal P&C BP">Store consigliato</th>
                   <th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
                 </tr>
               </thead>
@@ -144,6 +144,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                         ? <span style={{ color: '#065F46', fontWeight: 700 }}>Positivo</span>
                         : negativo ? <span style={{ color: '#991B1B', fontWeight: 700 }}>{r.esito_testo}</span>
                           : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
+                      <td>{etichettaFlusso(r.store_consigliato)}</td>
                       <td>
                         {negativo ? (
                           <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
