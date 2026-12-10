@@ -27,8 +27,8 @@ function CellaValuta({ r, fase, onValuta }) {
     return (
       <td>
         {valore && <><Esito valore={valore} />{' '}</>}
-        <button className="btn btn-sm btn-primary" style={{ fontSize: 10.5, padding: '1px 8px', fontWeight: 800 }}
-          onClick={() => onValuta(r, fase)} title={valore ? 'Modifica la valutazione' : 'Valuta la persona'}>VALUTA</button>
+        <button className="tasto-valuta" onClick={() => onValuta(r, fase)}
+          title={valore ? 'Modifica la valutazione' : 'Valuta la persona'}>valuta</button>
       </td>
     )
   }

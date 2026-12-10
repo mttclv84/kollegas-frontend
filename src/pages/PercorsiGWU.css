@@ -23,3 +23,10 @@ select.cella-esito.esito-pdp { background: #FEE2E2; color: #991B1B; border-color
 .filtri-gwu input:focus,
 .filtri-gwu select:focus { border-color: #94A3B8; }
 .filtri-gwu .btn { font-size: 12px; padding: 4px 10px; }
+/* Tasto VALUTA dei P&C BP: piccolo e sobrio. */
+.tasto-valuta {
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 1px 6px; line-height: 1.4; border-radius: 4px; cursor: pointer;
+  background: transparent; color: #1F3864; border: 1px solid #A5B4CB;
+}
+.tasto-valuta:hover { background: #EEF2F8; border-color: #1F3864; }
