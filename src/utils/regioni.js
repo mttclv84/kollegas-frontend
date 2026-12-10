@@ -64,3 +64,13 @@ export function regioneDi(testo) {
 }
 
 export const REGIONI_ITALIA = Object.keys(REGIONI)
+
+// Cella Origine compatta: massimo 5 lettere, poi i puntini; il testo intero (con la regione) passando il mouse.
+export function origineBreve(testo) {
+  const o = origine(testo)
+  const citta = o.citta || ''
+  return {
+    testo: citta.length > 5 ? `${citta.slice(0, 5)}…` : citta,
+    titolo: citta ? `${citta}${o.regione ? ` (${o.regione})` : ''}` : undefined,
+  }
+}

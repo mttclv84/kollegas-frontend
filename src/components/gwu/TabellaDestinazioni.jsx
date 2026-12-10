@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { dataIt, negozioBreve, preferenzaTesto, destinazioneInGrassetto } from '../../utils/gwu'
-import { origine } from '../../utils/regioni'
+import { origineBreve } from '../../utils/regioni'
 import { NomeGWU, Provenienza, RuoloGWU, etichettaFlusso } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
 
@@ -184,8 +184,8 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                       <NomeGWU r={r} />
                       <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                       <td title={r.store_partenza_nome} style={{ whiteSpace: 'nowrap' }}>{negozioBreve(r.store_partenza_nome)}</td>
-                      {(() => { const o = origine(r.citta_origine); return (
-                        <td title={o.regione || o.originale || undefined} style={{ whiteSpace: 'nowrap' }}>{o.citta}</td>
+                      {(() => { const o = origineBreve(r.citta_origine); return (
+                        <td title={o.titolo} style={{ whiteSpace: 'nowrap' }}>{o.testo}</td>
                       ) })()}
                       <td>{r.citta_residenza}</td>
                       <td title={preferenzaTesto(r)} style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>

@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
 import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
-import { origine } from '../utils/regioni'
+import { origineBreve } from '../utils/regioni'
 import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto } from '../utils/gwu'
 
 const stileTab = (attiva) => ({
@@ -180,7 +180,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 </td>
                 <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                 <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
-                {(() => { const o = origine(r.citta_origine); return <td title={o.regione || o.originale || undefined}>{o.citta}</td> })()}
+                {(() => { const o = origineBreve(r.citta_origine); return <td title={o.titolo}>{o.testo}</td> })()}
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
                 {storico ? (
@@ -428,7 +428,7 @@ export default function PercorsiGWU({ storico = false }) {
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
             Sola consultazione: chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. Clicca una persona per vedere
             come è proseguito il suo profilo (cambi di ruolo e negozio da Gestione Account); <strong style={{ color: '#059669' }}>↑</strong> = cresciuta dopo il percorso. L'account Kollegas resta attivo finché non viene
-            disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#B91C1C' }}>DISATTIVATO</strong>.
+            disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4 }}>DIS</strong> (profilo disattivato).
           </p>
           <Elenco negozi={negozi} puoEliminare={admin} storico />
         </>
