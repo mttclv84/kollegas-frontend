@@ -107,12 +107,14 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
       </p>
       {gruppi.map((g, i) => (
         <div key={g.chiave} className="card" style={{
-          borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
-          ...(g.comunicazione ? { outline: '2px solid #93C5FD', outlineOffset: -2 } : {}),
+          borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : (!admin && !g.aperto) ? '#6B7280' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
+          ...(g.comunicazione ? { outline: '2px solid #93C5FD', outlineOffset: -2 }
+            : (!admin && !g.aperto) ? { outline: '2px solid #D1D5DB', outlineOffset: -2 } : {}),
         }}>
-          {g.comunicazione && (
-            // Velo blu leggero su tutta l'edizione: comunicazione già inviata agli store. Non blocca i clic.
-            <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'rgba(37, 99, 235, 0.10)', pointerEvents: 'none', zIndex: 1 }} />
+          {(g.comunicazione || (!admin && !g.aperto)) && (
+            // Non blocca i clic.
+            <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1,
+              background: g.comunicazione ? 'rgba(37, 99, 235, 0.10)' : 'rgba(107, 114, 128, 0.14)' }} />
           )}
           {g.comunicazione && (
             <div title={g.comunicazione_il ? `Dal ${dataIt(g.comunicazione_il)}` : ''}
