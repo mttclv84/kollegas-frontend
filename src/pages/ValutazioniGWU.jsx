@@ -8,6 +8,9 @@ import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve } from '../utils/gw
 import './PercorsiGWU.css'
 
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
+// Freccia: edizione in valutazione e inserimento negozi (da 40 giorni prima della nomina al trasferimento).
+const oggiLocale = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const inValutazione = (r) => !!r.tm_dal && !!r.scadenza_trasferimento && r.tm_dal <= oggiLocale() && oggiLocale() < r.scadenza_trasferimento
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
 const PASTELLI = ['#FDECEC', '#FEF3E2', '#FEFBE0', '#EAF7EC', '#E6F4F6', '#E9F0FC', '#F0EBFB', '#FBEAF4', '#F1F5E8', '#EDEFF2']
 const chiaveEdizione = (e) => { const [m, a] = String(e || '').split('.'); return `${a || ''}${(m || '').padStart(2, '0')}` }
@@ -85,7 +88,7 @@ export default function ValutazioniGWU({ storico = false }) {
           ? 'Sola consultazione: le persone partite dai tuoi negozi, dopo 12 mesi dall\'inizio del percorso, anche se oggi lavorano altrove.'
           : <>Le persone partite dai tuoi negozi. <strong>VALUTA</strong> si attiva 40 giorni prima della fine della fase RA (solo EST, 3° mese) e
             del TM in training (nomina). Puoi cambiare la valutazione finché gli Area Manager non salvano e bloccano l'edizione.
-            Con un esito negativo il profilo torna Retail Assistant dal 1° del mese successivo. 💬 = commenti (passa il mouse). <strong style={{ color: '#6B7280' }}>*</strong> = VM.</>}
+            Con un esito negativo il profilo torna Retail Assistant dal 1° del mese successivo. 💬 = commenti (passa il mouse). <strong style={{ color: '#6B7280' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.</>}
       </p>
       <div className="filtri-gwu">
         <input style={{ width: 220 }} placeholder="Cerca nome, edizione, negozio…" value={q} onChange={e => setQ(e.target.value)} />
@@ -111,7 +114,13 @@ export default function ValutazioniGWU({ storico = false }) {
                   return (
                     <tr key={r.id} style={{ background: colori[r.edizione] || '#fff' }}>
                       <NomeGWU r={r} avvisoDisattivato={storico} />
-                      <td>{r.edizione}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {!storico && inValutazione(r) && (
+                          <span title={`Edizione in valutazione e inserimento negozi: dal ${dataBreve(r.tm_dal)} al ${dataBreve(r.scadenza_trasferimento)}`}
+                            style={{ color: '#DC2626', fontWeight: 900, marginRight: 3 }}>➤</span>
+                        )}
+                        {r.edizione}
+                      </td>
                       <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                       <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                       <td>{dataBreve(r.data_start)}</td>
