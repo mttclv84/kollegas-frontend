@@ -389,7 +389,6 @@ function Crescita({ righe, oggi, tip }) {
       <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', margin: '0 0 8px' }}>
         <div><div className="viz-hero">{pct(inAzienda, nominati.length)}%</div><div className="viz-hero-s">ancora in azienda ({inAzienda})</div></div>
         <div><div className="viz-hero">{pct(totale.cresciuto, nominati.length)}%</div><div className="viz-hero-s">cresciuti oltre TM ({totale.cresciuto})</div></div>
-        {perProv.map(p => <div key={p.k}><div className="viz-hero" style={{ fontSize: 16, paddingTop: 5 }}>{pct(p.n - p.uscito, p.n)}%</div><div className="viz-hero-s">{p.k} in azienda</div></div>)}
       </div>
       <Legenda voci={CRESCITA} />
       <div style={{ display: 'grid', gridTemplateColumns: '78px 1fr 40px', gap: '6px 8px', alignItems: 'center' }}>
