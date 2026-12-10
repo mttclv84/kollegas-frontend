@@ -77,20 +77,35 @@ function Elenco({ negozi, puoEliminare }) {
   const [q, setQ] = useState('')
   const [fy, setFy] = useState('')
   const [fase, setFase] = useState('in_corso')
+  const [nomina, setNomina] = useState('')     // mese della nomina, "AAAA-MM"
+  const [edizione, setEdizione] = useState('')
+  const [negozio, setNegozio] = useState('')   // negozio di partenza
   const [scheda, setScheda] = useState(undefined) // undefined: chiusa, null: nuovo
 
   const carica = () => api.get('/gwu/percorsi/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
   useEffect(() => { carica() }, [])
 
   const colori = useMemo(() => coloriEdizioni(righe || []), [righe])
+  // Valori dei filtri: solo quelli presenti nell'elenco.
+  const mesiNomina = useMemo(() => [...new Set((righe || []).map(r => (r.data_nomina || '').slice(0, 7)).filter(Boolean))].sort().reverse(), [righe])
+  const edizioni = useMemo(() => [...new Set((righe || []).map(r => r.edizione).filter(e => e && e !== '-'))]
+    .sort((a, b) => chiaveEdizione(b).localeCompare(chiaveEdizione(a))), [righe])
+  const negoziPartenza = useMemo(() => {
+    const visti = new Map()
+    ;(righe || []).forEach(r => { if (r.store_partenza) visti.set(r.store_partenza, [r.store_partenza_codice, r.store_partenza_nome]) })
+    return [...visti.entries()].sort((a, b) => String(a[1][0]).localeCompare(String(b[1][0])))
+  }, [righe])
   const annate = useMemo(() => [...new Set((righe || []).map(r => r.fy).filter(Boolean))].sort().reverse(), [righe])
   const filtrate = useMemo(() => (righe || []).filter(r => {
     if (fy && r.fy !== fy) return false
+    if (nomina && (r.data_nomina || '').slice(0, 7) !== nomina) return false
+    if (edizione && r.edizione !== edizione) return false
+    if (negozio && String(r.store_partenza) !== negozio) return false
     if (fase === 'in_corso' && !['ra', 'tm_training', 'futuro', 'da_decidere'].includes(r.fase)) return false
     if (fase && fase !== 'in_corso' && r.fase !== fase) return false
     const testo = q.trim().toLowerCase()
     return !testo || `${r.cognome} ${r.nome} ${r.edizione} ${r.store_partenza_nome}`.toLowerCase().includes(testo)
-  }), [righe, q, fy, fase])
+  }), [righe, q, fy, fase, nomina, edizione, negozio])
 
   const salvato = () => { setScheda(undefined); svuotaCacheGwu(); carica() }
   const aggiorna = (riga) => setRighe(prev => prev.map(x => (x.id === riga.id ? riga : x)))
@@ -104,6 +119,18 @@ function Elenco({ negozi, puoEliminare }) {
         <select className="form-control" style={{ maxWidth: 140 }} value={fy} onChange={e => setFy(e.target.value)}>
           <option value="">Tutti gli FY</option>
           {annate.map(a => <option key={a} value={a}>FY {a}</option>)}
+        </select>
+        <select className="form-control" style={{ maxWidth: 130 }} value={edizione} onChange={e => setEdizione(e.target.value)}>
+          <option value="">Tutte le edizioni</option>
+          {edizioni.map(e => <option key={e} value={e}>Ed. {e}</option>)}
+        </select>
+        <select className="form-control" style={{ maxWidth: 190 }} value={negozio} onChange={e => setNegozio(e.target.value)}>
+          <option value="">Tutti i negozi</option>
+          {negoziPartenza.map(([id, [, nome]]) => <option key={id} value={String(id)}>{nome}</option>)}
+        </select>
+        <select className="form-control" style={{ maxWidth: 150 }} value={nomina} onChange={e => setNomina(e.target.value)}>
+          <option value="">Tutte le nomine</option>
+          {mesiNomina.map(m => <option key={m} value={m}>Nomina {m.slice(5, 7)}/{m.slice(0, 4)}</option>)}
         </select>
         <select className="form-control" style={{ maxWidth: 200 }} value={fase} onChange={e => setFase(e.target.value)}>
           <option value="in_corso">In corso</option>
