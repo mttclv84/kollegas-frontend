@@ -3,6 +3,7 @@ import './PercorsiGWU.css'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../api/client'
+import { NomeGWU, Provenienza } from '../components/gwu/NomeGWU'
 import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
@@ -127,10 +128,10 @@ function Elenco({ negozi, puoEliminare }) {
           <tbody>
             {filtrate.map(r => (
               <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
-                <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
+                <NomeGWU r={r} />
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
-                <td>{r.ruolo_target} · {r.provenienza}</td>
+                <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
                 <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
@@ -187,9 +188,9 @@ function RichiestaEsiti({ negozi }) {
             <tbody>
               {righe.map(r => (
                 <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
-                  <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
+                  <NomeGWU r={r} />
                   <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
-                  <td>{r.provenienza}</td>
+                  <td><Provenienza v={r.provenienza} /></td>
                   <td>{r.edizione}</td>
                   <td><Fase p={r} breve /></td>
                   <td>{dataBreve(r.data_nomina)}</td>
@@ -306,7 +307,7 @@ export default function PercorsiGWU() {
       </div>
       <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
-        nomina l'ultimo giorno dell'ultimo mese, trasferimento entro nomina + 1 mese + 1 giorno.
+        nomina l'ultimo giorno dell'ultimo mese, trasferimento entro nomina + 1 mese + 1 giorno. <strong style={{ color: '#B45309' }}>*</strong> = VM.
       </p>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
         {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
+import { NomeGWU, Provenienza } from './NomeGWU'
 import { dataIt, preferenzaTesto } from '../../utils/gwu'
 import '../../pages/PercorsiGWU.css'
 
@@ -59,9 +60,9 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
               const scaduto = !r.store_destinazione && r.scadenza_trasferimento <= oggi
               return (
                 <tr key={r.id}>
-                  <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
+                  <NomeGWU r={r} />
                   <td>{r.edizione}</td>
-                  <td>{r.ruolo_target} · {r.provenienza}</td>
+                  <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
                   <td>{r.store_partenza_nome}</td>
                   <td>{r.citta_residenza}</td>
                   <td title={preferenzaTesto(r)} style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
