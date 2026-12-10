@@ -18,6 +18,13 @@ const stileTab = (attiva) => ({
 
 // Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
 const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
+// Freccia per l'Admin: edizione nella fase di valutazione e inserimento dei negozi
+// (da 40 giorni prima della nomina fino alla scadenza del trasferimento).
+const oggiLocale = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const inValutazione = (r) => {
+  const oggi = oggiLocale()
+  return !!r.data_richiesta_feedback && !!r.scadenza_trasferimento && r.data_richiesta_feedback <= oggi && oggi < r.scadenza_trasferimento
+}
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
 const PREF_BREVE = { nord: 'Nord', centro_sud: 'CentroSud', nazionale: 'Nazionale' }
 // Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
@@ -164,7 +171,13 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
                 <NomeGWU r={r} avvisoDisattivato={storico} />
                 <td>{r.fy}</td>
-                <td>{r.edizione}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  {!storico && inValutazione(r) && (
+                    <span title={`Edizione in valutazione e inserimento negozi: dal ${dataBreve(r.data_richiesta_feedback)} al ${dataBreve(r.scadenza_trasferimento)}`}
+                      style={{ color: '#DC2626', fontWeight: 900, marginRight: 3 }}>➤</span>
+                  )}
+                  {r.edizione}
+                </td>
                 <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
                 <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                 {(() => { const o = origine(r.citta_origine); return <td title={o.regione || o.originale || undefined}>{o.citta}</td> })()}
@@ -408,7 +421,7 @@ export default function PercorsiGWU({ storico = false }) {
       </div>
       <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
-        nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#B45309' }}>*</strong> = VM.
+        nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#B45309' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.
       </p>
       {storico ? (
         <>
