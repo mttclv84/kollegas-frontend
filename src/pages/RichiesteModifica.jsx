@@ -3,6 +3,8 @@ import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 import EHSSessioneModal from '../components/ehs/EHSSessioneModal'
+import { Link } from 'react-router-dom'
+import { usePromemoriaAdmin } from '../utils/promemoria'
 
 const STATO_CFG = {
   pending:   { label: 'In attesa',  bg: '#DBEAFE', color: '#1E40AF' },
@@ -216,6 +218,26 @@ function DisattivazioniDaApprovare() {
   )
 }
 
+// Promemoria per l'Admin: le richieste in attesa nelle altre sezioni, con il link per andarci.
+function PromemoriaAltreSezioni() {
+  const voci = usePromemoriaAdmin(true)
+  if (!voci.length) return null
+  return (
+    <div className="card" style={{ marginBottom: 16, borderLeft: '4px solid #DC2626' }}>
+      <div className="card-header" style={{ fontSize: 13 }}>📌 Promemoria: richieste in attesa nelle altre sezioni</div>
+      <div style={{ padding: '6px 14px 10px', display: 'grid', gap: 6 }}>
+        {voci.map(v => (
+          <div key={v.chiave} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+            <span style={{ background: '#DC2626', color: '#fff', borderRadius: 10, minWidth: 22, textAlign: 'center', fontWeight: 700, fontSize: 11.5, padding: '1px 6px' }}>{v.n}</span>
+            <span style={{ flex: 1 }}>{v.label}</span>
+            <Link to={v.to} className="btn btn-sm btn-secondary">Vai →</Link>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function RichiesteModifica({ ambito = 'altro' }) {
   const { can } = useAuth()
   const isEHS = ambito === 'ehs'
@@ -258,6 +280,8 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
   return (
     <div>
       <h1 className="page-title">🔔 Richieste di Modifica{isEHS ? ' EHS' : ''}</h1>
+
+      {!isEHS && can(['admin']) && <PromemoriaAltreSezioni />}
 
       {isEHS && <FornitoriDaValidare />}
       {isEHS && <InserimentiDaApprovare />}

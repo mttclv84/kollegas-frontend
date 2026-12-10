@@ -5,6 +5,7 @@ import api, { EVENTO_AGGIORNA_PALLINI } from '../../api/client'
 import kollegalogo from '../../assets/kollegas-logo.jpeg'
 import EhsIcon from './EhsIcon'
 import { svuotaCacheGwu, useAccessoGwu } from '../../utils/gwu'
+import { usePromemoriaAdmin } from '../../utils/promemoria'
 import './Sidebar.css'
 
 const NAV_ITEMS = [
@@ -134,6 +135,8 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   const [disattivazioniBadge, setDisattivazioniBadge] = useState(0)
   // Assistenza: richieste nuove per l'Admin, risposte non lette per gli altri.
   const [assistenzaBadge, setAssistenzaBadge] = useState(0)
+  // Admin: richieste in attesa in qualunque sezione → pallino anche su Richieste di Modifica.
+  const promemoria = usePromemoriaAdmin(!!user && !user.sola_lettura && can(['admin']), `${location.pathname}|${giro}`)
 
   useEffect(() => {
     if (!user || user.sola_lettura) return
@@ -293,7 +296,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
 
           // ── Flat item ──
           if (!can(item.roles, item)) return null
-          const hasBadge = (item.alertBadge && (pendingCount > 0 || disattivazioniBadge > 0)) || (item.resetBadge && resetBadge > 0)
+          const hasBadge = (item.alertBadge && (pendingCount > 0 || disattivazioniBadge > 0 || promemoria.length > 0)) || (item.resetBadge && resetBadge > 0)
             || (item.assistenzaBadge && assistenzaBadge > 0 && location.pathname !== '/assistenza')
           return (
             <NavLink
