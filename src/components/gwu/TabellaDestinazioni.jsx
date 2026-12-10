@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { dataIt, preferenzaTesto } from '../../utils/gwu'
+import '../../pages/PercorsiGWU.css'
+
+const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
 
 // Chi ha esito positivo e aspetta il negozio di destinazione. La usano gli Area Manager
 // (pagina Destinazioni GWU) e chi ha la sezione Percorsi GWU RA-TM.
@@ -44,12 +47,11 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
         {mancanti > 0 && <strong style={{ color: '#B45309' }}> Da indicare: {mancanti}.</strong>}
       </p>
       <div className="table-wrapper">
-        <table>
+        <table className="tabella-gwu">
           <thead>
             <tr>
-              <th>Persona</th><th>Edizione</th><th>Ruolo</th><th>INT/EST</th><th>Store di partenza</th>
-              <th>Residenza</th><th>Preferenza territoriale</th><th>Nomina TM di ruolo</th>
-              <th>Trasferimento entro</th><th style={{ minWidth: 200 }}>Store di destinazione</th>
+              <th>Persona</th><th>Ed.</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th>
+              <th>Nomina</th><th title="Trasferimento entro">Trasf. entro</th><th>Store di destinazione</th>
             </tr>
           </thead>
           <tbody>
@@ -57,27 +59,22 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
               const scaduto = !r.store_destinazione && r.scadenza_trasferimento <= oggi
               return (
                 <tr key={r.id}>
-                  <td style={{ fontWeight: 600 }}>{r.cognome} {r.nome}</td>
+                  <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
                   <td>{r.edizione}</td>
-                  <td>{r.ruolo_target}</td>
-                  <td>{r.provenienza}</td>
+                  <td>{r.ruolo_target} · {r.provenienza}</td>
                   <td>{r.store_partenza_nome}</td>
                   <td>{r.citta_residenza}</td>
-                  <td>{preferenzaTesto(r)}</td>
-                  <td>{dataIt(r.data_nomina)}</td>
-                  <td style={scaduto ? { color: '#B91C1C', fontWeight: 700 } : undefined}>{dataIt(r.scadenza_trasferimento)}</td>
+                  <td title={preferenzaTesto(r)} style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
+                  <td>{dataBreve(r.data_nomina)}</td>
+                  <td style={scaduto ? { color: '#B91C1C', fontWeight: 700 } : undefined}>{dataBreve(r.scadenza_trasferimento)}</td>
                   <td>
-                    <select className="form-control" style={{ fontSize: 12.5, padding: '4px 6px' }}
+                    <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
+                      title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
                       value={r.store_destinazione || ''} disabled={solaLettura || salvando === r.id}
                       onChange={e => salva(r, e.target.value)}>
                       <option value="">— da indicare —</option>
                       {negozi.map(s => <option key={s.id} value={s.id}>{s.codice_store ? `${s.codice_store} ` : ''}{s.nome}</option>)}
                     </select>
-                    {r.destinazione_inserita_da_nome && (
-                      <div style={{ fontSize: 10.5, color: '#9CA3AF', marginTop: 2 }}>
-                        da {r.destinazione_inserita_da_nome} il {dataIt(r.destinazione_inserita_il)}
-                      </div>
-                    )}
                   </td>
                 </tr>
               )

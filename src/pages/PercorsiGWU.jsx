@@ -152,18 +152,18 @@ function RichiestaEsiti({ negozi }) {
       </div>
       {!righe.length ? <p style={{ color: '#6B7280' }}>Nessuna persona da chiedere al momento.</p> : (
         <div className="table-wrapper">
-          <table>
+          <table className="tabella-gwu">
             <thead><tr><th>Persona</th><th>Store</th><th>INT/EST</th><th>Edizione</th><th>Fase</th><th>Nomina</th><th>Richiesta inviata</th></tr></thead>
             <tbody>
               {righe.map(r => (
                 <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
-                  <td style={{ fontWeight: 600 }}>{r.cognome} {r.nome}</td>
-                  <td>{r.store_partenza_nome}</td>
+                  <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
+                  <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
                   <td>{r.provenienza}</td>
                   <td>{r.edizione}</td>
-                  <td><Fase p={r} /></td>
-                  <td>{dataIt(r.data_nomina)}</td>
-                  <td>{r.feedback_richiesto_il ? dataIt(r.feedback_richiesto_il) : <span style={{ color: '#B45309' }}>non ancora</span>}</td>
+                  <td><Fase p={r} breve /></td>
+                  <td>{dataBreve(r.data_nomina)}</td>
+                  <td>{r.feedback_richiesto_il ? dataBreve(r.feedback_richiesto_il) : <span style={{ color: '#B45309' }}>non ancora</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -213,7 +213,7 @@ function Accessi() {
 
   const riga = (u, azione) => (
     <tr key={u.id}>
-      <td style={{ fontWeight: 600 }}>{u.nome_completo}</td><td>{u.email}</td><td>{u.livello_accesso}</td><td>{u.store_nome}</td>
+      <td className="tg-nome">{u.nome_completo}</td><td>{u.email}</td><td>{u.livello_accesso}</td><td>{u.store_nome}</td>
       <td>{azione}</td>
     </tr>
   )
@@ -224,7 +224,7 @@ function Accessi() {
         <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>Chi vede la sezione</h3>
         <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 8px' }}>L'Admin la vede sempre. Le persone abilitate vedono tutto e possono modificare. Gli Area Manager vedono solo la pagina Destinazioni GWU.</p>
         {!dati.abilitati.length ? <p style={{ color: '#6B7280', fontSize: 13 }}>Nessuno abilitato oltre all'Admin.</p> : (
-          <div className="table-wrapper"><table>
+          <div className="table-wrapper"><table className="tabella-gwu">
             <thead><tr><th>Persona</th><th>Email</th><th>Livello</th><th>Negozio</th><th></th></tr></thead>
             <tbody>{dati.abilitati.map(u => riga(u, <button className="btn btn-sm btn-secondary" onClick={() => cambia(u, false)}>🔒 Blocca</button>))}</tbody>
           </table></div>
@@ -232,7 +232,7 @@ function Accessi() {
         <div style={{ marginTop: 12 }}>
           <input className="form-control" style={{ maxWidth: 320 }} placeholder="Cerca un profilo da abilitare…" value={q} onChange={e => setQ(e.target.value)} />
           {dati.risultati.length > 0 && (
-            <div className="table-wrapper" style={{ marginTop: 8 }}><table>
+            <div className="table-wrapper" style={{ marginTop: 8 }}><table className="tabella-gwu">
               <tbody>{dati.risultati.map(u => riga(u, <button className="btn btn-sm btn-primary" onClick={() => cambia(u, true)}>🔓 Sblocca</button>))}</tbody>
             </table></div>
           )}
