@@ -5,6 +5,7 @@ import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { negozioBreve, useAccessoGwu } from '../utils/gwu'
 import { origine, regioneDi } from '../utils/regioni'
+import { MAPPA_W, MAPPA_H, REGIONI_SVG } from '../utils/italiaSvg'
 import './AnalyticsGWU.css'
 
 // ── Colori (palette di riferimento validata: ordine dei categoriali scelto col validatore) ──
@@ -22,23 +23,10 @@ const CRESCITA = [
   { k: 'altro', label: 'Altro ruolo', colore: '#f47230' },
   { k: 'uscito', label: 'Usciti (profilo disattivato o assente)', colore: '#6a4ce2' },
 ]
-const RAMPA_IMBUTO = ['#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0e3d7e']
 const RAMPA_MAPPA = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e']
 const NEGATIVI = ['negativo', 'dimesso', 'interruzione', 'pdp']
 const RUOLI_TM = ['Team Manager', 'Team Visual Manager']
 const RUOLI_PERCORSO = ['GWU RA-TM', 'Team Manager', 'Team Visual Manager', 'Retail Assistant', '']
-
-// Piantina schematica dell'Italia: una casella per regione, disposte come sulla carta.
-const TESSERE = [
-  ["Valle d'Aosta", 'VdA', 0, 0], ['Lombardia', 'Lom', 1, 0], ['Trentino-Alto Adige', 'TAA', 2, 0], ['Friuli-Venezia Giulia', 'FVG', 3, 0],
-  ['Piemonte', 'Pie', 0, 1], ['Emilia-Romagna', 'E-R', 1, 1], ['Veneto', 'Ven', 2, 1],
-  ['Liguria', 'Lig', 0, 2], ['Toscana', 'Tos', 1, 2], ['Umbria', 'Umb', 2, 2], ['Marche', 'Mar', 3, 2],
-  ['Lazio', 'Laz', 2, 3], ['Abruzzo', 'Abr', 3, 3],
-  ['Sardegna', 'Sar', 0, 4], ['Campania', 'Cam', 3, 4], ['Molise', 'Mol', 4, 4],
-  ['Basilicata', 'Bas', 4, 5], ['Puglia', 'Pug', 5, 5],
-  ['Calabria', 'Cal', 4, 6],
-  ['Sicilia', 'Sic', 3, 7],
-]
 
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
@@ -95,60 +83,69 @@ function Card({ titolo, sotto, destra, largo, children, tabella }) {
 }
 
 // ── 1. Indicatori ──
+const tassoPos = (lista) => { const c = lista.filter(concluso); return pct(c.filter(r => r.esito_finale === 'positivo').length, c.length) }
 function Indicatori({ righe, oggi }) {
   const inCorso = righe.filter(r => r.fase === 'ra' || r.fase === 'tm_training')
   const ra = inCorso.filter(r => r.fase === 'ra').length
   const conclusi = righe.filter(concluso)
   const positivi = conclusi.filter(r => r.esito_finale === 'positivo').length
+  const int = righe.filter(r => r.provenienza === 'INT'), est = righe.filter(r => r.provenienza === 'EST')
   const tra3 = piuMesi(oggi, 3), tra30 = piuGiorni(oggi, 30)
   const nomine = righe.filter(r => r.data_nomina >= oggi && r.data_nomina < tra3 && !NEGATIVI.includes(r.esito_finale)).length
   const trasferimenti = righe.filter(r => r.store_destinazione && r.scadenza_trasferimento >= oggi && r.scadenza_trasferimento < tra30 && !NEGATIVI.includes(r.esito_finale)).length
   const tile = (t, v, s) => <div className="viz-tile"><div className="t">{t}</div><div className="v">{v}</div><div className="s">{s}</div></div>
   return (
     <div className="viz-kpi">
-      {tile('In percorso oggi', inCorso.length, `${ra} in fase RA · ${inCorso.length - ra} in TMT`)}
-      {tile('Tasso di successo', `${pct(positivi, conclusi.length)}%`, `${positivi} positivi su ${conclusi.length} percorsi conclusi`)}
-      {tile('Tasso di uscita', `${pct(conclusi.length - positivi, conclusi.length)}%`, 'negativi, dimessi, inter perc, no sup pdp')}
-      {tile('Nomine nei prossimi 3 mesi', nomine, `entro il ${dataBreve(tra3)}`)}
-      {tile('Trasferimenti nei prossimi 30 giorni', trasferimenti, 'con destinazione già scelta')}
+      {tile('In percorso oggi', inCorso.length, `${ra} in RA · ${inCorso.length - ra} in TMT`)}
+      {tile('Tasso di successo', `${pct(positivi, conclusi.length)}%`, <>INT <b>{tassoPos(int)}%</b> · EST <b>{tassoPos(est)}%</b></>)}
+      {tile('Tasso di uscita', `${pct(conclusi.length - positivi, conclusi.length)}%`, `su ${conclusi.length} percorsi conclusi`)}
+      {tile('Nomine prossimi 3 mesi', nomine, `entro il ${dataBreve(tra3)}`)}
+      {tile('Trasferimenti prossimi 30 gg', trasferimenti, 'con destinazione scelta')}
     </div>
   )
 }
 
-// ── 2. Imbuto del percorso (sui percorsi conclusi) ──
+// ── 2. Imbuto del percorso: INT ed EST a confronto, ognuno sulla propria base ──
+const PROVENIENZE = [{ k: 'INT', label: 'Interni (INT)', colore: '#257de0' }, { k: 'EST', label: 'Esterni (EST)', colore: '#f47230' }]
 function Imbuto({ righe, oggi, tip }) {
-  const base = righe.filter(concluso)
-  const raOk = base.filter(r => r.provenienza === 'INT' || r.esito_ra === 'positivo')
-  const tmtOk = raOk.filter(r => r.esito_finale === 'positivo')
-  const nominati = tmtOk.filter(r => r.data_nomina <= oggi)
-  const attivi = nominati.filter(r => r.utente_attivo)
-  const fasi = [
-    ['Percorsi conclusi', base.length, 'Tutti i percorsi con un esito finale'],
-    ['Superano la fase RA', raOk.length, 'EST con fase RA positiva, più gli INT (che non fanno la fase RA)'],
-    ['Superano il TMT', tmtOk.length, 'Esito positivo del TM in training'],
-    ['Nominati TM di ruolo', nominati.length, 'Positivi con la data di nomina già passata'],
-    ['Ancora in azienda oggi', attivi.length, 'Nominati con il profilo Kollegas attivo'],
+  const passi = (lista) => {
+    const raOk = lista.filter(r => r.provenienza === 'INT' || r.esito_ra === 'positivo')
+    const tmtOk = raOk.filter(r => r.esito_finale === 'positivo')
+    const nominati = tmtOk.filter(r => r.data_nomina <= oggi)
+    return [raOk.length, tmtOk.length, nominati.length, nominati.filter(r => r.utente_attivo).length]
+  }
+  const NOMI = [
+    ['Superano la fase RA', 'Fase RA positiva (solo EST: gli INT non la fanno)'],
+    ['Superano il TMT', 'Esito positivo del TM in training'],
+    ['Nominati TM di ruolo', 'Positivi con la data di nomina già passata'],
+    ['Ancora in azienda oggi', 'Nominati con il profilo Kollegas attivo'],
   ]
-  const W = 560, riga = 44, x0 = 170, larg = W - x0 - 70
-  const max = Math.max(base.length, 1)
+  const gruppi = PROVENIENZE.map(p => { const base = righe.filter(r => r.provenienza === p.k && concluso(r)); return { ...p, base: base.length, v: passi(base) } })
+  const totale = gruppi.reduce((a, g) => a + g.base, 0)
+  const W = 440, barra = 11, blocco = 2 * barra + 16, x0 = 140, larg = W - x0 - 64
   return (
-    <Card titolo="Imbuto del percorso" sotto={`Dove si perdono le persone, sui ${base.length} percorsi conclusi (gli ${righe.length - base.length} ancora in corso non sono contati)`}
-      tabella={<table className="viz-tabella"><thead><tr><th>Passaggio</th><th>Persone</th><th>% sul totale</th><th>% sul passaggio prima</th></tr></thead>
-        <tbody>{fasi.map(([n, v], i) => <tr key={n}><td>{n}</td><td>{v}</td><td>{pct(v, base.length)}%</td><td>{i ? `${pct(v, fasi[i - 1][1])}%` : '—'}</td></tr>)}</tbody></table>}>
-      <svg viewBox={`0 0 ${W} ${fasi.length * riga}`} width="100%" role="img" aria-label="Imbuto del percorso">
-        {fasi.map(([nome, v, spiega], i) => {
-          const w = Math.max((v / max) * larg, 2)
-          const y = i * riga
-          const passo = i ? pct(v, fasi[i - 1][1]) : 100
+    <Card titolo="Imbuto del percorso" sotto={<>Base: <b>{totale}</b> percorsi conclusi · INT {gruppi[0].base} · EST {gruppi[1].base} · % sulla propria base</>}
+      tabella={<table className="viz-tabella"><thead><tr><th>Passaggio</th>{gruppi.map(g => <th key={g.k}>{g.k} (base {g.base})</th>)}</tr></thead>
+        <tbody>{NOMI.map(([n], i) => <tr key={n}><td>{n}</td>{gruppi.map(g => <td key={g.k}>{g.k === 'INT' && i === 0 ? 'non prevista' : `${g.v[i]} · ${pct(g.v[i], g.base)}%`}</td>)}</tr>)}</tbody></table>}>
+      <Legenda voci={PROVENIENZE} />
+      <svg viewBox={`0 0 ${W} ${NOMI.length * blocco}`} width="100%" style={{ maxWidth: W }} role="img" aria-label="Imbuto del percorso INT ed EST">
+        {NOMI.map(([nome, spiega], i) => {
+          const y = i * blocco
           return (
             <g key={nome} className="viz-hit" tabIndex={0}
-              onMouseMove={e => tip.mostra(e, <><b>{nome}</b><br />{v} persone · {pct(v, base.length)}% del totale{i > 0 && <><br />{passo}% di chi era al passaggio prima</>}<br /><span style={{ color: '#9c9c9c' }}>{spiega}</span></>)}
+              onMouseMove={e => tip.mostra(e, <><b>{nome}</b>{gruppi.map(g => <div key={g.k}><i style={{ background: g.colore }} />{g.k}: {g.k === 'INT' && i === 0 ? 'non prevista' : <>{pct(g.v[i], g.base)}% ({g.v[i]} su {g.base}){i > 0 && !(g.k === 'INT' && i === 1) && <> · {pct(g.v[i], g.v[i - 1])}% del passaggio prima</>}</>}</div>)}<span style={{ color: '#9c9c9c' }}>{spiega}</span></>)}
               onMouseLeave={tip.nascondi}>
-              <rect x={0} y={y} width={W} height={riga} fill="transparent" />
-              <text x={x0 - 10} y={y + riga / 2 + 4} textAnchor="end" fontSize="12.5" fill="var(--text-primary)">{nome}</text>
-              <rect className="viz-mark" x={x0} y={y + 8} width={w} height={riga - 16} rx={4} fill={RAMPA_IMBUTO[i]} />
-              <text x={x0 + w + 8} y={y + riga / 2 + 4} fontSize="12.5" fontWeight="700" fill="var(--text-primary)">{pct(v, base.length)}%</text>
-              <text x={x0 + w + 46} y={y + riga / 2 + 4} fontSize="11.5" fill="var(--text-secondary)">{v}</text>
+              <rect x={0} y={y} width={W} height={blocco} fill="transparent" />
+              <text x={x0 - 8} y={y + blocco / 2 + 2} textAnchor="end" fontSize="11.5" fill="var(--text-primary)">{nome}</text>
+              {gruppi.map((g, j) => {
+                const yy = y + 6 + j * (barra + 3)
+                if (g.k === 'INT' && i === 0) return <text key={g.k} x={x0} y={yy + barra - 2} fontSize="10" fill="#9c9c9c">INT: non prevista</text>
+                const p = pct(g.v[i], g.base), w = Math.max((p / 100) * larg, g.v[i] ? 2 : 0)
+                return <g key={g.k}>
+                  <rect className="viz-mark" x={x0} y={yy} width={w} height={barra} rx={3} fill={g.colore} />
+                  <text x={x0 + w + 5} y={yy + barra - 2} fontSize="10.5" fontWeight="700" fill="var(--text-primary)">{p}%</text>
+                </g>
+              })}
             </g>
           )
         })}
@@ -170,13 +167,13 @@ function EsitiPerEdizione({ righe, tip, onEdizione, edizioneScelta }) {
     }
     return [...m.values()].sort((a, b) => a.start.localeCompare(b.start))
   }, [righe])
-  const H = 220, basso = 34, sx = 34, colW = Math.max(14, Math.min(34, 900 / Math.max(edizioni.length, 1)))
+  const H = 120, basso = 26, sx = 30, colW = Math.max(12, Math.min(22, 700 / Math.max(edizioni.length, 1)))
   const W = sx + edizioni.length * (colW + 4) + 10
   const maxTot = Math.max(...edizioni.map(e => e.tot), 1)
   const scala = (v, tot) => (modo === 'pct' ? (v / Math.max(tot, 1)) * H : (v / maxTot) * H)
-  const tacche = modo === 'pct' ? [0, 25, 50, 75, 100] : [0, Math.round(maxTot / 2), maxTot]
+  const tacche = modo === 'pct' ? [0, 50, 100] : [0, Math.round(maxTot / 2), maxTot]
   return (
-    <Card largo titolo="Esiti per edizione" sotto="Clicca una colonna per filtrare l'edizione in tutta la pagina"
+    <Card largo titolo="Esiti per edizione" sotto="Clicca una colonna per filtrare l'edizione"
       destra={<Toggle valore={modo} opzioni={[['pct', '%'], ['num', 'Numeri']]} onChange={setModo} />}
       tabella={<table className="viz-tabella"><thead><tr><th>Edizione</th>{ESITI_GRAFICO.map(e => <th key={e.k}>{e.label}</th>)}<th>Totale</th><th>% positivi</th></tr></thead>
         <tbody>{edizioni.map(g => <tr key={g.edizione}><td>{g.edizione}</td>{ESITI_GRAFICO.map(e => <td key={e.k}>{g[e.k]}</td>)}<td>{g.tot}</td><td>{pct(g.positivo, g.tot - g.in_corso)}%</td></tr>)}</tbody></table>}>
@@ -186,7 +183,7 @@ function EsitiPerEdizione({ righe, tip, onEdizione, edizioneScelta }) {
           {tacche.map(t => {
             const y = 8 + H - (modo === 'pct' ? (t / 100) * H : (t / maxTot) * H)
             return <g key={t}><line x1={sx} x2={W} y1={y} y2={y} stroke={t ? 'var(--grid)' : 'var(--baseline)'} strokeWidth="1" />
-              <text x={sx - 6} y={y + 4} textAnchor="end" fontSize="10.5" fill="var(--text-secondary)">{t}{modo === 'pct' ? '%' : ''}</text></g>
+              <text x={sx - 5} y={y + 3} textAnchor="end" fontSize="9.5" fill="var(--text-secondary)">{t}{modo === 'pct' ? '%' : ''}</text></g>
           })}
           {edizioni.map((g, i) => {
             const x = sx + 4 + i * (colW + 4)
@@ -204,7 +201,7 @@ function EsitiPerEdizione({ righe, tip, onEdizione, edizioneScelta }) {
                   y -= h
                   return <rect key={s.k} className="viz-mark" x={x} y={y + 1} width={colW} height={Math.max(h - 2, 1)} rx={2} fill={s.colore} />
                 })}
-                <text x={x + colW / 2} y={8 + H + 14} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">{g.edizione}</text>
+                <text x={x + colW / 2} y={8 + H + 12} textAnchor="middle" fontSize="8.5" fill="var(--text-secondary)" transform={colW < 18 ? `rotate(-45 ${x + colW / 2} ${8 + H + 12})` : undefined}>{g.edizione}</text>
               </g>
             )
           })}
@@ -214,48 +211,54 @@ function EsitiPerEdizione({ righe, tip, onEdizione, edizioneScelta }) {
   )
 }
 
-// ── 4a. Negozi di partenza: tasso di successo ──
+// ── 4a. Negozi di partenza: tasso di successo (con INT ed EST nel dettaglio) ──
 function Negozi({ righe, tip, onNegozio, negozioScelto }) {
   const negozi = useMemo(() => {
     const m = new Map()
     for (const r of righe) {
       if (!r.store_partenza) continue
-      if (!m.has(r.store_partenza)) m.set(r.store_partenza, { nome: r.store_partenza, tot: 0, conclusi: 0, positivi: 0, in_corso: 0 })
+      if (!m.has(r.store_partenza)) m.set(r.store_partenza, { nome: r.store_partenza, tot: 0, conclusi: 0, positivi: 0, in_corso: 0, lista: [] })
       const g = m.get(r.store_partenza)
-      g.tot += 1
+      g.tot += 1; g.lista.push(r)
       if (concluso(r)) { g.conclusi += 1; if (r.esito_finale === 'positivo') g.positivi += 1 } else g.in_corso += 1
     }
     return [...m.values()].map(g => ({ ...g, tasso: pct(g.positivi, g.conclusi) })).sort((a, b) => b.tasso - a.tasso || b.conclusi - a.conclusi)
   }, [righe])
-  const riga = 24, x0 = 110, W = 900, larg = W - x0 - 90
+  const riga = 17, x0 = 84, W = 440, larg = W - x0 - 72
+  const conta = (lista, k) => { const c = lista.filter(r => r.provenienza === k && concluso(r)); return [c.filter(r => r.esito_finale === 'positivo').length, c.length] }
   return (
-    <Card largo titolo="Tasso di successo per negozio di partenza" sotto="Positivi sui percorsi conclusi · clicca un negozio per filtrarlo"
-      tabella={<table className="viz-tabella"><thead><tr><th>Negozio</th><th>Persone</th><th>Conclusi</th><th>Positivi</th><th>Tasso</th><th>In corso</th></tr></thead>
-        <tbody>{negozi.map(g => <tr key={g.nome}><td>{g.nome}</td><td>{g.tot}</td><td>{g.conclusi}</td><td>{g.positivi}</td><td>{g.tasso}%</td><td>{g.in_corso}</td></tr>)}</tbody></table>}>
-      <svg viewBox={`0 0 ${W} ${Math.max(negozi.length, 1) * riga + 4}`} width="100%" role="img" aria-label="Tasso di successo per negozio">
-        {[0, 50, 100].map(t => <line key={t} x1={x0 + (t / 100) * larg} x2={x0 + (t / 100) * larg} y1={0} y2={negozi.length * riga} stroke={t ? 'var(--grid)' : 'var(--baseline)'} />)}
-        {negozi.map((g, i) => {
-          const y = i * riga, w = Math.max((g.tasso / 100) * larg, g.conclusi ? 2 : 0)
-          const attenuato = negozioScelto && negozioScelto !== g.nome
-          return (
-            <g key={g.nome} className={`viz-hit${attenuato ? ' viz-attenuato' : ''}`} tabIndex={0} onClick={() => onNegozio(g.nome)}
-              onMouseMove={e => tip.mostra(e, <><b>{g.nome}</b><br />Tasso di successo: {g.tasso}%<br />{g.positivi} positivi su {g.conclusi} conclusi<br />{g.in_corso} ancora in corso · {g.tot} in totale</>)}
-              onMouseLeave={tip.nascondi}>
-              <rect x={0} y={y} width={W} height={riga} fill="transparent" />
-              <text x={x0 - 8} y={y + riga / 2 + 4} textAnchor="end" fontSize="12" fill="var(--text-primary)">{negozioBreve(g.nome)}</text>
-              <rect className="viz-mark" x={x0} y={y + 5} width={w} height={riga - 10} rx={4} fill="#257de0" />
-              <text x={x0 + w + 6} y={y + riga / 2 + 4} fontSize="12" fontWeight="700" fill="var(--text-primary)">{g.conclusi ? `${g.tasso}%` : '—'}</text>
-              <text x={x0 + w + 42} y={y + riga / 2 + 4} fontSize="11" fill="var(--text-secondary)">n={g.conclusi}</text>
-            </g>
-          )
-        })}
-      </svg>
+    <Card titolo="Successo per negozio di partenza" sotto="Positivi sui percorsi conclusi · clicca per filtrare"
+      tabella={<table className="viz-tabella"><thead><tr><th>Negozio</th><th>Conclusi</th><th>Tasso</th><th>INT</th><th>EST</th><th>In corso</th></tr></thead>
+        <tbody>{negozi.map(g => { const [pi, ci] = conta(g.lista, 'INT'), [pe, ce] = conta(g.lista, 'EST'); return <tr key={g.nome}><td>{g.nome}</td><td>{g.conclusi}</td><td>{g.tasso}%</td><td>{ci ? `${pct(pi, ci)}%` : '—'}</td><td>{ce ? `${pct(pe, ce)}%` : '—'}</td><td>{g.in_corso}</td></tr> })}</tbody></table>}>
+      <div style={{ maxHeight: 330, overflowY: 'auto' }}>
+        <svg viewBox={`0 0 ${W} ${Math.max(negozi.length, 1) * riga + 4}`} width="100%" style={{ maxWidth: W }} role="img" aria-label="Tasso di successo per negozio">
+          {[0, 50, 100].map(t => <line key={t} x1={x0 + (t / 100) * larg} x2={x0 + (t / 100) * larg} y1={0} y2={negozi.length * riga} stroke={t ? 'var(--grid)' : 'var(--baseline)'} />)}
+          {negozi.map((g, i) => {
+            const y = i * riga, w = Math.max((g.tasso / 100) * larg, g.conclusi ? 2 : 0)
+            const attenuato = negozioScelto && negozioScelto !== g.nome
+            const [pi, ci] = conta(g.lista, 'INT'), [pe, ce] = conta(g.lista, 'EST')
+            return (
+              <g key={g.nome} className={`viz-hit${attenuato ? ' viz-attenuato' : ''}`} tabIndex={0} onClick={() => onNegozio(g.nome)}
+                onMouseMove={e => tip.mostra(e, <><b>{g.nome}</b><br />Successo: {g.tasso}% ({g.positivi} su {g.conclusi})<br /><i style={{ background: '#257de0' }} />INT: {ci ? `${pct(pi, ci)}% (${pi} su ${ci})` : '—'}<br /><i style={{ background: '#f47230' }} />EST: {ce ? `${pct(pe, ce)}% (${pe} su ${ce})` : '—'}<br />{g.in_corso} ancora in corso</>)}
+                onMouseLeave={tip.nascondi}>
+                <rect x={0} y={y} width={W} height={riga} fill="transparent" />
+                <text x={x0 - 6} y={y + riga / 2 + 3.5} textAnchor="end" fontSize="10.5" fill="var(--text-primary)">{negozioBreve(g.nome)}</text>
+                <rect className="viz-mark" x={x0} y={y + 4} width={w} height={riga - 8} rx={3} fill="#257de0" />
+                <text x={x0 + w + 5} y={y + riga / 2 + 3.5} fontSize="10.5" fontWeight="700" fill="var(--text-primary)">{g.conclusi ? `${g.tasso}%` : '—'}</text>
+                <text x={x0 + w + 36} y={y + riga / 2 + 3.5} fontSize="9.5" fill="var(--text-secondary)">n={g.conclusi}</text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
     </Card>
   )
 }
 
-// ── 4b. Piantina dell'Italia (origine delle persone o negozi di partenza) ──
+// ── 4b. Piantina dell'Italia con le percentuali sopra ogni regione ──
+const SPOSTA_ETICHETTA = { Liguria: [6, -6], Campania: [4, 0], Lazio: [-2, 2], Calabria: [2, 0], 'Friuli-Venezia Giulia': [2, 0] }
 function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
+  const [metrica, setMetrica] = useState('quota')
   const dati = useMemo(() => {
     const m = {}
     for (const r of righe) {
@@ -267,39 +270,50 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
     }
     return m
   }, [righe, modo])
-  const senzaRegione = righe.length - Object.values(dati).reduce((a, d) => a + d.tot, 0)
-  const max = Math.max(...Object.values(dati).map(d => d.tot), 1)
-  const passo = (v) => (v ? Math.min(RAMPA_MAPPA.length - 1, Math.floor((v / max) * (RAMPA_MAPPA.length - 1) + 0.5)) : -1)
-  const T = 58, G = 5
+  const conRegione = Object.values(dati).reduce((a, d) => a + d.tot, 0)
+  const senzaRegione = righe.length - conRegione
+  const valore = (d) => (!d ? null : metrica === 'quota' ? pct(d.tot, conRegione) : d.conclusi ? pct(d.positivi, d.conclusi) : null)
+  const valori = Object.values(dati).map(valore).filter(v => v != null)
+  const max = metrica === 'quota' ? Math.max(...valori, 1) : 100
+  const passo = (v) => (v == null ? -1 : Math.min(RAMPA_MAPPA.length - 1, Math.round((v / max) * (RAMPA_MAPPA.length - 1))))
   return (
-    <Card titolo="Da dove arrivano" sotto={modo === 'origine' ? 'Regione di origine delle persone · clicca una regione per filtrarla' : 'Regione del negozio di partenza · clicca una regione per filtrarla'}
-      destra={<Toggle valore={modo} opzioni={[['origine', 'Origine'], ['partenza', 'Negozi']]} onChange={setModo} />}
-      tabella={<table className="viz-tabella"><thead><tr><th>Regione</th><th>Persone</th><th>Conclusi</th><th>% positivi</th></tr></thead>
-        <tbody>{Object.entries(dati).sort((a, b) => b[1].tot - a[1].tot).map(([reg, d]) => <tr key={reg}><td>{reg}</td><td>{d.tot}</td><td>{d.conclusi}</td><td>{pct(d.positivi, d.conclusi)}%</td></tr>)}</tbody></table>}>
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <svg viewBox={`0 0 ${6 * (T + G)} ${8 * (T + G)}`} width="100%" style={{ maxWidth: 380 }} role="img" aria-label="Piantina dell'Italia">
-          {TESSERE.map(([reg, sigla, cx, cy]) => {
-            const d = dati[reg], s = passo(d?.tot || 0)
-            const fill = s < 0 ? '#f0f0f0' : RAMPA_MAPPA[s]
-            const scuro = s >= 3
-            const attenuata = regioneScelta && regioneScelta !== reg
-            return (
-              <g key={reg} className={`viz-hit${attenuata ? ' viz-attenuato' : ''}`} tabIndex={0} onClick={() => d && onRegione(reg)}
-                onMouseMove={e => tip.mostra(e, <><b>{reg}</b><br />{d ? <>{d.tot} persone<br />{d.conclusi ? `${pct(d.positivi, d.conclusi)}% positivi sui ${d.conclusi} conclusi` : 'nessun percorso concluso'}</> : 'nessuna persona'}</>)}
-                onMouseLeave={tip.nascondi}>
-                <rect className="viz-mark" x={cx * (T + G)} y={cy * (T + G)} width={T} height={T} rx={8} fill={fill}
-                  stroke={regioneScelta === reg ? '#191919' : 'none'} strokeWidth="2" />
-                <text x={cx * (T + G) + T / 2} y={cy * (T + G) + 24} textAnchor="middle" fontSize="12" fontWeight="600" fill={scuro ? '#fff' : '#191919'}>{sigla}</text>
-                <text x={cx * (T + G) + T / 2} y={cy * (T + G) + 42} textAnchor="middle" fontSize="13" fontWeight="700" fill={scuro ? '#fff' : '#191919'}>{d?.tot || ''}</text>
-              </g>
-            )
+    <Card titolo={modo === 'origine' ? 'Da dove arrivano' : 'Dove sono i negozi di partenza'}
+      sotto={metrica === 'quota' ? '% delle persone per regione · clicca per filtrare' : '% di positivi sui percorsi conclusi · clicca per filtrare'}
+      destra={<div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
+        <Toggle valore={modo} opzioni={[['origine', 'Origine'], ['partenza', 'Negozi']]} onChange={setModo} />
+        <Toggle valore={metrica} opzioni={[['quota', '% persone'], ['successo', '% positivi']]} onChange={setMetrica} />
+      </div>}
+      tabella={<table className="viz-tabella"><thead><tr><th>Regione</th><th>Persone</th><th>% persone</th><th>Conclusi</th><th>% positivi</th></tr></thead>
+        <tbody>{Object.entries(dati).sort((a, b) => b[1].tot - a[1].tot).map(([reg, d]) => <tr key={reg}><td>{reg}</td><td>{d.tot}</td><td>{pct(d.tot, conRegione)}%</td><td>{d.conclusi}</td><td>{d.conclusi ? `${pct(d.positivi, d.conclusi)}%` : '—'}</td></tr>)}</tbody></table>}>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <svg viewBox={`-4 -4 ${MAPPA_W + 8} ${MAPPA_H + 8}`} width="100%" style={{ maxWidth: 270 }} role="img" aria-label="Piantina dell'Italia">
+          <defs><filter id="ombra-it" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" floodOpacity="0.18" /></filter></defs>
+          <g filter="url(#ombra-it)">
+            {REGIONI_SVG.map(reg => {
+              const d = dati[reg.nome], v = valore(d), s = passo(v)
+              const attenuata = regioneScelta && regioneScelta !== reg.nome
+              return (
+                <path key={reg.nome} d={reg.d} className={`viz-regione${attenuata ? ' viz-attenuato' : ''}${regioneScelta === reg.nome ? ' scelta' : ''}`}
+                  fill={s < 0 ? '#eef0f3' : RAMPA_MAPPA[s]} tabIndex={0} onClick={() => d && onRegione(reg.nome)}
+                  onMouseMove={e => tip.mostra(e, <><b>{reg.nome}</b><br />{d ? <>{d.tot} persone · {pct(d.tot, conRegione)}% del totale<br />{d.conclusi ? `${pct(d.positivi, d.conclusi)}% positivi sui ${d.conclusi} conclusi` : 'nessun percorso concluso'}</> : 'nessuna persona'}</>)}
+                  onMouseLeave={tip.nascondi} />
+              )
+            })}
+          </g>
+          {REGIONI_SVG.map(reg => {
+            const v = valore(dati[reg.nome])
+            if (v == null) return null
+            const [dx, dy] = SPOSTA_ETICHETTA[reg.nome] || [0, 0]
+            const scuro = passo(v) >= 4
+            return <text key={reg.nome} x={reg.cx + dx} y={reg.cy + dy + 3} textAnchor="middle" fontSize="9" fontWeight="700" pointerEvents="none"
+              fill={scuro ? '#fff' : '#0e3d7e'} stroke={scuro ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="2.2" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>
           })}
         </svg>
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', minWidth: 120 }}>
-          <div style={{ marginBottom: 6 }}>Persone</div>
-          <div style={{ display: 'flex', gap: 2 }}>{RAMPA_MAPPA.map(c => <span key={c} style={{ width: 16, height: 10, background: c, borderRadius: 2 }} />)}</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>1</span><span>{max}</span></div>
-          {senzaRegione > 0 && <div style={{ marginTop: 10 }}>{senzaRegione} senza regione italiana{modo === 'origine' ? ' (estero o non indicata)' : ''}</div>}
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', minWidth: 110 }}>
+          <div style={{ display: 'flex', gap: 2 }}>{RAMPA_MAPPA.map(c => <span key={c} style={{ width: 13, height: 8, background: c, borderRadius: 2 }} />)}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>0%</span><span>{max}%</span></div>
+          <div style={{ marginTop: 6 }}>{conRegione} persone con regione</div>
+          {senzaRegione > 0 && <div>{senzaRegione} senza regione{modo === 'origine' ? ' (estero o non indicata)' : ''}</div>}
         </div>
       </div>
     </Card>
@@ -311,19 +325,20 @@ function Crescita({ righe, oggi, tip }) {
   const nominati = righe.filter(r => r.esito_finale === 'positivo' && r.data_nomina <= oggi)
   const conta = (lista) => Object.fromEntries(CRESCITA.map(c => [c.k, lista.filter(r => categoriaCrescita(r) === c.k).length]))
   const totale = conta(nominati)
-  const fasce = [['0–6 mesi', 0, 6], ['6–12 mesi', 6, 12], ['12–24 mesi', 12, 24], ['oltre 24 mesi', 24, 999]].map(([nome, da, a]) => {
+  const fasce = [['0–6 mesi', 0, 6], ['6–12 mesi', 6, 12], ['12–24 mesi', 12, 24], ['oltre 24', 24, 999]].map(([nome, da, a]) => {
     const lista = nominati.filter(r => { const m = mesiTra(r.data_nomina, oggi); return m >= da && m < a })
     return { nome, n: lista.length, ...conta(lista) }
   })
+  const perProv = PROVENIENZE.map(p => { const l = nominati.filter(r => r.provenienza === p.k); return { ...p, n: l.length, ...conta(l) } })
   const inAzienda = nominati.length - totale.uscito
-  const barra = (g, n, alto = 30) => {
+  const barra = (g, n, alto = 14) => {
     let x = 0
     return (
       <svg viewBox={`0 0 1000 ${alto}`} width="100%" height={alto} preserveAspectRatio="none" style={{ display: 'block' }}>
         {CRESCITA.map(c => {
           const w = n ? (g[c.k] / n) * 1000 : 0
           if (!w) return null
-          const el = <rect key={c.k} className="viz-mark" x={x + 1} y={0} width={Math.max(w - 2, 1)} height={alto} rx={4} fill={c.colore}
+          const el = <rect key={c.k} className="viz-mark" x={x + 1} y={0} width={Math.max(w - 2, 1)} height={alto} rx={3} fill={c.colore}
             onMouseMove={e => tip.mostra(e, <><i style={{ background: c.colore }} /><b>{c.label}</b><br />{g[c.k]} persone · {pct(g[c.k], n)}%</>)}
             onMouseLeave={tip.nascondi} style={{ cursor: 'default' }} />
           x += w
@@ -332,27 +347,30 @@ function Crescita({ righe, oggi, tip }) {
       </svg>
     )
   }
+  const righeBarre = (lista) => lista.map(f => (
+    <div key={f.nome || f.k} style={{ display: 'contents' }}>
+      <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{f.nome || f.label}</span>
+      {f.n ? barra(f, f.n) : <span style={{ fontSize: 10.5, color: '#9c9c9c' }}>nessuno</span>}
+      <span style={{ fontSize: 10.5, color: 'var(--text-secondary)', textAlign: 'right' }}>n={f.n}</span>
+    </div>
+  ))
   return (
-    <Card largo titolo="Crescita dopo il percorso" sotto={`Le ${nominati.length} persone nominate TM di ruolo: che ruolo hanno oggi in Kollegas`}
-      tabella={<table className="viz-tabella"><thead><tr><th>Da quanto sono nominati</th><th>Persone</th>{CRESCITA.map(c => <th key={c.k}>{c.label}</th>)}</tr></thead>
-        <tbody>{[{ nome: 'Tutti', n: nominati.length, ...totale }, ...fasce].map(f => <tr key={f.nome}><td>{f.nome}</td><td>{f.n}</td>{CRESCITA.map(c => <td key={c.k}>{f[c.k]} ({pct(f[c.k], f.n)}%)</td>)}</tr>)}</tbody></table>}>
-      <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', margin: '4px 0 12px' }}>
-        <div><div style={{ fontSize: 34, fontWeight: 700 }}>{pct(inAzienda, nominati.length)}%</div><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>ancora in azienda ({inAzienda})</div></div>
-        <div><div style={{ fontSize: 34, fontWeight: 700 }}>{pct(totale.cresciuto, nominati.length)}%</div><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>cresciuti oltre TM ({totale.cresciuto})</div></div>
+    <Card titolo="Crescita dopo il percorso" sotto={`Le ${nominati.length} persone nominate TM di ruolo: ruolo di oggi`}
+      tabella={<table className="viz-tabella"><thead><tr><th>Gruppo</th><th>Persone</th>{CRESCITA.map(c => <th key={c.k}>{c.label}</th>)}</tr></thead>
+        <tbody>{[{ nome: 'Tutti', n: nominati.length, ...totale }, ...perProv.map(p => ({ ...p, nome: p.k })), ...fasce].map(f => <tr key={f.nome}><td>{f.nome}</td><td>{f.n}</td>{CRESCITA.map(c => <td key={c.k}>{f[c.k]} ({pct(f[c.k], f.n)}%)</td>)}</tr>)}</tbody></table>}>
+      <div style={{ display: 'flex', gap: 22, flexWrap: 'wrap', margin: '0 0 8px' }}>
+        <div><div className="viz-hero">{pct(inAzienda, nominati.length)}%</div><div className="viz-hero-s">ancora in azienda ({inAzienda})</div></div>
+        <div><div className="viz-hero">{pct(totale.cresciuto, nominati.length)}%</div><div className="viz-hero-s">cresciuti oltre TM ({totale.cresciuto})</div></div>
+        {perProv.map(p => <div key={p.k}><div className="viz-hero" style={{ fontSize: 16, paddingTop: 5 }}>{pct(p.n - p.uscito, p.n)}%</div><div className="viz-hero-s">{p.k} in azienda</div></div>)}
       </div>
       <Legenda voci={CRESCITA} />
-      {barra(totale, nominati.length, 34)}
-      <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr 50px', gap: '8px 10px', alignItems: 'center', marginTop: 16 }}>
-        {fasce.map(f => (
-          <div key={f.nome} style={{ display: 'contents' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{f.nome}</span>
-            {f.n ? barra(f, f.n, 18) : <span style={{ fontSize: 11.5, color: '#9c9c9c' }}>nessuno</span>}
-            <span style={{ fontSize: 11.5, color: 'var(--text-secondary)', textAlign: 'right' }}>n={f.n}</span>
-          </div>
-        ))}
+      <div style={{ display: 'grid', gridTemplateColumns: '78px 1fr 40px', gap: '6px 8px', alignItems: 'center' }}>
+        {righeBarre(perProv.map(p => ({ ...p, nome: p.k })))}
+        <span style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--grid)', margin: '2px 0' }} />
+        {righeBarre(fasce)}
       </div>
-      <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 10 }}>
-        La crescita si legge dal ruolo di oggi del profilo Kollegas. Chi non ha un profilo (storico importato dal file, già uscito prima di Kollegas) è contato tra gli usciti.
+      <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', marginTop: 8 }}>
+        Si legge dal ruolo di oggi in Kollegas. Chi non ha un profilo (storico già uscito prima di Kollegas) è contato tra gli usciti.
       </div>
     </Card>
   )
