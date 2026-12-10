@@ -197,7 +197,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 )}
                 <td>{dataBreve(r.data_nomina)}</td>
                 <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
-                <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>
+                <td title={r.store_destinazione_nome} style={{ fontWeight: 700 }}>{negozioBreve(r.store_destinazione_nome)}</td>
                 <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
                   style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                   {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}

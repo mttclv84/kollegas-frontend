@@ -137,7 +137,7 @@ export default function ValutazioniGWU({ storico = false }) {
                         </>
                       )}
                       <td title={r.store_destinazione_nome && r.scadenza_trasferimento ? `Trasferimento il ${dataBreve(r.scadenza_trasferimento)}` : undefined}
-                        style={{ whiteSpace: 'nowrap' }}>{r.store_destinazione_nome ? negozioBreve(r.store_destinazione_nome) : <span style={{ color: '#9CA3AF' }}>—</span>}</td>
+                        style={{ whiteSpace: 'nowrap' }}>{r.store_destinazione_nome ? <strong>{negozioBreve(r.store_destinazione_nome)}</strong> : <span style={{ color: '#9CA3AF' }}>—</span>}</td>
                       <td>{dataBreve(r.data_nomina)}</td>
                       {storico ? (
                         <>

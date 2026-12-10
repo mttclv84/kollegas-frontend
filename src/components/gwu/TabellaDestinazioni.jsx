@@ -198,7 +198,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                         {negativo ? (
                           <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
                         ) : modificabile ? (
-                          <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
+                          <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160, fontWeight: r.store_destinazione ? 700 : 400 }}
                             value={r.store_destinazione || ''} disabled={salvando === r.id}
                             title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
                             onChange={e => salvaPersona(r, { store_destinazione: e.target.value || null },
@@ -207,7 +207,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                             {negozi.map(s => <option key={s.id} value={s.id}>{s.codice_store ? `${s.codice_store} ` : ''}{s.nome}</option>)}
                           </select>
                         ) : (
-                          <span>{r.store_destinazione_nome || <span style={{ color: '#9CA3AF' }}>—</span>}</span>
+                          <span style={{ fontWeight: 700 }}>{r.store_destinazione_nome || <span style={{ color: '#9CA3AF', fontWeight: 400 }}>—</span>}</span>
                         )}
                       </td>
                       <td style={{ textAlign: 'center' }}>
