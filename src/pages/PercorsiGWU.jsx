@@ -3,7 +3,7 @@ import './PercorsiGWU.css'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../api/client'
-import { NomeGWU, Provenienza } from '../components/gwu/NomeGWU'
+import { NomeGWU, Provenienza, RuoloGWU } from '../components/gwu/NomeGWU'
 import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
 import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
@@ -178,7 +178,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                   )}
                   {r.edizione}
                 </td>
-                <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
+                <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                 <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                 {(() => { const o = origine(r.citta_origine); return <td title={o.regione || o.originale || undefined}>{o.citta}</td> })()}
                 <td>{dataBreve(r.data_start)}</td>

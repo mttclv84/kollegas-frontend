@@ -41,3 +41,8 @@ export function NomeGWU({ r, avvisoDisattivato = false }) {
 export const Provenienza = ({ v }) => (String(v).toUpperCase() === 'EST'
   ? <strong style={{ letterSpacing: '0.03em' }}>EST</strong>
   : <span>{v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : ''}</span>)
+
+// Ruolo di destinazione: VM in grassetto grigio, TM normale.
+export function RuoloGWU({ v }) {
+  return v === 'VM' ? <strong style={{ color: '#6B7280' }}>VM</strong> : <>{v}</>
+}

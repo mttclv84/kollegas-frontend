@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../api/client'
-import { NomeGWU, Provenienza, etichettaFlusso } from '../components/gwu/NomeGWU'
+import { NomeGWU, Provenienza, RuoloGWU, etichettaFlusso } from '../components/gwu/NomeGWU'
 import ValutaModal from '../components/gwu/ValutaModal'
 import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve } from '../utils/gwu'
 import './PercorsiGWU.css'
@@ -112,7 +112,7 @@ export default function ValutazioniGWU({ storico = false }) {
                     <tr key={r.id} style={{ background: colori[r.edizione] || '#fff' }}>
                       <NomeGWU r={r} avvisoDisattivato={storico} />
                       <td>{r.edizione}</td>
-                      <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
+                      <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                       <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                       <td>{dataBreve(r.data_start)}</td>
                       {!storico && <td><span className={`badge ${classe}`} style={{ fontSize: 10, padding: '1px 5px' }}>{fase}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>}

@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { dataIt, negozioBreve, preferenzaTesto } from '../../utils/gwu'
 import { origine } from '../../utils/regioni'
-import { NomeGWU, Provenienza, etichettaFlusso } from './NomeGWU'
+import { NomeGWU, Provenienza, RuoloGWU, etichettaFlusso } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
 
 const FLUSSO_LETTERA = { alto: 'A', medio: 'M', basso: 'B' }
@@ -180,7 +180,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                   return (
                     <tr key={r.id}>
                       <NomeGWU r={r} />
-                      <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
+                      <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                       <td title={r.store_partenza_nome} style={{ whiteSpace: 'nowrap' }}>{negozioBreve(r.store_partenza_nome)}</td>
                       {(() => { const o = origine(r.citta_origine); return (
                         <td title={o.regione || o.originale || undefined} style={{ whiteSpace: 'nowrap' }}>{o.citta}</td>
