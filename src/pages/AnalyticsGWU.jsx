@@ -91,16 +91,21 @@ function Indicatori({ righe, oggi }) {
   const positivi = conclusi.filter(r => r.esito_finale === 'positivo').length
   const int = righe.filter(r => r.provenienza === 'INT'), est = righe.filter(r => r.provenienza === 'EST')
   const tra3 = piuMesi(oggi, 3), tra30 = piuGiorni(oggi, 30)
-  const nomine = righe.filter(r => r.data_nomina >= oggi && r.data_nomina < tra3 && !NEGATIVI.includes(r.esito_finale)).length
-  const trasferimenti = righe.filter(r => r.store_destinazione && r.scadenza_trasferimento >= oggi && r.scadenza_trasferimento < tra30 && !NEGATIVI.includes(r.esito_finale)).length
+  const listaNomine = righe.filter(r => r.data_nomina >= oggi && r.data_nomina < tra3 && !NEGATIVI.includes(r.esito_finale))
+  const listaTrasf = righe.filter(r => r.store_destinazione && r.scadenza_trasferimento >= oggi && r.scadenza_trasferimento < tra30 && !NEGATIVI.includes(r.esito_finale))
+  const nomine = listaNomine.length, trasferimenti = listaTrasf.length
+  // split INT/EST: numero e % sul totale del riquadro
+  const split = (lista) => { const n = lista.length, i = lista.filter(r => r.provenienza === 'INT').length; return <>INT <b>{i}</b> ({pct(i, n)}%) · EST <b>{n - i}</b> ({pct(n - i, n)}%)</> }
+  const usciteDi = (lista) => { const c = lista.filter(concluso); const u = c.filter(r => r.esito_finale !== 'positivo').length; return [u, c.length] }
+  const [ui, ci] = usciteDi(int), [ue, ce] = usciteDi(est)
   const tile = (t, v, s) => <div className="viz-tile"><div className="t">{t}</div><div className="v">{v}</div><div className="s">{s}</div></div>
   return (
     <div className="viz-kpi">
       {tile('In percorso oggi', inCorso.length, `${ra} in RA · ${inCorso.length - ra} in TMT`)}
-      {tile('Tasso di successo', `${pct(positivi, conclusi.length)}%`, <>INT <b>{tassoPos(int)}%</b> · EST <b>{tassoPos(est)}%</b></>)}
-      {tile('Tasso di uscita', `${pct(conclusi.length - positivi, conclusi.length)}%`, `su ${conclusi.length} percorsi conclusi`)}
-      {tile('Nomine prossimi 3 mesi', nomine, `entro il ${dataBreve(tra3)}`)}
-      {tile('Trasferimenti prossimi 30 gg', trasferimenti, 'con destinazione scelta')}
+      {tile('Tasso di successo', `${pct(positivi, conclusi.length)}%`, <>INT <b>{tassoPos(int)}%</b> · EST <b>{tassoPos(est)}%</b><br />su {conclusi.length} percorsi conclusi</>)}
+      {tile('Tasso di uscita', `${pct(conclusi.length - positivi, conclusi.length)}%`, <>INT <b>{ui}</b> ({pct(ui, ci)}%) · EST <b>{ue}</b> ({pct(ue, ce)}%)<br />{conclusi.length - positivi} usciti su {conclusi.length} conclusi</>)}
+      {tile('Nomine prossimi 3 mesi', nomine, <>{split(listaNomine)}<br />entro il {dataBreve(tra3)}</>)}
+      {tile('Trasferimenti prossimi 30 gg', trasferimenti, <>{split(listaTrasf)}<br />con destinazione scelta</>)}
     </div>
   )
 }
