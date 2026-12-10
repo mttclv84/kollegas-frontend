@@ -44,7 +44,10 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
   }
 
   const salvaBlocca = async (g) => {
-    if (!window.confirm(`Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Per cambiarle poi servirà l'autorizzazione dell'Admin.`)) return
+    const testo = g.stato === 'aperto'
+      ? `Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Per cambiarle poi servirà l'autorizzazione dell'Admin.`
+      : `Salvare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Resta bloccata, con il tuo come ultimo salvataggio.`
+    if (!window.confirm(testo)) return
     try {
       await api.post('/gwu/destinazioni/blocca/', { chiave: g.chiave })
       toast.success(`Edizione ${g.edizione} ${g.provenienza} salvata e bloccata.`)
@@ -95,8 +98,11 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
               {!solaLettura && g.puo_bloccare && (
                 <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
               )}
+              {!solaLettura && admin && g.puo_risalvare && (
+                <button className="btn btn-sm btn-primary" onClick={() => salvaBlocca(g)} title="Salva le modifiche: diventa l'ultimo salvataggio Admin">🔒 Salva e blocca</button>
+              )}
               {!solaLettura && !admin && g.stato === 'bloccato' && (
-                <button className="btn btn-sm btn-secondary" onClick={() => chiediSblocco(g)}>🔓 Richiedi sblocco</button>
+                <button className="btn btn-sm btn-secondary" onClick={() => chiediSblocco(g)} title="Cliccando richiedi lo sblocco ad Admin">🔓 Richiedi sblocco</button>
               )}
               {admin && g.stato === 'richiesta' && (
                 <>
@@ -106,6 +112,12 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
               )}
             </div>
           </div>
+          {g.stato !== 'aperto' && (g.bloccato_da_email || g.bloccato_da_admin) && (
+            // Chi ha fatto l'ultimo "Salva e blocca".
+            <div style={{ fontSize: 10.5, color: '#9CA3AF', padding: '2px 12px' }}>
+              {g.bloccato_da_admin ? 'Ultimo salvataggio Admin' : `Salvato da ${g.bloccato_da_email}`} · {dataIt(g.bloccato_il)}
+            </div>
+          )}
           {g.stato === 'richiesta' && g.motivo && (
             <div style={{ fontSize: 11.5, color: '#92400E', padding: '4px 12px', background: '#FFFBEB' }}>Motivo: {g.motivo}</div>
           )}
@@ -134,7 +146,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                           : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
                       <td>
                         {negativo ? (
-                          <span style={{ color: '#991B1B', fontWeight: 700 }}>{r.esito_testo.toUpperCase()}</span>
+                          <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
                         ) : modificabile ? (
                           <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
                             value={r.store_destinazione || ''} disabled={salvando === r.id}

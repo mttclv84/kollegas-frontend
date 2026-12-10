@@ -207,7 +207,7 @@ function DocsModal({ targetUser, onClose, canUpload }) {
 }
 
 export default function GestioneAccount({ mostraDisattivati = false }) {
-  const { user, can } = useAuth()
+  const { user, can, visualizzaCome } = useAuth()
   const canAdmin = can(['admin', 'ho'])
   const isStore = can(['store'])
   const livelliDisponibili = LIVELLI_PER_RUOLO[user?.livello_accesso] || LIVELLI_PER_RUOLO.store
@@ -376,6 +376,12 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Errore.')
     }
+  }
+
+  // Solo Admin: vedere Kollegas come quella persona, in sola lettura (resta nell'Audit Log).
+  const handleVisualizzaCome = async (u) => {
+    if (!window.confirm(`Vuoi vedere Kollegas come ${u.cognome} ${u.nome}? Sarai in sola lettura; per tornare usa "Torna Admin".`)) return
+    try { await visualizzaCome(u.id) } catch (e) { toast.error(e.response?.data?.detail || 'Visualizzazione non riuscita.') }
   }
 
   const handleResetPassword = async (u) => {
@@ -663,6 +669,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: '#F1F5F9', borderRadius: 6, padding: '2px 4px' }}>
                       {can(['admin']) && (
                         <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleResetPassword(u)} title="Reset password">🔑</button>
+                      )}
+                      {can(['admin']) && !mostraDisattivati && u.livello_accesso !== 'admin' && u.livello_accesso !== 'base' && (
+                        <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleVisualizzaCome(u)} title="Visualizza come (sola lettura)">👁</button>
                       )}
                       {canAdmin && !mostraDisattivati && !protetto && (
                         <button className="btn btn-dark btn-sm btn-icon" onClick={() => handleDisattiva(u)} title="Disattiva">🗑️</button>

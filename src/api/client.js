@@ -9,13 +9,18 @@ const api = axios.create({
 const SOLA_LETTURA_CONSENTITI = /^\/?auth\/|notifiche/
 
 function isSolaLettura() {
-  try { return !!JSON.parse(localStorage.getItem('user'))?.sola_lettura } catch { return false }
+  try {
+    const u = JSON.parse(localStorage.getItem('user'))
+    return !!(u?.sola_lettura || u?.visualizza_come)  // anche l'Admin in "Visualizza come"
+  } catch { return false }
 }
 
 api.interceptors.request.use((config) => {
   const metodo = (config.method || 'get').toLowerCase()
   if (metodo !== 'get' && isSolaLettura() && !SOLA_LETTURA_CONSENTITI.test(config.url || '')) {
-    const detail = 'Profilo in sola lettura: operazione non consentita.'
+    const detail = JSON.parse(localStorage.getItem('user') || '{}')?.visualizza_come
+      ? 'Stai visualizzando Kollegas come un altro profilo: sola lettura, nessuna modifica.'
+      : 'Profilo in sola lettura: operazione non consentita.'
     return Promise.reject({ config, response: { status: 403, data: { detail } }, message: detail })
   }
   const token = localStorage.getItem('access_token')

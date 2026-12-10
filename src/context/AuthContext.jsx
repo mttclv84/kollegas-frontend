@@ -13,6 +13,7 @@ const EVENTI_ATTIVITA = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchst
 
 // People&Culture e P&C BP: lavorano come lo Store sul negozio scelto tra quelli assegnati.
 const CHIAVE_NEGOZIO = 'negozio_attivo'
+const CHIAVE_SESSIONE_ADMIN = 'sessione_admin'
 export const PROFILI_MULTI_NEGOZIO = ['pc', 'pcbp']
 export const ETICHETTA_LIVELLO = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP' }
 const multiNegozio = (u) => PROFILI_MULTI_NEGOZIO.includes(u?.livello_accesso)
@@ -111,6 +112,36 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // "Visualizza come" (solo Admin): si mette da parte la sessione Admin e si apre quella in sola
+  // lettura della persona scelta; "Torna Admin" la chiude e ripristina la sessione Admin.
+  const visualizzaCome = async (id) => {
+    const { data } = await api.post(`/users/${id}/visualizza-come/`)
+    localStorage.setItem(CHIAVE_SESSIONE_ADMIN, JSON.stringify({
+      access: localStorage.getItem('access_token'), refresh: localStorage.getItem('refresh_token'),
+      user: localStorage.getItem('user'), negozio: localStorage.getItem(CHIAVE_NEGOZIO),
+    }))
+    try { localStorage.removeItem(CHIAVE_NEGOZIO) } catch {}
+    salvaSessione(data)
+    window.location.assign('/')
+  }
+
+  const tornaAdmin = async () => {
+    const salvata = JSON.parse(localStorage.getItem(CHIAVE_SESSIONE_ADMIN) || 'null')
+    try {
+      const refresh = localStorage.getItem('refresh_token')
+      if (refresh) await api.post('/auth/logout/', { refresh })
+    } catch {}
+    if (!salvata?.access) { localStorage.clear(); window.location.assign('/login'); return }
+    localStorage.setItem('access_token', salvata.access)
+    localStorage.setItem('refresh_token', salvata.refresh)
+    localStorage.setItem('user', salvata.user)
+    if (salvata.negozio) localStorage.setItem(CHIAVE_NEGOZIO, salvata.negozio)
+    else localStorage.removeItem(CHIAVE_NEGOZIO)
+    localStorage.removeItem(CHIAVE_SESSIONE_ADMIN)
+    svuotaCacheGwu()
+    window.location.assign('/account')
+  }
+
   // Cambio negozio del People&Culture: si ricarica la pagina, così tutti i dati
   // (iscrizioni, richieste, Panel EHS...) arrivano già del nuovo negozio.
   const cambiaNegozio = (id) => {
@@ -164,7 +195,7 @@ export function AuthProvider({ children }) {
     || (multiNegozio(user) && livelli.includes('store')))
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, can, aggiornaSessione, cambiaNegozio }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, can, aggiornaSessione, cambiaNegozio, visualizzaCome, tornaAdmin }}>
       {children}
     </AuthContext.Provider>
   )
