@@ -28,17 +28,19 @@ export default function EHSScadenzeList() {
   const [filterNegozio, setFilterNegozio] = useState('')
   const [filterCorso, setFilterCorso] = useState('')
   const [nascondiScaduti, setNascondiScaduti] = useState(false)
+  // Come in Persone e registro: Manager e altri ruoli oppure Retail Assistant (10/12/2026).
+  const [soloRA, setSoloRA] = useState(false)
 
   const fetchScadenze = useCallback(async () => {
     try {
-      const params = {}
+      const params = { ra: soloRA ? 1 : 0 }
       if (filterNegozio) params.negozio = filterNegozio
       const { data } = await api.get('/ehs/scadenze/', { params })
       setScadenze(data)
     } finally {
       setLoading(false)
     }
-  }, [filterNegozio])
+  }, [filterNegozio, soloRA])
 
   useEffect(() => {
     fetchScadenze()
@@ -69,6 +71,15 @@ export default function EHSScadenzeList() {
             {scadenze.length > 0 && (
               <span style={{ color: '#6B7280' }}> · {scaduti} scadute · {entro15} entro 15 giorni</span>
             )}
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Persone</label>
+            <div style={{ display: 'inline-flex', border: '1px solid #D1D5DB', borderRadius: 6, overflow: 'hidden' }}>
+              {[[false, 'Manager e altri ruoli'], [true, 'Retail Assistant']].map(([v, t]) => (
+                <button key={t} type="button" onClick={() => setSoloRA(v)} style={{ fontSize: 12, padding: '6px 10px', border: 0, cursor: 'pointer',
+                  background: soloRA === v ? '#1F2937' : '#fff', color: soloRA === v ? '#fff' : '#374151' }}>{t}</button>
+              ))}
+            </div>
           </div>
           {isAdminHO && (
             <div className="form-group" style={{ marginBottom: 0, minWidth: 180 }}>
