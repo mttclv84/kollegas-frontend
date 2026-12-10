@@ -159,7 +159,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
         <table className="tabella-gwu">
           <thead>
             <tr>
-              <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Origine</th><th>Start</th>
+              <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th>{!storico && <th>Origine</th>}<th>Start</th>
               <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
               <th>Preferenza</th><th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
               {storico && <><th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th></>}
@@ -180,7 +180,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 </td>
                 <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                 <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
-                {(() => { const o = origineBreve(r.citta_origine); return <td title={o.titolo}>{o.testo}</td> })()}
+                {!storico && (() => { const o = origineBreve(r.citta_origine); return <td title={o.titolo}>{o.testo}</td> })()}
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
                 {storico ? (
