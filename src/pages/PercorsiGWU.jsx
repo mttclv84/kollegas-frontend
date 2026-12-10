@@ -148,7 +148,8 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
           </thead>
           <tbody>
             {filtrate.map(r => (
-              <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
+              <tr key={r.id} onClick={storico ? undefined : () => setScheda(r)}
+                style={{ cursor: storico ? 'default' : 'pointer', background: colori[r.edizione] || '#fff' }}>
                 <NomeGWU r={r} avvisoDisattivato={storico} />
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
@@ -156,8 +157,18 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
-                <CellaEsito r={r} campo="esito_ra" onAggiornato={aggiorna} />
-                <CellaEsito r={r} campo="esito_tm_training" onAggiornato={aggiorna} />
+                {storico ? (
+                  // Storico: sola consultazione, gli esiti si leggono e basta.
+                  <>
+                    <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
+                    <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                  </>
+                ) : (
+                  <>
+                    <CellaEsito r={r} campo="esito_ra" onAggiornato={aggiorna} />
+                    <CellaEsito r={r} campo="esito_tm_training" onAggiornato={aggiorna} />
+                  </>
+                )}
                 <td>{dataBreve(r.data_nomina)}</td>
                 <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
                 <td title={r.store_destinazione_nome}>{r.store_destinazione_codice || r.store_destinazione_nome}</td>
@@ -333,7 +344,7 @@ export default function PercorsiGWU({ storico = false }) {
       {storico ? (
         <>
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
-            Chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. L'account Kollegas resta attivo finché non viene
+            Sola consultazione: chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. L'account Kollegas resta attivo finché non viene
             disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#B91C1C' }}>DISATTIVATO</strong>.
           </p>
           <Elenco negozi={negozi} puoEliminare={admin} storico />
