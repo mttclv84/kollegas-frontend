@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import './PercorsiGWU.css'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../api/client'
@@ -12,11 +13,23 @@ const stileTab = (attiva) => ({
   borderColor: attiva ? '#1F3864' : '#E5E7EB', background: attiva ? '#1F3864' : '#fff', color: attiva ? '#fff' : '#374151',
 })
 
-function Fase({ p }) {
+// Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
+const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TM in T', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
+const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Interr', pdp: 'PdP', na: '—' }
+const PREF_BREVE = { nord: 'Nord', centro_sud: 'C-Sud', nazionale: 'Naz' }
+const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
+const preferenzaBreve = (p) => {
+  const t = (PREF_BREVE[p.preferenza_territoriale] || (p.preferenza_note ? 'Altro' : '')) + (p.preferenza_flessibile ? ' (fl)' : '')
+  return t.trim()
+}
+
+function Fase({ p, breve }) {
   const [testo, classe] = FASI[p.fase] || ['', 'badge-neutral']
+  const mese = p.mese_percorso ? (breve ? ` ${p.mese_percorso}°` : ` · ${p.mese_percorso}° mese`) : ''
   return (
-    <span className={`badge ${classe}`} style={{ whiteSpace: 'nowrap' }}>
-      {testo}{p.mese_percorso ? ` · ${p.mese_percorso}° mese` : ''}
+    <span className={`badge ${classe}`} title={`${testo}${p.mese_percorso ? ` · ${p.mese_percorso}° mese` : ''}`}
+      style={{ whiteSpace: 'nowrap', ...(breve ? { fontSize: 10, padding: '1px 5px' } : {}) }}>
+      {breve ? FASI_BREVI[p.fase] : testo}{mese}
     </span>
   )
 }
@@ -64,31 +77,32 @@ function Elenco({ negozi, puoEliminare }) {
         </div>
       </div>
       <div className="table-wrapper">
-        <table>
+        <table className="tabella-gwu">
           <thead>
             <tr>
-              <th>Persona</th><th>FY</th><th>Ed.</th><th>Ruolo</th><th>INT/EST</th><th>Store partenza</th><th>Start</th>
-              <th>Fase</th><th>RA</th><th>TM in training</th><th>Nomina</th><th>Preferenza</th><th>Destinazione</th><th>Profilo</th>
+              <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Start</th>
+              <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
+              <th>Preferenza</th><th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
             </tr>
           </thead>
           <tbody>
             {filtrate.map(r => (
               <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
-                <td style={{ fontWeight: 600 }}>{r.cognome} {r.nome}</td>
+                <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
-                <td>{r.ruolo_target}</td>
-                <td>{r.provenienza}</td>
-                <td>{r.store_partenza_nome}</td>
-                <td>{dataIt(r.data_start)}</td>
-                <td><Fase p={r} /></td>
-                <td>{r.provenienza === 'INT' ? '—' : etichetta(ESITI, r.esito_ra)}</td>
-                <td>{etichetta(ESITI, r.esito_tm_training)}</td>
-                <td>{dataIt(r.data_nomina)}</td>
-                <td>{preferenzaTesto(r)}</td>
-                <td>{r.store_destinazione_nome}</td>
-                <td style={{ fontSize: 11.5, color: r.utente ? (r.utente_attivo ? '#065F46' : '#9CA3AF') : '#9CA3AF' }}>
-                  {r.utente ? (r.utente_attivo ? 'attivo' : 'disattivato') : 'solo storico'}
+                <td>{r.ruolo_target} · {r.provenienza}</td>
+                <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
+                <td>{dataBreve(r.data_start)}</td>
+                <td><Fase p={r} breve /></td>
+                <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
+                <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                <td>{dataBreve(r.data_nomina)}</td>
+                <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
+                <td title={r.store_destinazione_nome}>{r.store_destinazione_codice || r.store_destinazione_nome}</td>
+                <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
+                  style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
+                  {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
                 </td>
               </tr>
             ))}

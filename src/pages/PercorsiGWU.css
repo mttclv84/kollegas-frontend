@@ -1,0 +1,6 @@
+/* Elenco percorsi GWU: tabella compatta, ogni persona su una riga sola. */
+table.tabella-gwu { font-size: 11px; }
+table.tabella-gwu th,
+table.tabella-gwu td { white-space: nowrap; padding: 3px 5px; }
+table.tabella-gwu th { font-size: 10px; }
+table.tabella-gwu td.tg-nome { font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
