@@ -72,7 +72,7 @@ function Fase({ p, breve }) {
   )
 }
 
-// storico=false: percorsi aperti (dall'inizio al trasferimento); storico=true: chiusi (usciti, o nominati e trasferiti).
+// Elenco: chi ha iniziato da meno di 12 mesi. Storico: dal 13° mese dall'inizio, qualunque sia l'esito.
 function Elenco({ negozi, puoEliminare, storico = false }) {
   const [righe, setRighe] = useState(null)
   const [q, setQ] = useState('')
@@ -99,7 +99,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
     if (nomina && (r.data_nomina || '').slice(0, 7) !== nomina) return false
     if (edizione && r.edizione !== edizione) return false
     if (negozio && String(r.store_partenza) !== negozio) return false
-    if (!!r.aperto === storico) return false
+    if (!!r.in_storico !== storico) return false
     if (fase && r.fase !== fase) return false
     const testo = q.trim().toLowerCase()
     return !testo || `${r.cognome} ${r.nome} ${r.edizione} ${r.store_partenza_nome}`.toLowerCase().includes(testo)
@@ -128,7 +128,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
         </select>
         <select value={fase} onChange={e => setFase(e.target.value)}>
           <option value="">Tutte le fasi</option>
-          {Object.entries(FASI).filter(([k]) => (storico ? ['nominato', 'uscito'] : ['futuro', 'ra', 'tm_training', 'da_decidere', 'nominato']).includes(k))
+          {Object.entries(FASI).filter(([k]) => !storico || ['nominato', 'uscito', 'da_decidere'].includes(k))
             .map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}
         </select>
         <span style={{ fontSize: 11.5, color: '#6B7280' }}>{filtrate.length} persone</span>
@@ -149,7 +149,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
           <tbody>
             {filtrate.map(r => (
               <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
-                <NomeGWU r={r} />
+                <NomeGWU r={r} avvisoDisattivato={storico} />
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
                 <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
@@ -333,8 +333,8 @@ export default function PercorsiGWU({ storico = false }) {
       {storico ? (
         <>
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
-            Percorsi conclusi: chi è uscito (negativo, dimesso, interruzione, pdp) e chi è diventato TM di ruolo con il trasferimento completato.
-            I loro account restano come sono: i vecchi e gli usciti sono tra i disattivati.
+            Chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. L'account Kollegas resta attivo finché non viene
+            disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#B91C1C' }}>DISATTIVATO</strong>.
           </p>
           <Elenco negozi={negozi} puoEliminare={admin} storico />
         </>
