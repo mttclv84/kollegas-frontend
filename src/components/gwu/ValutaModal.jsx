@@ -3,9 +3,10 @@ import toast from 'react-hot-toast'
 import api from '../../api/client'
 import Modal from '../ui/Modal'
 
-const ESITI = [['positivo', 'Positivo'], ['negativo', 'Negativo'], ['dimesso', 'Dimesso'],
-  ['interruzione', 'Interruzione percorso'], ['pdp', 'Mancato superamento pdp']]
-const FLUSSI = [['alto', 'Alto flusso'], ['medio', 'Medio flusso'], ['basso', 'Basso flusso']]
+// Con la sigla breve usata nelle tabelle, così si riconosce subito.
+const ESITI = [['positivo', 'Pos — Positivo'], ['negativo', 'Neg — Negativo'], ['dimesso', 'Dim — Dimesso'],
+  ['interruzione', 'Inter perc — Interruzione percorso'], ['pdp', 'No sup pdp — Mancato superamento pdp']]
+const FLUSSI = [['alto', 'A — Alto flusso'], ['medio', 'M — Medio flusso'], ['basso', 'B — Basso flusso']]
 
 // Overlay VALUTA del P&C BP. Fase RA: esito + commento. TM in training: anche lo store consigliato.
 export default function ValutaModal({ r, fase, onClose, onSalvato }) {
@@ -19,7 +20,7 @@ export default function ValutaModal({ r, fase, onClose, onSalvato }) {
     if (!esito) return toast.error("Scegli l'esito.")
     if (tm && esito === 'positivo' && !flusso) return toast.error('Scegli lo store consigliato.')
     if (esito !== 'positivo' && !window.confirm(
-      `${r.cognome} ${r.nome}: con l'esito "${ESITI.find(e => e[0] === esito)[1]}" il profilo tornerà Retail Assistant dal 1° del mese successivo (downgrade automatico). Confermi?`)) return
+      `${r.cognome} ${r.nome}: con l'esito "${ESITI.find(e => e[0] === esito)[1].split(' — ')[1]}" il profilo tornerà Retail Assistant dal 1° del mese successivo (downgrade automatico). Confermi?`)) return
     setSalvando(true)
     try {
       const { data } = await api.post(`/gwu/valutazioni/${r.id}/valuta/`, { fase, esito, commento, store_consigliato: tm ? flusso : '' })
@@ -44,7 +45,7 @@ export default function ValutaModal({ r, fase, onClose, onSalvato }) {
       </div>
       {tm && esito === 'positivo' && (
         <div className="form-group">
-          <label className="form-label">Store consigliato *</label>
+          <label className="form-label">INPUT · Store consigliato *</label>
           <select className="form-control" value={flusso} onChange={e => setFlusso(e.target.value)}>
             <option value="">— scegli —</option>
             {FLUSSI.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
