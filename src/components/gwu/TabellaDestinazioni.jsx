@@ -72,6 +72,15 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
     } catch (e) { errore(e, 'Sblocco non riuscito.') }
   }
 
+  // Solo Admin: accende e spegne la scritta "Comunicazione inviata agli store", senza vincoli di blocco.
+  const comunicazione = async (g) => {
+    try {
+      const { data } = await api.post('/gwu/destinazioni/comunicazione/', { chiave: g.chiave })
+      toast.success(data.comunicazione ? 'Comunicazione segnata come inviata agli store.' : 'Comunicazione tolta.')
+      carica()
+    } catch (e) { errore(e, 'Operazione non riuscita.') }
+  }
+
   const decidiSblocco = async (g, approva) => {
     try {
       const { data } = await api.get('/gwu/sblocchi/')
@@ -95,6 +104,12 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
       </p>
       {gruppi.map((g, i) => (
         <div key={g.chiave} className="card" style={{ borderLeft: `5px solid ${BORDI[i % BORDI.length]}`, overflow: 'hidden' }}>
+          {g.comunicazione && (
+            <div title={g.comunicazione_il ? `Dal ${dataIt(g.comunicazione_il)}` : ''}
+              style={{ background: '#1E3A8A', color: '#fff', fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6, textAlign: 'center', padding: '4px 12px' }}>
+              📣 COMUNICAZIONE INVIATA AGLI STORE
+            </div>
+          )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: PASTELLI[i % PASTELLI.length] }}>
             <strong style={{ fontSize: 14 }}>Edizione {g.edizione} · <Provenienza v={g.provenienza} /></strong>
             <span style={{ fontSize: 11.5, color: '#4B5563' }}>
@@ -102,6 +117,13 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             </span>
             <StatoBlocco g={g} />
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+              {!solaLettura && admin && (
+                <button className="btn btn-sm btn-secondary" onClick={() => comunicazione(g)}
+                  title={g.comunicazione ? 'Clicca per togliere la scritta' : 'Clicca per mostrare a tutti "Comunicazione inviata agli store"'}
+                  style={g.comunicazione ? { background: '#1E3A8A', color: '#fff', borderColor: '#1E3A8A' } : undefined}>
+                  📣 COMUNICAZIONE
+                </button>
+              )}
               {/* Un solo tasto: Salva e blocca; da bloccata diventa grigio "Richiedi sblocco".
                   L'Admin invece sblocca subito, senza richiesta. */}
               {!solaLettura && g.puo_bloccare && (
