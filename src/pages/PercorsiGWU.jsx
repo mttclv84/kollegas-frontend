@@ -18,7 +18,7 @@ const stileTab = (attiva) => ({
 
 // Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
 const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
-const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Interr', pdp: 'PdP', na: '—' }
+const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
 const PREF_BREVE = { nord: 'Nord', centro_sud: 'CentroSud', nazionale: 'Nazionale' }
 // Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
 const RUOLI_DEL_PERCORSO = ['GWU RA-TM', 'Team Manager', 'Team Visual Manager', 'Retail Assistant', '']
