@@ -267,6 +267,7 @@ function Negozi({ righe, tip, onNegozio, negozioScelto }) {
 }
 
 // ── 4b. Piantina dell'Italia con le percentuali sopra ogni regione ──
+const PICCOLE = ["Valle d'Aosta", 'Liguria', 'Molise', 'Umbria', 'Friuli-Venezia Giulia', 'Basilicata']
 const SPOSTA_ETICHETTA = { Liguria: [6, -6], Campania: [4, 0], Lazio: [-2, 2], Calabria: [2, 0], 'Friuli-Venezia Giulia': [2, 0] }
 function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
   const [metrica, setMetrica] = useState('quota')
@@ -312,8 +313,8 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
           if (v == null) return null
           const [dx, dy] = SPOSTA_ETICHETTA[reg.nome] || [0, 0]
           const scuro = passo(v) >= 4
-          return <text key={reg.nome} x={reg.cx + dx} y={reg.cy + dy + 3.5} textAnchor="middle" fontSize="11" fontWeight="700" pointerEvents="none"
-            fill={scuro ? '#fff' : '#0e3d7e'} stroke={scuro ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="2.4" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>
+          return <text key={reg.nome} x={reg.cx + dx} y={reg.cy + dy + 2.5} textAnchor="middle" fontSize={PICCOLE.includes(reg.nome) ? 6 : 7.5} fontWeight="700" pointerEvents="none"
+            fill={scuro ? '#fff' : '#0e3d7e'} stroke={scuro ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="1.6" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>
         })}
       </svg>
       <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{g.conReg} con regione{g.senza > 0 && ` · ${g.senza} senza${modo === 'origine' ? ' (estero o n.d.)' : ''}`}</div>
