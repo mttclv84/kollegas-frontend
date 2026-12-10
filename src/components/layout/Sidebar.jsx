@@ -52,6 +52,8 @@ const NAV_ITEMS = [
       // P&C BP: le persone partite dai propri negozi (valutazioni e storico).
       { to: '/gwu/valutazioni',         label: 'Valutazioni GWU', icon: '📝', gwu: 'bp' },
       { to: '/gwu/valutazioni/storico', label: 'Storico GWU',     icon: '🗄️', gwu: 'bp_storico' },
+      // Analytics: l'Admin e solo le persone che l'Admin aggiunge.
+      { to: '/gwu/analytics', label: 'Analytics GWU', icon: '📊', gwu: 'analytics' },
     ],
   },
   { divider: true },
@@ -108,6 +110,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     if (voce?.gwu === 'solo_destinazioni') return !!accessoGwu?.destinazioni && !accessoGwu?.sezione
     if (voce?.gwu === 'bp') return !!accessoGwu?.valutazioni
     if (voce?.gwu === 'bp_storico') return !!accessoGwu?.valutazioni && !accessoGwu?.sezione
+    if (voce?.gwu === 'analytics') return !!accessoGwu?.analytics
     return puo(roles)
   }
   const location = useLocation()

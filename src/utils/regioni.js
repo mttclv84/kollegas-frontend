@@ -57,3 +57,10 @@ export function origine(testo) {
   const regione = cerca(dopo) || cerca(dentro) || cerca(citta) || dentro
   return { citta: citta || t, regione, originale: t }
 }
+
+// Regione da una sigla di provincia o da un nome ("MI", "Milano", "Lombardia").
+export function regioneDi(testo) {
+  return cerca(testo)
+}
+
+export const REGIONI_ITALIA = Object.keys(REGIONI)

@@ -35,6 +35,7 @@ import Assistenza from './pages/Assistenza'
 import PercorsiGWU from './pages/PercorsiGWU'
 import DestinazioniGWU from './pages/DestinazioniGWU'
 import ValutazioniGWU from './pages/ValutazioniGWU'
+import AnalyticsGWU from './pages/AnalyticsGWU'
 
 function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
   const { user, loading, can } = useAuth()
@@ -101,6 +102,7 @@ export const router = createBrowserRouter([
       { path: 'gwu/storico', element: <PercorsiGWU storico key="storico" /> },
       { path: 'gwu/valutazioni', element: <ValutazioniGWU key="valutazioni" /> },
       { path: 'gwu/valutazioni/storico', element: <ValutazioniGWU storico key="valutazioni-storico" /> },
+      { path: 'gwu/analytics', element: <AnalyticsGWU /> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },
