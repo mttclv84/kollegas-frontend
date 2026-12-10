@@ -122,13 +122,13 @@ function Imbuto({ righe, oggi, tip }) {
   ]
   const gruppi = PROVENIENZE.map(p => { const base = righe.filter(r => r.provenienza === p.k && concluso(r)); return { ...p, base: base.length, v: passi(base) } })
   const totale = gruppi.reduce((a, g) => a + g.base, 0)
-  const W = 440, barra = 11, blocco = 2 * barra + 16, x0 = 140, larg = W - x0 - 64
+  const W = 760, barra = 17, blocco = 2 * barra + 22, x0 = 190, larg = W - x0 - 70
   return (
-    <Card titolo="Imbuto del percorso" sotto={<>Base: <b>{totale}</b> percorsi conclusi · INT {gruppi[0].base} · EST {gruppi[1].base} · % sulla propria base</>}
+    <Card largo titolo="Imbuto del percorso" sotto={<>Base: <b>{totale}</b> percorsi conclusi · INT {gruppi[0].base} · EST {gruppi[1].base} · % sulla propria base</>}
       tabella={<table className="viz-tabella"><thead><tr><th>Passaggio</th>{gruppi.map(g => <th key={g.k}>{g.k} (base {g.base})</th>)}</tr></thead>
         <tbody>{NOMI.map(([n], i) => <tr key={n}><td>{n}</td>{gruppi.map(g => <td key={g.k}>{g.k === 'INT' && i === 0 ? 'non prevista' : `${g.v[i]} · ${pct(g.v[i], g.base)}%`}</td>)}</tr>)}</tbody></table>}>
       <Legenda voci={PROVENIENZE} />
-      <svg viewBox={`0 0 ${W} ${NOMI.length * blocco}`} width="100%" style={{ maxWidth: W }} role="img" aria-label="Imbuto del percorso INT ed EST">
+      <svg viewBox={`0 0 ${W} ${NOMI.length * blocco}`} width="100%" style={{ maxWidth: W, display: 'block' }} role="img" aria-label="Imbuto del percorso INT ed EST">
         {NOMI.map(([nome, spiega], i) => {
           const y = i * blocco
           return (
@@ -136,14 +136,14 @@ function Imbuto({ righe, oggi, tip }) {
               onMouseMove={e => tip.mostra(e, <><b>{nome}</b>{gruppi.map(g => <div key={g.k}><i style={{ background: g.colore }} />{g.k}: {g.k === 'INT' && i === 0 ? 'non prevista' : <>{pct(g.v[i], g.base)}% ({g.v[i]} su {g.base}){i > 0 && !(g.k === 'INT' && i === 1) && <> · {pct(g.v[i], g.v[i - 1])}% del passaggio prima</>}</>}</div>)}<span style={{ color: '#9c9c9c' }}>{spiega}</span></>)}
               onMouseLeave={tip.nascondi}>
               <rect x={0} y={y} width={W} height={blocco} fill="transparent" />
-              <text x={x0 - 8} y={y + blocco / 2 + 2} textAnchor="end" fontSize="11.5" fill="var(--text-primary)">{nome}</text>
+              <text x={x0 - 10} y={y + blocco / 2 + 4} textAnchor="end" fontSize="14" fill="var(--text-primary)">{nome}</text>
               {gruppi.map((g, j) => {
-                const yy = y + 6 + j * (barra + 3)
-                if (g.k === 'INT' && i === 0) return <text key={g.k} x={x0} y={yy + barra - 2} fontSize="10" fill="#9c9c9c">INT: non prevista</text>
+                const yy = y + 8 + j * (barra + 4)
+                if (g.k === 'INT' && i === 0) return <text key={g.k} x={x0} y={yy + barra - 4} fontSize="12" fill="#9c9c9c">INT: non prevista</text>
                 const p = pct(g.v[i], g.base), w = Math.max((p / 100) * larg, g.v[i] ? 2 : 0)
                 return <g key={g.k}>
                   <rect className="viz-mark" x={x0} y={yy} width={w} height={barra} rx={3} fill={g.colore} />
-                  <text x={x0 + w + 5} y={yy + barra - 2} fontSize="10.5" fontWeight="700" fill="var(--text-primary)">{p}%</text>
+                  <text x={x0 + w + 6} y={yy + barra - 4} fontSize="13" fontWeight="700" fill="var(--text-primary)">{p}%</text>
                 </g>
               })}
             </g>
@@ -287,8 +287,8 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
   const regioni = [...new Set(gruppi.flatMap(g => Object.keys(g.dati)))]
   const cella = (g, reg) => { const d = g.dati[reg]; return d ? `${d.tot} · ${pct(d.tot, g.conReg)}% · ${d.conclusi ? `${pct(d.positivi, d.conclusi)}% pos` : '—'}` : '—' }
   const piantina = (g) => (
-    <div key={g.k} style={{ flex: '1 1 170px', maxWidth: 230, minWidth: 0 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}><i style={{ width: 9, height: 9, borderRadius: 2, background: g.colore, display: 'inline-block' }} />{g.label}</div>
+    <div key={g.k} style={{ flex: '1 1 300px', maxWidth: 440, minWidth: 0 }}>
+      <div style={{ fontSize: 13.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}><i style={{ width: 11, height: 11, borderRadius: 2, background: g.colore, display: 'inline-block' }} />{g.label}</div>
       <svg viewBox={`-4 -4 ${MAPPA_W + 8} ${MAPPA_H + 8}`} width="100%" role="img" aria-label={`Piantina dell'Italia, ${g.label}`}>
         <g filter="url(#ombra-it)">
           {REGIONI_SVG.map(reg => {
@@ -311,11 +311,11 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
             fill={scuro ? '#fff' : '#0e3d7e'} stroke={scuro ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="2.4" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>
         })}
       </svg>
-      <div style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>{g.conReg} con regione{g.senza > 0 && ` · ${g.senza} senza${modo === 'origine' ? ' (estero o n.d.)' : ''}`}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{g.conReg} con regione{g.senza > 0 && ` · ${g.senza} senza${modo === 'origine' ? ' (estero o n.d.)' : ''}`}</div>
     </div>
   )
   return (
-    <Card titolo={modo === 'origine' ? 'Da dove arrivano' : 'Dove sono i negozi di partenza'}
+    <Card largo titolo={modo === 'origine' ? 'Da dove arrivano' : 'Dove sono i negozi di partenza'}
       sotto={metrica === 'quota' ? '% sul proprio gruppo (INT o EST) · clicca per filtrare' : '% di positivi sui percorsi conclusi · clicca per filtrare'}
       destra={<div style={{ display: 'grid', gap: 4, justifyItems: 'end' }}>
         <Toggle valore={modo} opzioni={[['origine', 'Origine'], ['partenza', 'Negozi']]} onChange={setModo} />
@@ -324,7 +324,7 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
       tabella={<table className="viz-tabella"><thead><tr><th>Regione</th>{gruppi.map(g => <th key={g.k}>{g.k}: persone · % · positivi</th>)}</tr></thead>
         <tbody>{regioni.sort((a, b) => gruppi.reduce((x, g) => x + (g.dati[b]?.tot || 0), 0) - gruppi.reduce((x, g) => x + (g.dati[a]?.tot || 0), 0)).map(reg => <tr key={reg}><td>{reg}</td>{gruppi.map(g => <td key={g.k}>{cella(g, reg)}</td>)}</tr>)}</tbody></table>}>
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true"><defs><filter id="ombra-it" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" floodOpacity="0.18" /></filter></defs></svg>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'center' }}>
         {gruppi.map(piantina)}
       </div>
       <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
