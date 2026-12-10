@@ -75,7 +75,6 @@ function Fase({ p, breve }) {
 function Elenco({ negozi, puoEliminare }) {
   const [righe, setRighe] = useState(null)
   const [q, setQ] = useState('')
-  const [fy, setFy] = useState('')
   const [fase, setFase] = useState('in_corso')
   const [nomina, setNomina] = useState('')     // mese della nomina, "AAAA-MM"
   const [edizione, setEdizione] = useState('')
@@ -95,9 +94,7 @@ function Elenco({ negozi, puoEliminare }) {
     ;(righe || []).forEach(r => { if (r.store_partenza) visti.set(r.store_partenza, [r.store_partenza_codice, r.store_partenza_nome]) })
     return [...visti.entries()].sort((a, b) => String(a[1][0]).localeCompare(String(b[1][0])))
   }, [righe])
-  const annate = useMemo(() => [...new Set((righe || []).map(r => r.fy).filter(Boolean))].sort().reverse(), [righe])
   const filtrate = useMemo(() => (righe || []).filter(r => {
-    if (fy && r.fy !== fy) return false
     if (nomina && (r.data_nomina || '').slice(0, 7) !== nomina) return false
     if (edizione && r.edizione !== edizione) return false
     if (negozio && String(r.store_partenza) !== negozio) return false
@@ -105,7 +102,7 @@ function Elenco({ negozi, puoEliminare }) {
     if (fase && fase !== 'in_corso' && r.fase !== fase) return false
     const testo = q.trim().toLowerCase()
     return !testo || `${r.cognome} ${r.nome} ${r.edizione} ${r.store_partenza_nome}`.toLowerCase().includes(testo)
-  }), [righe, q, fy, fase, nomina, edizione, negozio])
+  }), [righe, q, fase, nomina, edizione, negozio])
 
   const salvato = () => { setScheda(undefined); svuotaCacheGwu(); carica() }
   const aggiorna = (riga) => setRighe(prev => prev.map(x => (x.id === riga.id ? riga : x)))
@@ -114,30 +111,26 @@ function Elenco({ negozi, puoEliminare }) {
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-        <input className="form-control" style={{ maxWidth: 240 }} placeholder="Cerca nome, edizione, negozio…" value={q} onChange={e => setQ(e.target.value)} />
-        <select className="form-control" style={{ maxWidth: 140 }} value={fy} onChange={e => setFy(e.target.value)}>
-          <option value="">Tutti gli FY</option>
-          {annate.map(a => <option key={a} value={a}>FY {a}</option>)}
-        </select>
-        <select className="form-control" style={{ maxWidth: 130 }} value={edizione} onChange={e => setEdizione(e.target.value)}>
+      <div className="filtri-gwu">
+        <input style={{ width: 200 }} placeholder="Cerca nome, edizione, negozio…" value={q} onChange={e => setQ(e.target.value)} />
+        <select value={edizione} onChange={e => setEdizione(e.target.value)}>
           <option value="">Tutte le edizioni</option>
           {edizioni.map(e => <option key={e} value={e}>Ed. {e}</option>)}
         </select>
-        <select className="form-control" style={{ maxWidth: 190 }} value={negozio} onChange={e => setNegozio(e.target.value)}>
+        <select value={negozio} onChange={e => setNegozio(e.target.value)}>
           <option value="">Tutti i negozi</option>
           {negoziPartenza.map(([id, [, nome]]) => <option key={id} value={String(id)}>{nome}</option>)}
         </select>
-        <select className="form-control" style={{ maxWidth: 150 }} value={nomina} onChange={e => setNomina(e.target.value)}>
+        <select value={nomina} onChange={e => setNomina(e.target.value)}>
           <option value="">Tutte le nomine</option>
           {mesiNomina.map(m => <option key={m} value={m}>Nomina {m.slice(5, 7)}/{m.slice(0, 4)}</option>)}
         </select>
-        <select className="form-control" style={{ maxWidth: 200 }} value={fase} onChange={e => setFase(e.target.value)}>
+        <select value={fase} onChange={e => setFase(e.target.value)}>
           <option value="in_corso">In corso</option>
           <option value="">Tutti</option>
           {Object.entries(FASI).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}
         </select>
-        <span style={{ fontSize: 12.5, color: '#6B7280' }}>{filtrate.length} persone</span>
+        <span style={{ fontSize: 11.5, color: '#6B7280' }}>{filtrate.length} persone</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="btn btn-secondary" onClick={() => scaricaExcel('/gwu/percorsi/excel/', 'Percorsi_GWU_RA-TM.xlsx').catch(() => toast.error('Export non riuscito.'))}>⬇ Excel completo</button>
           <button className="btn btn-primary" onClick={() => setScheda(null)}>+ Nuovo percorso</button>

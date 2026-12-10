@@ -13,3 +13,13 @@ select.cella-esito.esito-negativo,
 select.cella-esito.esito-dimesso,
 select.cella-esito.esito-interruzione,
 select.cella-esito.esito-pdp { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+/* Filtri dell'elenco: piccoli e discreti. */
+.filtri-gwu { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.filtri-gwu input,
+.filtri-gwu select {
+  font-size: 11.5px; padding: 3px 6px; height: 26px; border: 1px solid #E5E7EB; border-radius: 6px;
+  background: #fff; color: #374151; outline: none;
+}
+.filtri-gwu input:focus,
+.filtri-gwu select:focus { border-color: #94A3B8; }
+.filtri-gwu .btn { font-size: 12px; padding: 4px 10px; }

@@ -8,5 +8,7 @@ export function NomeGWU({ r }) {
   )
 }
 
-// INT/EST sempre in maiuscolo e in grassetto.
-export const Provenienza = ({ v }) => <strong style={{ letterSpacing: '0.03em' }}>{String(v || '').toUpperCase()}</strong>
+// EST (esterni) in maiuscolo e grassetto, per notarli subito; gli interni restano "Int", in tono normale.
+export const Provenienza = ({ v }) => (String(v).toUpperCase() === 'EST'
+  ? <strong style={{ letterSpacing: '0.03em' }}>EST</strong>
+  : <span>{v ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase() : ''}</span>)
