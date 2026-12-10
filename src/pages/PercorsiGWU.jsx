@@ -6,6 +6,7 @@ import api from '../api/client'
 import { NomeGWU, Provenienza } from '../components/gwu/NomeGWU'
 import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
+import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
 import { ESITI, FASI, dataIt, etichetta, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu } from '../utils/gwu'
 
@@ -18,6 +19,9 @@ const stileTab = (attiva) => ({
 const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TM in T', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Interr', pdp: 'PdP', na: '—' }
 const PREF_BREVE = { nord: 'Nord', centro_sud: 'C-Sud', nazionale: 'Naz' }
+// Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
+const RUOLI_DEL_PERCORSO = ['GWU RA-TM', 'Team Manager', 'Team Visual Manager', 'Retail Assistant', '']
+const cresciuto = (r) => r.esito_finale === 'positivo' && !RUOLI_DEL_PERCORSO.includes(r.utente_ruolo || '')
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
 const preferenzaBreve = (p) => {
   const t = (PREF_BREVE[p.preferenza_territoriale] || (p.preferenza_note ? 'Altro' : '')) + (p.preferenza_flessibile ? ' (fl)' : '')
@@ -81,6 +85,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
   const [edizione, setEdizione] = useState('')
   const [negozio, setNegozio] = useState('')   // negozio di partenza
   const [scheda, setScheda] = useState(undefined) // undefined: chiusa, null: nuovo
+  const [crescita, setCrescita] = useState(null)  // Storico: popup in sola lettura
 
   const carica = () => api.get('/gwu/percorsi/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
   useEffect(() => { carica() }, [])
@@ -144,12 +149,13 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
               <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Start</th>
               <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
               <th>Preferenza</th><th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
+              {storico && <><th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th></>}
             </tr>
           </thead>
           <tbody>
             {filtrate.map(r => (
-              <tr key={r.id} onClick={storico ? undefined : () => setScheda(r)}
-                style={{ cursor: storico ? 'default' : 'pointer', background: colori[r.edizione] || '#fff' }}>
+              <tr key={r.id} onClick={() => (storico ? setCrescita(r) : setScheda(r))}
+                style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
                 <NomeGWU r={r} avvisoDisattivato={storico} />
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
@@ -158,7 +164,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
                 {storico ? (
-                  // Storico: sola consultazione, gli esiti si leggono e basta.
+                  // Storico: sola consultazione, gli esiti si leggono e basta (il clic apre la crescita del profilo).
                   <>
                     <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
                     <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
@@ -176,6 +182,14 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                   style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                   {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
                 </td>
+                {storico && (
+                  <>
+                    <td title={r.utente_ruolo}>
+                      {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
+                    </td>
+                    <td title={r.utente_store}>{r.utente_store}</td>
+                  </>
+                )}
               </tr>
             ))}
           </tbody>
@@ -185,6 +199,7 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
         <SchedaPercorso percorso={scheda} negozi={negozi} puoEliminare={puoEliminare}
           onClose={() => setScheda(undefined)} onSalvato={salvato} />
       )}
+      {crescita && <CrescitaProfilo percorso={crescita} onClose={() => setCrescita(null)} />}
     </div>
   )
 }
@@ -344,7 +359,8 @@ export default function PercorsiGWU({ storico = false }) {
       {storico ? (
         <>
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
-            Sola consultazione: chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. L'account Kollegas resta attivo finché non viene
+            Sola consultazione: chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. Clicca una persona per vedere
+            come è proseguito il suo profilo (cambi di ruolo e negozio da Gestione Account); <strong style={{ color: '#059669' }}>↑</strong> = cresciuta dopo il percorso. L'account Kollegas resta attivo finché non viene
             disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#B91C1C' }}>DISATTIVATO</strong>.
           </p>
           <Elenco negozi={negozi} puoEliminare={admin} storico />
