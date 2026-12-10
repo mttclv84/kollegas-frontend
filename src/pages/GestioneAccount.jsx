@@ -323,6 +323,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
 
       if (modal.mode === 'create') {
         if (isStore) {
+          if (!payload.ruolo) { toast.error('Indica il ruolo del nuovo profilo.'); setSaving(false); return }
           await api.post('/richieste-creazione/', {
             cognome: payload.cognome,
             nome: payload.nome,
@@ -561,10 +562,11 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
           puoDecidere={r => !can(['ho']) || LIVELLI_GESTITI_DA_HO.includes(r.target_livello)}
           onRifiuta={handleRifiutaEliminazione}
           onVisto={vistoEliminazione}
-          cols={['Store richiedente', 'Profilo da eliminare', 'Stato', 'Data', '']}
+          cols={['Store richiedente', 'Profilo da eliminare', 'Ruolo', 'Stato', 'Data', '']}
           renderCells={r => (<>
             <td><BadgeRichiedente r={r} /></td>
             <td>{r.snap_nome}</td>
+            <td>{r.target_ruolo || '—'}</td>
             <td><span className={`badge badge-${STATO_BADGE[r.stato]}`}>{STATO_LABEL[r.stato]}</span></td>
             <td style={{ fontSize: 12, color: '#6B7280' }}>{new Date(r.created_at).toLocaleDateString('it-IT')}</td>
           </>)}
@@ -578,13 +580,14 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
           <div className="table-wrapper">
             <table>
               <thead>
-                <tr><th>Tipo</th><th>Profilo</th><th>Stato</th><th>Data</th><th></th></tr>
+                <tr><th>Tipo</th><th>Profilo</th><th>Ruolo</th><th>Stato</th><th>Data</th><th></th></tr>
               </thead>
               <tbody>
                 {richiesteCreazione.map(r => (
                   <tr key={`c-${r.id}`}>
                     <td><span className="badge badge-primary">Creazione</span></td>
                     <td>{r.cognome} {r.nome}</td>
+                    <td>{r.ruolo_nome || '—'}</td>
                     <td><span className={`badge badge-${STATO_BADGE[r.stato]}`}>{STATO_LABEL[r.stato]}</span></td>
                     <td style={{ fontSize: 12, color: '#6B7280' }}>{new Date(r.created_at).toLocaleDateString('it-IT')}</td>
                     <td>{r.stato !== 'pending' && <button className="btn btn-secondary btn-sm" onClick={() => vistoCreazione(r.id)}>Visto</button>}</td>
@@ -594,6 +597,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                   <tr key={`e-${r.id}`}>
                     <td><span className="badge badge-danger">Eliminazione</span></td>
                     <td>{r.snap_nome}</td>
+                    <td>{r.target_ruolo || '—'}</td>
                     <td><span className={`badge badge-${STATO_BADGE[r.stato]}`}>{STATO_LABEL[r.stato]}</span></td>
                     <td style={{ fontSize: 12, color: '#6B7280' }}>{new Date(r.created_at).toLocaleDateString('it-IT')}</td>
                     <td>{r.stato !== 'pending' && <button className="btn btn-secondary btn-sm" onClick={() => vistoEliminazione(r.id)}>Visto</button>}</td>

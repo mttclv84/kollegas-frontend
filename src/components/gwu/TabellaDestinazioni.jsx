@@ -103,7 +103,14 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
         Il trasferimento in Kollegas avviene in automatico alla scadenza.
       </p>
       {gruppi.map((g, i) => (
-        <div key={g.chiave} className="card" style={{ borderLeft: `5px solid ${BORDI[i % BORDI.length]}`, overflow: 'hidden' }}>
+        <div key={g.chiave} className="card" style={{
+          borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
+          ...(g.comunicazione ? { outline: '2px solid #93C5FD', outlineOffset: -2 } : {}),
+        }}>
+          {g.comunicazione && (
+            // Velo blu leggero su tutta l'edizione: comunicazione già inviata agli store. Non blocca i clic.
+            <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'rgba(37, 99, 235, 0.10)', pointerEvents: 'none', zIndex: 1 }} />
+          )}
           {g.comunicazione && (
             <div title={g.comunicazione_il ? `Dal ${dataIt(g.comunicazione_il)}` : ''}
               style={{ background: '#1E3A8A', color: '#fff', fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6, textAlign: 'center', padding: '4px 12px' }}>
