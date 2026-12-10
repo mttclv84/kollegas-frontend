@@ -72,10 +72,11 @@ function Fase({ p, breve }) {
   )
 }
 
-function Elenco({ negozi, puoEliminare }) {
+// storico=false: percorsi aperti (dall'inizio al trasferimento); storico=true: chiusi (usciti, o nominati e trasferiti).
+function Elenco({ negozi, puoEliminare, storico = false }) {
   const [righe, setRighe] = useState(null)
   const [q, setQ] = useState('')
-  const [fase, setFase] = useState('in_corso')
+  const [fase, setFase] = useState('')
   const [nomina, setNomina] = useState('')     // mese della nomina, "AAAA-MM"
   const [edizione, setEdizione] = useState('')
   const [negozio, setNegozio] = useState('')   // negozio di partenza
@@ -98,8 +99,8 @@ function Elenco({ negozi, puoEliminare }) {
     if (nomina && (r.data_nomina || '').slice(0, 7) !== nomina) return false
     if (edizione && r.edizione !== edizione) return false
     if (negozio && String(r.store_partenza) !== negozio) return false
-    if (fase === 'in_corso' && !['ra', 'tm_training', 'futuro', 'da_decidere'].includes(r.fase)) return false
-    if (fase && fase !== 'in_corso' && r.fase !== fase) return false
+    if (!!r.aperto === storico) return false
+    if (fase && r.fase !== fase) return false
     const testo = q.trim().toLowerCase()
     return !testo || `${r.cognome} ${r.nome} ${r.edizione} ${r.store_partenza_nome}`.toLowerCase().includes(testo)
   }), [righe, q, fase, nomina, edizione, negozio])
@@ -126,14 +127,14 @@ function Elenco({ negozi, puoEliminare }) {
           {mesiNomina.map(m => <option key={m} value={m}>Nomina {m.slice(5, 7)}/{m.slice(0, 4)}</option>)}
         </select>
         <select value={fase} onChange={e => setFase(e.target.value)}>
-          <option value="in_corso">In corso</option>
-          <option value="">Tutti</option>
-          {Object.entries(FASI).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}
+          <option value="">Tutte le fasi</option>
+          {Object.entries(FASI).filter(([k]) => (storico ? ['nominato', 'uscito'] : ['futuro', 'ra', 'tm_training', 'da_decidere', 'nominato']).includes(k))
+            .map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}
         </select>
         <span style={{ fontSize: 11.5, color: '#6B7280' }}>{filtrate.length} persone</span>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="btn btn-secondary" onClick={() => scaricaExcel('/gwu/percorsi/excel/', 'Percorsi_GWU_RA-TM.xlsx').catch(() => toast.error('Export non riuscito.'))}>⬇ Excel completo</button>
-          <button className="btn btn-primary" onClick={() => setScheda(null)}>+ Nuovo percorso</button>
+          {!storico && <button className="btn btn-primary" onClick={() => setScheda(null)}>+ Nuovo percorso</button>}
         </div>
       </div>
       <div className="table-wrapper">
@@ -300,7 +301,7 @@ function Accessi() {
   )
 }
 
-export default function PercorsiGWU() {
+export default function PercorsiGWU({ storico = false }) {
   const accesso = useAccessoGwu()
   const { user } = useAuth()
   const [tab, setTab] = useState('elenco')
@@ -320,7 +321,7 @@ export default function PercorsiGWU() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>Percorsi GWU RA-TM</h1>
+        <h1 className="page-title" style={{ margin: 0 }}>{storico ? 'Storico GWU RA-TM' : 'Percorsi GWU RA-TM'}</h1>
         {accesso.link_sharepoint && (
           <a className="btn btn-secondary" href={accesso.link_sharepoint} target="_blank" rel="noopener noreferrer">📁 Motivi di uscita (SharePoint)</a>
         )}
@@ -329,13 +330,23 @@ export default function PercorsiGWU() {
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
         nomina l'ultimo giorno dell'ultimo mese, trasferimento entro nomina + 1 mese + 1 giorno. <strong style={{ color: '#B45309' }}>*</strong> = VM.
       </p>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
-        {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
-      </div>
-      {tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
-      {tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
-      {tab === 'destinazioni' && <TabellaDestinazioni />}
-      {tab === 'accessi' && admin && <Accessi />}
+      {storico ? (
+        <>
+          <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
+            Percorsi conclusi: chi è uscito (negativo, dimesso, interruzione, pdp) e chi è diventato TM di ruolo con il trasferimento completato.
+            I loro account restano come sono: i vecchi e gli usciti sono tra i disattivati.
+          </p>
+          <Elenco negozi={negozi} puoEliminare={admin} storico />
+        </>
+      ) : (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
+          {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
+        </div>
+      )}
+      {!storico && tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
+      {!storico && tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
+      {!storico && tab === 'destinazioni' && <TabellaDestinazioni />}
+      {!storico && tab === 'accessi' && admin && <Accessi />}
     </div>
   )
 }

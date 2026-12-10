@@ -95,8 +95,9 @@ export const router = createBrowserRouter([
       { path: 'assistenza', element: <Assistenza /> },
       { path: 'guida', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area','store','fornitore']}><Guida /></ProtectedRoute> },
       // Sezione riservata: le pagine stesse controllano l'accesso (sbloccato persona per persona dall'Admin).
-      { path: 'gwu', element: <PercorsiGWU /> },
+      { path: 'gwu', element: <PercorsiGWU key="percorsi" /> },
       { path: 'gwu/destinazioni', element: <DestinazioniGWU /> },
+      { path: 'gwu/storico', element: <PercorsiGWU storico key="storico" /> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },

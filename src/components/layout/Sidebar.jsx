@@ -46,6 +46,7 @@ const NAV_ITEMS = [
     icon: '🔐',
     children: [
       { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione' },
+      { to: '/gwu/storico',      label: 'Storico GWU',        icon: '🗄️', gwu: 'sezione' },
       { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
     ],
   },
@@ -237,7 +238,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                         <NavLink
                           key={child.to}
                           to={child.to}
-                          end={child.to === '/'}
+                          end={child.to === '/' || child.to === '/gwu'}
                           className={({ isActive }) =>
                             `nav-item nav-child ${isActive ? 'active' : ''}`
                           }
