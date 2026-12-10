@@ -106,7 +106,8 @@ export default function ValutazioniGWU({ storico = false }) {
               </thead>
               <tbody>
                 {filtrate.map(r => {
-                  const [fase, classe] = FASI[r.fase] || ['', 'badge-neutral']
+                  const [testoFase, classe] = FASI[r.fase] || ['', 'badge-neutral']
+                  const fase = { ra: 'RA', tm_training: 'TMT' }[r.fase] || testoFase
                   return (
                     <tr key={r.id} style={{ background: colori[r.edizione] || '#fff' }}>
                       <NomeGWU r={r} avvisoDisattivato={storico} />
@@ -114,7 +115,7 @@ export default function ValutazioniGWU({ storico = false }) {
                       <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
                       <td>{r.store_partenza_nome}</td>
                       <td>{dataBreve(r.data_start)}</td>
-                      {!storico && <td><span className={`badge ${classe}`} style={{ fontSize: 10, padding: '1px 5px' }}>{fase}{r.mese_percorso ? ` ${r.mese_percorso}°` : ''}</span></td>}
+                      {!storico && <td><span className={`badge ${classe}`} style={{ fontSize: 10, padding: '1px 5px' }}>{fase}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>}
                       {storico ? (
                         <>
                           <td>{r.provenienza === 'INT' ? '—' : <Esito valore={r.esito_ra} />}</td>

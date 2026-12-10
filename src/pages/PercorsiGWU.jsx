@@ -16,7 +16,7 @@ const stileTab = (attiva) => ({
 })
 
 // Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
-const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TM in T', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
+const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Interr', pdp: 'PdP', na: '—' }
 const PREF_BREVE = { nord: 'Nord', centro_sud: 'C-Sud', nazionale: 'Naz' }
 // Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
@@ -71,9 +71,10 @@ function CellaEsito({ r, campo, onAggiornato }) {
 
 function Fase({ p, breve }) {
   const [testo, classe] = FASI[p.fase] || ['', 'badge-neutral']
-  const mese = p.mese_percorso ? (breve ? ` ${p.mese_percorso}°` : ` · ${p.mese_percorso}° mese`) : ''
+  // Mese dentro la fase: RA 1-3, TMT 1-3.
+  const mese = p.mese_percorso ? ` ${p.mese_percorso}` : ''
   return (
-    <span className={`badge ${classe}`} title={`${testo}${p.mese_percorso ? ` · ${p.mese_percorso}° mese` : ''}`}
+    <span className={`badge ${classe}`} title={`${testo}${p.mese_percorso ? ` · ${p.mese_percorso}° mese della fase` : ''}`}
       style={{ whiteSpace: 'nowrap', ...(breve ? { fontSize: 10, padding: '1px 5px' } : {}) }}>
       {breve ? FASI_BREVI[p.fase] : testo}{mese}
     </span>
