@@ -39,9 +39,16 @@ const NAV_ITEMS = [
     ],
   },
   { to: '/development',   label: 'Development',      icon: '🚀', roles: ['admin', 'admin_ehs', 'ho', 'area'] },
-  // Sezione riservata: la vede chi ha l'accesso (gwu), gli Area Manager solo le Destinazioni.
-  { to: '/gwu',              label: 'Percorsi GWU RA-TM',  icon: '🌱', gwu: 'sezione' },
-  { to: '/gwu/destinazioni', label: 'Destinazioni GWU',    icon: '📍', gwu: 'solo_destinazioni' },
+  // Area Riservata: sezioni sbloccate dall'Admin persona per persona.
+  // Percorsi GWU: chi ha l'accesso (gwu); gli Area Manager vedono solo le Destinazioni.
+  {
+    group: 'Area Riservata',
+    icon: '🔐',
+    children: [
+      { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione' },
+      { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
+    ],
+  },
   { divider: true },
   {
     group: 'Gestione',
@@ -159,7 +166,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
 
   // Rimuove i divider "orfani" (senza contenuto visibile prima/dopo per il ruolo corrente)
   const visibleNavItems = NAV_ITEMS
-    .filter(item => item.divider || (item.group ? item.children.some(c => can(c.roles)) : can(item.roles, item)))
+    .filter(item => item.divider || (item.group ? item.children.some(c => can(c.roles, c)) : can(item.roles, item)))
     .filter((item, i, arr) => !item.divider || (i > 0 && i < arr.length - 1 && !arr[i - 1].divider))
 
   return (
@@ -181,7 +188,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
 
           // ── Group ──
           if (item.group) {
-            const visibleChildren = item.children.filter(c => can(c.roles))
+            const visibleChildren = item.children.filter(c => can(c.roles, c))
             if (visibleChildren.length === 0) return null
             const active = isGroupActive(visibleChildren)
             const open = openGroups[item.group] ?? true
