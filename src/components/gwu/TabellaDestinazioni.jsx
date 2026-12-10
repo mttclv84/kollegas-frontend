@@ -166,7 +166,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <table className="tabella-gwu">
               <thead>
                 <tr>
-                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Indicato dal P&C BP">Store consigliato</th>
+                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Origine</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Indicato dal P&C BP">Store consigliato</th>
                   <th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
                 </tr>
               </thead>
@@ -179,6 +179,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                       <NomeGWU r={r} />
                       <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
                       <td>{r.store_partenza_nome}</td>
+                      <td>{r.citta_origine}</td>
                       <td>{r.citta_residenza}</td>
                       <td title={preferenzaTesto(r)} style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
                       <td>{r.esito_finale === 'positivo'
