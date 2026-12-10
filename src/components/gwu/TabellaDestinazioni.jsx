@@ -6,6 +6,8 @@ import { origine } from '../../utils/regioni'
 import { NomeGWU, Provenienza, etichettaFlusso } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
 
+const FLUSSO_LETTERA = { alto: 'A', medio: 'M', basso: 'B' }
+const ESITO_CORTO = { interruzione: 'Inter perc', pdp: 'No sup pdp' }
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
 const PASTELLI = ['#FDECEC', '#FEF3E2', '#FEFBE0', '#EAF7EC', '#E6F4F6', '#E9F0FC', '#F0EBFB', '#FBEAF4']
 const BORDI = ['#F5A3A3', '#F6C58A', '#E9D66B', '#8FD19E', '#7FC7D1', '#93B2EC', '#B9A3E8', '#E7A1C8']
@@ -121,7 +123,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: PASTELLI[i % PASTELLI.length] }}>
             <strong style={{ fontSize: 14 }}>Edizione {g.edizione} · <Provenienza v={g.provenienza} /></strong>
             <span style={{ fontSize: 11.5, color: '#4B5563' }}>
-              nomina {dataBreve(g.data_nomina)} · destinazioni dal {dataBreve(g.aperto_dal)} · trasferimento entro {dataBreve(g.scadenza_trasferimento)}
+              nomina {dataBreve(g.data_nomina)} · destinazioni dal {dataBreve(g.aperto_dal)} · <strong style={{ color: '#111827' }}>trasferimento entro {dataBreve(g.scadenza_trasferimento)}</strong>
             </span>
             <StatoBlocco g={g} />
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
@@ -167,7 +169,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <table className="tabella-gwu">
               <thead>
                 <tr>
-                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Origine</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Indicato dal P&C BP">Store consigliato</th>
+                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Origine</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Store consigliato dal P&C BP: A alto flusso, M medio flusso, B basso flusso">INPUT</th>
                   <th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
                 </tr>
               </thead>
@@ -187,9 +189,9 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                       <td title={preferenzaTesto(r)} style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
                       <td>{r.esito_finale === 'positivo'
                         ? <span style={{ color: '#065F46', fontWeight: 700 }}>Positivo</span>
-                        : negativo ? <span style={{ color: '#991B1B', fontWeight: 700 }}>{r.esito_testo}</span>
+                        : negativo ? <span title={r.esito_testo} style={{ color: '#991B1B', fontWeight: 700 }}>{ESITO_CORTO[r.esito_finale] || r.esito_testo}</span>
                           : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
-                      <td>{etichettaFlusso(r.store_consigliato)}</td>
+                      <td title={etichettaFlusso(r.store_consigliato) || undefined} style={{ textAlign: 'center', fontWeight: 700 }}>{FLUSSO_LETTERA[r.store_consigliato] || ''}</td>
                       <td>
                         {negativo ? (
                           <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
