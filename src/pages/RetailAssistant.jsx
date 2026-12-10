@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
@@ -6,6 +6,54 @@ import { useAuth } from '../context/AuthContext'
 // Retail Assistant (10/12/2026): profili "leggeri" per la bacheca EHS e le iscrizioni
 // (es. assessment). Solo cognome, nome, ruolo e negozio; si creano in batteria incollando
 // le righe da Excel, senza approvazione; si disattivano a mano.
+// Mansioni di un RA: menu a tendina con le caselle; le modifiche si salvano con "Salva".
+function CellaMansioni({ persona, mansioni, modificabile, onSalvato }) {
+  const [aperto, setAperto] = useState(null) // posizione del menu sullo schermo, null = chiuso
+  const bottone = useRef(null)
+  const [scelte, setScelte] = useState(persona.mansioni_ids)
+  const [invio, setInvio] = useState(false)
+  const modificato = [...scelte].sort().join() !== [...persona.mansioni_ids].sort().join()
+  const nomi = mansioni.filter(m => scelte.includes(m.id)).map(m => m.nome)
+  if (!modificabile) return <span style={{ fontSize: 12, color: '#6B7280' }}>{persona.mansioni.join(', ') || '—'}</span>
+  const salva = async () => {
+    setInvio(true)
+    try {
+      await api.put(`/ehs/persone/${persona.id}/mansioni/`, { mansioni: scelte })
+      toast.success(`Mansioni di ${persona.cognome} ${persona.nome} salvate.`)
+      setAperto(null); onSalvato(persona.id, scelte, nomi)
+    } catch (e) { toast.error(e.response?.data?.detail || 'Salvataggio non riuscito.') } finally { setInvio(false) }
+  }
+  return (
+    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <button type="button" ref={bottone} className="form-control" onClick={() => {
+        if (aperto) return setAperto(null)
+        const r = bottone.current.getBoundingClientRect()
+        setAperto({ top: Math.min(r.bottom + 2, window.innerHeight - 260), left: r.left })
+      }}
+        style={{ fontSize: 12, padding: '3px 8px', textAlign: 'left', minWidth: 190, maxWidth: 280, cursor: 'pointer',
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: nomi.length ? '#111827' : '#9CA3AF' }}>
+        {nomi.join(', ') || 'Nessuna mansione'} <span style={{ float: 'right', color: '#6B7280' }}>▾</span>
+      </button>
+      {modificato && <button className="btn btn-primary btn-sm" disabled={invio} onClick={salva}>💾 Salva</button>}
+      {modificato && <button className="btn btn-ghost btn-sm" disabled={invio} onClick={() => { setScelte(persona.mansioni_ids); setAperto(null) }} title="Annulla le modifiche">✕</button>}
+      {aperto && (
+        // fisso sullo schermo: il riquadro della tabella scorre e lo taglierebbe
+        <div style={{ position: 'fixed', top: aperto.top, left: aperto.left, zIndex: 1000, background: '#fff', border: '1px solid #D1D5DB',
+          borderRadius: 8, boxShadow: '0 8px 20px rgba(0,0,0,0.12)', padding: '6px 10px', minWidth: 220 }}>
+          {mansioni.map(m => (
+            <label key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, padding: '3px 0', cursor: 'pointer' }}>
+              <input type="checkbox" checked={scelte.includes(m.id)}
+                onChange={e => setScelte(s => (e.target.checked ? [...s, m.id] : s.filter(x => x !== m.id)))} />
+              {m.nome}
+            </label>
+          ))}
+          <div style={{ textAlign: 'right', marginTop: 4 }}><button className="btn btn-ghost btn-sm" onClick={() => setAperto(null)}>Chiudi</button></div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // disattivati: la pagina "RA disattivati" (area Disattivati), solo consultazione e Riattiva.
 export default function RetailAssistant({ disattivati = false }) {
   const { user } = useAuth()
@@ -17,6 +65,11 @@ export default function RetailAssistant({ disattivati = false }) {
   const [incolla, setIncolla] = useState(null) // testo incollato, null = riquadro chiuso
   const [anteprima, setAnteprima] = useState(null)
   const [invio, setInvio] = useState(false)
+  const [mansioni, setMansioni] = useState([])
+
+  useEffect(() => {
+    api.get('/ehs/mansioni/').then(({ data }) => setMansioni((data.results || data).filter(m => m.attivo))).catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (isStore) return
@@ -121,13 +174,14 @@ export default function RetailAssistant({ disattivati = false }) {
       {!dati ? <div className="loading-center"><div className="spinner" /></div> : (
         <div className="table-container">
           <table>
-            <thead><tr><th>Cognome</th><th>Nome</th><th>Mansioni EHS</th><th style={{ width: 110 }} /></tr></thead>
+            <thead><tr><th>Cognome</th><th>Nome</th><th>Mansioni</th><th style={{ width: 110 }} /></tr></thead>
             <tbody>
               {persone.length === 0 && <tr><td colSpan={4} style={{ color: '#9CA3AF' }}>Nessun Retail Assistant{disattivati ? ' disattivato' : ''}.</td></tr>}
               {persone.map(p => (
                 <tr key={p.id}>
                   <td>{p.cognome}</td><td>{p.nome}</td>
-                  <td style={{ fontSize: 12, color: '#6B7280' }}>{p.mansioni.join(', ') || '—'}</td>
+                  <td><CellaMansioni key={p.mansioni_ids.join()} persona={p} mansioni={mansioni} modificabile={!disattivati && p.attivo}
+                    onSalvato={(id, ids, nomi) => setDati(d => ({ ...d, persone: d.persone.map(x => (x.id === id ? { ...x, mansioni_ids: ids, mansioni: nomi } : x)) }))} /></td>
                   <td style={{ textAlign: 'right' }}>
                     {p.attivo
                       ? <button className="btn btn-ghost btn-sm" onClick={() => cambiaStato(p, false)} title="Disattiva">🗑️ Disattiva</button>
