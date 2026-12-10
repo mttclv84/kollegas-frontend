@@ -22,6 +22,10 @@ function Esito({ valore }) {
 function CellaValuta({ r, fase, onValuta }) {
   const valore = fase === 'tm' ? r.esito_tm_training : r.esito_ra
   if (fase === 'ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
+  // EST con fase RA non positiva: niente valutazione del TM in training.
+  if (fase === 'tm' && r.provenienza === 'EST' && r.esito_ra !== 'positivo' && !r.esito_tm_training) {
+    return <td title="Si valuta solo dopo una fase RA positiva" style={{ color: '#D1D5DB' }}>—</td>
+  }
   const aperta = fase === 'tm' ? r.valuta_tm : r.valuta_ra
   if (aperta) {
     return (

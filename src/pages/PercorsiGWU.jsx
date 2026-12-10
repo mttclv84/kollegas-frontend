@@ -42,6 +42,10 @@ const ESITI_NEGATIVI = ['negativo', 'dimesso', 'interruzione', 'pdp']
 function CellaEsito({ r, campo, onAggiornato }) {
   const [salvando, setSalvando] = useState(false)
   if (campo === 'esito_ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
+  // EST: il TM in training si valuta solo dopo una fase RA positiva.
+  if (campo === 'esito_tm_training' && r.provenienza === 'EST' && r.esito_ra !== 'positivo' && !r.esito_tm_training) {
+    return <td title="Si valuta solo dopo una fase RA positiva" style={{ color: '#D1D5DB' }}>—</td>
+  }
   const cambia = async (valore) => {
     if (ESITI_NEGATIVI.includes(valore) && r.utente &&
         !window.confirm(`${r.cognome} ${r.nome}: con l'esito "${etichetta(ESITI, valore)}" tornerà Retail Assistant dal 1° del mese successivo (downgrade automatico). Confermi?`)) return
