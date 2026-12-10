@@ -11,7 +11,7 @@ export default function BadgeTMT({ userId }) {
         fontSize: 9.5, fontWeight: 800, lineHeight: 1, letterSpacing: '0.03em', whiteSpace: 'nowrap',
         color: '#5B21B6', background: '#EDE9FE', border: '1px solid #8B5CF6', borderRadius: 4, padding: '2px 4px',
       }}>
-      TM in T
+      TMT
     </span>
   )
 }
