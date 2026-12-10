@@ -20,12 +20,12 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
     api.get('/stores/').then(({ data }) => setNegozi((data.results || data).filter(s => s.is_active !== false)))
   }, [])
 
-  const salva = async (riga, storeId) => {
+  const salva = async (riga, dati, messaggio) => {
     setSalvando(riga.id)
     try {
-      const { data } = await api.patch(`/gwu/destinazioni/${riga.id}/`, { store_destinazione: storeId || null })
+      const { data } = await api.patch(`/gwu/destinazioni/${riga.id}/`, dati)
       setRighe(prev => prev.map(r => (r.id === riga.id ? data : r)))
-      toast.success(storeId ? `Destinazione di ${riga.cognome} ${riga.nome} salvata.` : 'Destinazione tolta.')
+      toast.success(messaggio)
     } catch (e) {
       toast.error(e.response?.data?.detail || 'Salvataggio non riuscito.')
     } finally {
@@ -51,7 +51,7 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
           <thead>
             <tr>
               <th>Persona</th><th>Ed.</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th>
-              <th>Nomina</th><th title="Trasferimento entro">Trasf. entro</th><th>Store di destinazione</th>
+              <th>Nomina</th><th title="Trasferimento entro">Trasf. entro</th><th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
             </tr>
           </thead>
           <tbody>
@@ -71,10 +71,16 @@ export default function TabellaDestinazioni({ solaLettura = false }) {
                     <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
                       title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
                       value={r.store_destinazione || ''} disabled={solaLettura || salvando === r.id}
-                      onChange={e => salva(r, e.target.value)}>
+                      onChange={e => salva(r, { store_destinazione: e.target.value || null },
+                        e.target.value ? `Destinazione di ${r.cognome} ${r.nome} salvata.` : 'Destinazione tolta.')}>
                       <option value="">— da indicare —</option>
                       {negozi.map(s => <option key={s.id} value={s.id}>{s.codice_store ? `${s.codice_store} ` : ''}{s.nome}</option>)}
                     </select>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <input type="checkbox" checked={!!r.nso} disabled={solaLettura || salvando === r.id}
+                      title="Nuova apertura (NSO)"
+                      onChange={e => salva(r, { nso: e.target.checked }, e.target.checked ? `${r.cognome} ${r.nome}: NSO segnato.` : 'NSO tolto.')} />
                   </td>
                 </tr>
               )

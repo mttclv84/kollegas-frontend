@@ -79,3 +79,16 @@ export async function scaricaExcel(url, nome) {
   a.click()
   URL.revokeObjectURL(link)
 }
+
+// FY Primark: da ottobre a settembre (ottobre 2026 apre il FY 26/27). Si sceglie tra quello in corso e il successivo.
+export function opzioniFy(oggi = new Date()) {
+  const inizio = oggi.getMonth() >= 9 ? oggi.getFullYear() : oggi.getFullYear() - 1
+  const fy = (a) => `${String(a).slice(2)}/${String(a + 1).slice(2)}`
+  return [fy(inizio), fy(inizio + 1)]
+}
+
+// Edizione "MM.AA": quella del mese in corso e quella del mese successivo.
+export function opzioniEdizione(oggi = new Date()) {
+  const ed = (d) => `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getFullYear()).slice(2)}`
+  return [ed(oggi), ed(new Date(oggi.getFullYear(), oggi.getMonth() + 1, 1))]
+}

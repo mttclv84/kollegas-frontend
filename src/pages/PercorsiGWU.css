@@ -6,3 +6,10 @@ table.tabella-gwu th { font-size: 10px; }
 table.tabella-gwu td.tg-nome { font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 /* Righe colorate per edizione: al passaggio del mouse si scuriscono appena. */
 table.tabella-gwu tbody tr:hover { filter: brightness(0.96); }
+/* Esiti scelti dalla tabella: menu piccolo, colorato secondo l'esito. */
+select.cella-esito { font-size: 10.5px; padding: 0 2px; border: 1px solid #D1D5DB; border-radius: 4px; background: #fff; cursor: pointer; }
+select.cella-esito.esito-positivo { background: #D1FAE5; color: #065F46; border-color: #6EE7B7; }
+select.cella-esito.esito-negativo,
+select.cella-esito.esito-dimesso,
+select.cella-esito.esito-interruzione,
+select.cella-esito.esito-pdp { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }

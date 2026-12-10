@@ -31,6 +31,35 @@ function coloriEdizioni(righe) {
   return Object.fromEntries(edizioni.map((e, i) => [e, PASTELLI[i % PASTELLI.length]]))
 }
 
+// Esito scelto direttamente dalla cella (senza aprire la scheda). Un esito negativo riporta
+// subito la persona a Retail Assistant: si chiede conferma.
+const ESITI_NEGATIVI = ['negativo', 'dimesso', 'interruzione', 'pdp']
+function CellaEsito({ r, campo, onAggiornato }) {
+  const [salvando, setSalvando] = useState(false)
+  if (campo === 'esito_ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
+  const cambia = async (valore) => {
+    if (ESITI_NEGATIVI.includes(valore) && r.utente &&
+        !window.confirm(`${r.cognome} ${r.nome}: con l'esito "${etichetta(ESITI, valore)}" torna subito Retail Assistant. Confermi?`)) return
+    setSalvando(true)
+    try {
+      const { data } = await api.patch(`/gwu/percorsi/${r.id}/`, { [campo]: valore })
+      onAggiornato(data)
+      svuotaCacheGwu()
+    } catch (e) {
+      toast.error(e.response?.data?.detail || 'Esito non salvato.')
+    } finally { setSalvando(false) }
+  }
+  return (
+    <td onClick={e => e.stopPropagation()} title={etichetta(ESITI, r[campo]) || "Scegli l'esito"}>
+      <select className={`cella-esito esito-${r[campo] || 'vuoto'}`} value={r[campo] || ''} disabled={salvando}
+        onChange={e => cambia(e.target.value)}>
+        <option value="">—</option>
+        {ESITI.filter(([v]) => v !== 'na').map(([v]) => <option key={v} value={v}>{ESITO_BREVE[v]}</option>)}
+      </select>
+    </td>
+  )
+}
+
 function Fase({ p, breve }) {
   const [testo, classe] = FASI[p.fase] || ['', 'badge-neutral']
   const mese = p.mese_percorso ? (breve ? ` ${p.mese_percorso}°` : ` · ${p.mese_percorso}° mese`) : ''
@@ -63,6 +92,7 @@ function Elenco({ negozi, puoEliminare }) {
   }), [righe, q, fy, fase])
 
   const salvato = () => { setScheda(undefined); svuotaCacheGwu(); carica() }
+  const aggiorna = (riga) => setRighe(prev => prev.map(x => (x.id === riga.id ? riga : x)))
 
   if (righe === null) return <div className="loading-center"><div className="spinner" /></div>
 
@@ -104,8 +134,8 @@ function Elenco({ negozi, puoEliminare }) {
                 <td title={r.store_partenza_nome}>{r.store_partenza_codice || r.store_partenza_nome}</td>
                 <td>{dataBreve(r.data_start)}</td>
                 <td><Fase p={r} breve /></td>
-                <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
-                <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                <CellaEsito r={r} campo="esito_ra" onAggiornato={aggiorna} />
+                <CellaEsito r={r} campo="esito_tm_training" onAggiornato={aggiorna} />
                 <td>{dataBreve(r.data_nomina)}</td>
                 <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
                 <td title={r.store_destinazione_nome}>{r.store_destinazione_codice || r.store_destinazione_nome}</td>

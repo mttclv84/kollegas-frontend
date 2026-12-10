@@ -2,18 +2,13 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import Modal from '../ui/Modal'
-import { CONFERME_TI, CONFERME_TRASFERIMENTO, ESITI, PREFERENZE, dataIt } from '../../utils/gwu'
+import { PREFERENZE, dataIt, opzioniEdizione, opzioniFy } from '../../utils/gwu'
 
-const VUOTO = {
-  cognome: '', nome: '', sesso: '', fy: '', edizione: '', ruolo_target: 'TM', provenienza: 'EST',
-  citta_origine: '', citta_residenza: '', store_partenza: '', data_start: '', esito_ra: '', esito_tm_training: '',
-  preferenza_territoriale: '', preferenza_flessibile: false, preferenza_note: '', store_destinazione: '',
-  nso: null, data_nomina: '', conferma_trasferimento: '', conferma_ti: '', rinuncia_ti: null,
-  attivo_dopo_nomina: null, data_uscita: '', note: '', utente: null,
-}
-
-const siNo = (v) => (v === null || v === undefined ? '' : v ? 'si' : 'no')
-const daSiNo = (v) => (v === '' ? null : v === 'si')
+// Solo i dati di partenza. Gli esiti si scelgono dalla tabella; store di destinazione e NSO
+// li gestiscono gli Area Manager (Destinazioni GWU).
+const CAMPI = ['cognome', 'nome', 'sesso', 'fy', 'edizione', 'ruolo_target', 'provenienza', 'citta_origine',
+  'citta_residenza', 'store_partenza', 'data_start', 'data_nomina', 'preferenza_territoriale',
+  'preferenza_flessibile', 'preferenza_note']
 
 function Campo({ label, children, largo }) {
   return (
@@ -24,23 +19,30 @@ function Campo({ label, children, largo }) {
   )
 }
 
-function Scelta({ valore, onChange, opzioni, vuoto = '—', disabled }) {
+function Scelta({ valore, onChange, opzioni, vuoto = '—' }) {
   return (
-    <select className="form-control" value={valore ?? ''} onChange={e => onChange(e.target.value)} disabled={disabled}>
-      <option value="">{vuoto}</option>
+    <select className="form-control" value={valore ?? ''} onChange={e => onChange(e.target.value)}>
+      {vuoto !== null && <option value="">{vuoto}</option>}
       {opzioni.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
     </select>
   )
+}
+
+const iniziale = (percorso) => {
+  const vuoto = {
+    cognome: '', nome: '', sesso: '', fy: opzioniFy()[0], edizione: opzioniEdizione()[0], ruolo_target: 'TM',
+    provenienza: 'EST', citta_origine: '', citta_residenza: '', store_partenza: '', data_start: '', data_nomina: '',
+    preferenza_territoriale: '', preferenza_flessibile: false, preferenza_note: '', utente: null,
+  }
+  if (!percorso) return vuoto
+  return { ...vuoto, ...Object.fromEntries(CAMPI.map(k => [k, percorso[k] ?? vuoto[k]])), utente: percorso.utente }
 }
 
 // Crea o modifica un percorso. In creazione si collega un profilo Kollegas esistente
 // oppure se ne crea uno nuovo (email <matricola>@kollegas.it).
 export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, puoEliminare }) {
   const nuovo = !percorso
-  const [f, setF] = useState(() => (percorso ? {
-    ...VUOTO, ...Object.fromEntries(Object.entries(percorso).map(([k, v]) => [k, v ?? VUOTO[k] ?? ''])),
-    nso: percorso.nso, rinuncia_ti: percorso.rinuncia_ti, attivo_dopo_nomina: percorso.attivo_dopo_nomina,
-  } : VUOTO))
+  const [f, setF] = useState(() => iniziale(percorso))
   const [profilo, setProfilo] = useState(percorso?.utente ? 'collegato' : 'nuovo')
   const [cerca, setCerca] = useState('')
   const [trovati, setTrovati] = useState([])
@@ -69,12 +71,13 @@ export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, p
       toast.error('Scegli il profilo Kollegas da collegare.')
       return
     }
-    const dati = { ...f }
-    ;['store_partenza', 'store_destinazione', 'data_nomina', 'data_uscita'].forEach(k => { if (dati[k] === '') dati[k] = null })
+    const dati = Object.fromEntries(CAMPI.map(k => [k, f[k]]))
+    if (dati.store_partenza === '') dati.store_partenza = null
+    // La data di nomina la calcola Kollegas dalle regole; si manda solo se cambiata a mano.
+    if (nuovo || !dati.data_nomina || dati.data_nomina === percorso.data_nomina) delete dati.data_nomina
     if (nuovo) {
-      delete dati.data_nomina // la calcola Kollegas dalle regole
       dati.crea_profilo = profilo === 'nuovo'
-      if (profilo !== 'esistente') dati.utente = null
+      dati.utente = profilo === 'esistente' ? f.utente : null
     }
     setSalvando(true)
     try {
@@ -98,6 +101,10 @@ export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, p
     } catch { toast.error('Eliminazione non riuscita.') }
   }
 
+  // Un percorso già salvato può avere FY o edizione vecchi: restano tra le scelte.
+  const conValore = (opzioni, valore) => (valore && !opzioni.includes(valore) ? [valore, ...opzioni] : opzioni)
+  const fy = conValore(opzioniFy(), f.fy).map(v => [v, `FY ${v}`])
+  const edizioni = conValore(opzioniEdizione(), f.edizione).map(v => [v, v])
   const negoziOpzioni = negozi.map(s => [String(s.id), `${s.codice_store ? `${s.codice_store} ` : ''}${s.nome}`])
   const griglia = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '0 12px' }
   const titolo = (t) => <h4 style={{ margin: '12px 0 6px', fontSize: 13, color: '#1F3864', borderBottom: '1px solid #E5E7EB', paddingBottom: 4 }}>{t}</h4>
@@ -106,7 +113,7 @@ export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, p
     <Modal title={nuovo ? 'Nuovo percorso GWU RA-TM' : `${percorso.cognome} ${percorso.nome}`} onClose={onClose} size="lg">
       {nuovo ? (
         <div style={{ marginBottom: 8 }}>
-          <div style={{ display: 'flex', gap: 16, fontSize: 13, marginBottom: 6 }}>
+          <div style={{ display: 'flex', gap: 16, fontSize: 13, marginBottom: 6, flexWrap: 'wrap' }}>
             <label><input type="radio" checked={profilo === 'nuovo'} onChange={() => { setProfilo('nuovo'); set('utente', null) }} /> Crea nuovo profilo Kollegas</label>
             <label><input type="radio" checked={profilo === 'esistente'} onChange={() => setProfilo('esistente')} /> Collega un profilo esistente</label>
             <label><input type="radio" checked={profilo === 'nessuno'} onChange={() => { setProfilo('nessuno'); set('utente', null) }} /> Solo storico (senza profilo)</label>
@@ -142,26 +149,22 @@ export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, p
         <Campo label="Cognome *"><input className="form-control" value={f.cognome} onChange={e => set('cognome', e.target.value)} disabled={!nuovo && !!percorso.utente} /></Campo>
         <Campo label="Nome *"><input className="form-control" value={f.nome} onChange={e => set('nome', e.target.value)} disabled={!nuovo && !!percorso.utente} /></Campo>
         <Campo label="M/F"><Scelta valore={f.sesso} onChange={v => set('sesso', v)} opzioni={[['M', 'M'], ['F', 'F']]} /></Campo>
-        <Campo label="Ruolo"><Scelta valore={f.ruolo_target} onChange={v => set('ruolo_target', v || 'TM')} opzioni={[['TM', 'TM'], ['VM', 'VM']]} vuoto="TM" /></Campo>
-        <Campo label="INT/EST *"><Scelta valore={f.provenienza} onChange={v => set('provenienza', v)} opzioni={[['INT', 'INT (3 mesi)'], ['EST', 'EST (6 mesi)']]} /></Campo>
-        <Campo label="FY"><input className="form-control" placeholder="26/27" value={f.fy} onChange={e => set('fy', e.target.value)} /></Campo>
-        <Campo label="Edizione"><input className="form-control" placeholder="01.27" value={f.edizione} onChange={e => set('edizione', e.target.value)} /></Campo>
+        <Campo label="INT/EST *"><Scelta valore={f.provenienza} onChange={v => set('provenienza', v)} opzioni={[['INT', 'INT (3 mesi)'], ['EST', 'EST (6 mesi)']]} vuoto={null} /></Campo>
+        <Campo label="FY"><Scelta valore={f.fy} onChange={v => set('fy', v)} opzioni={fy} vuoto={null} /></Campo>
+        <Campo label="Edizione"><Scelta valore={f.edizione} onChange={v => set('edizione', v)} opzioni={edizioni} vuoto={null} /></Campo>
         <Campo label="Start *"><input type="date" className="form-control" value={f.data_start} onChange={e => set('data_start', e.target.value)} /></Campo>
         {!nuovo && <Campo label="Data nomina TM di ruolo"><input type="date" className="form-control" value={f.data_nomina} onChange={e => set('data_nomina', e.target.value)} /></Campo>}
         <Campo label="Store di partenza"><Scelta valore={f.store_partenza ? String(f.store_partenza) : ''} onChange={v => set('store_partenza', v)} opzioni={negoziOpzioni} /></Campo>
         <Campo label="Città di origine"><input className="form-control" value={f.citta_origine} onChange={e => set('citta_origine', e.target.value)} /></Campo>
         <Campo label="Città di residenza"><input className="form-control" value={f.citta_residenza} onChange={e => set('citta_residenza', e.target.value)} /></Campo>
+        <Campo label="Visual">
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, paddingTop: 6 }} title="Se non è spuntato, alla nomina diventa Team Manager di ruolo">
+            <input type="checkbox" checked={f.ruolo_target === 'VM'} onChange={e => set('ruolo_target', e.target.checked ? 'VM' : 'TM')} /> VM
+          </label>
+        </Campo>
       </div>
 
-      {titolo('Esiti')}
-      <div style={griglia}>
-        <Campo label="Esito fase RA (solo EST)"><Scelta valore={f.provenienza === 'INT' ? 'na' : f.esito_ra} onChange={v => set('esito_ra', v)} opzioni={ESITI} disabled={f.provenienza === 'INT'} /></Campo>
-        <Campo label="Esito TM in training"><Scelta valore={f.esito_tm_training} onChange={v => set('esito_tm_training', v)} opzioni={ESITI.filter(([v]) => v !== 'na')} /></Campo>
-        <Campo label="Conferma TI (solo EST)"><Scelta valore={f.provenienza === 'INT' ? 'na' : f.conferma_ti} onChange={v => set('conferma_ti', v)} opzioni={CONFERME_TI} disabled={f.provenienza === 'INT'} /></Campo>
-        <Campo label="Rinuncia conferma TI"><Scelta valore={siNo(f.rinuncia_ti)} onChange={v => set('rinuncia_ti', daSiNo(v))} opzioni={[['si', 'Sì'], ['no', 'No']]} /></Campo>
-      </div>
-
-      {titolo('Destinazione')}
+      {titolo('Preferenza territoriale')}
       <div style={griglia}>
         <Campo label="Preferenza territoriale"><Scelta valore={f.preferenza_territoriale} onChange={v => set('preferenza_territoriale', v)} opzioni={PREFERENZE} /></Campo>
         <Campo label="Flessibile">
@@ -170,17 +173,6 @@ export default function SchedaPercorso({ percorso, negozi, onClose, onSalvato, p
           </label>
         </Campo>
         <Campo label="Nota sulla preferenza"><input className="form-control" value={f.preferenza_note} onChange={e => set('preferenza_note', e.target.value)} /></Campo>
-        <Campo label="Store di destinazione"><Scelta valore={f.store_destinazione ? String(f.store_destinazione) : ''} onChange={v => set('store_destinazione', v)} opzioni={negoziOpzioni} /></Campo>
-        <Campo label="NSO"><Scelta valore={siNo(f.nso)} onChange={v => set('nso', daSiNo(v))} opzioni={[['si', 'Sì'], ['no', 'No']]} /></Campo>
-        <Campo label="Conferma trasferimento"><Scelta valore={f.conferma_trasferimento} onChange={v => set('conferma_trasferimento', v)} opzioni={CONFERME_TRASFERIMENTO} /></Campo>
-      </div>
-
-      {titolo('Dopo la nomina')}
-      <div style={griglia}>
-        <Campo label="Attivo dopo nomina"><Scelta valore={siNo(f.attivo_dopo_nomina)} onChange={v => set('attivo_dopo_nomina', daSiNo(v))} opzioni={[['si', 'Sì'], ['no', 'No']]} /></Campo>
-        <Campo label="Data leavers"><input type="date" className="form-control" value={f.data_uscita || ''} onChange={e => set('data_uscita', e.target.value)} /></Campo>
-        {!nuovo && <Campo label="Seniority TM di ruolo"><input className="form-control" disabled value={percorso.seniority_mesi == null ? '—' : `${percorso.seniority_mesi} mesi`} /></Campo>}
-        <Campo label="Note" largo><textarea className="form-control" rows={2} value={f.note} onChange={e => set('note', e.target.value)} /></Campo>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
