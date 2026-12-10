@@ -126,11 +126,16 @@ export function AuthProvider({ children }) {
   }
 
   const tornaAdmin = async () => {
-    const salvata = JSON.parse(localStorage.getItem(CHIAVE_SESSIONE_ADMIN) || 'null')
-    try {
-      const refresh = localStorage.getItem('refresh_token')
-      if (refresh) await api.post('/auth/logout/', { refresh })
-    } catch {}
+    let salvata = null
+    try { salvata = JSON.parse(localStorage.getItem(CHIAVE_SESSIONE_ADMIN) || 'null') } catch {}
+    // Chiude la sessione della visualizzazione, senza far aspettare il ritorno (massimo 1,5 s).
+    const refreshVisualizzazione = localStorage.getItem('refresh_token')
+    if (refreshVisualizzazione) {
+      await Promise.race([
+        api.post('/auth/logout/', { refresh: refreshVisualizzazione }).catch(() => {}),
+        new Promise(r => setTimeout(r, 1500)),
+      ])
+    }
     if (!salvata?.access) { localStorage.clear(); window.location.assign('/login'); return }
     localStorage.setItem('access_token', salvata.access)
     localStorage.setItem('refresh_token', salvata.refresh)
