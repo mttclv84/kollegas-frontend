@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import api from '../api/client'
-import { NomeGWU, Provenienza, RuoloGWU, etichettaFlusso } from '../components/gwu/NomeGWU'
+import { NomeGWU, Provenienza, RuoloGWU } from '../components/gwu/NomeGWU'
 import ValutaModal from '../components/gwu/ValutaModal'
 import { ESITI, FASI, etichetta, useAccessoGwu, negozioBreve } from '../utils/gwu'
 import './PercorsiGWU.css'
@@ -103,7 +103,7 @@ export default function ValutazioniGWU({ storico = false }) {
                   <th>Persona</th><th>Ed.</th><th>Ruolo</th><th>Partenza</th><th>Start</th>
                   {!storico && <th>Fase</th>}
                   <th title="Valutazione fine fase RA (solo EST)">RA</th><th title="Valutazione fine TM in training">TMT</th>
-                  <th>Store consigliato</th><th>Nomina</th>
+                  <th>DESTINAZIONE</th><th>Nomina</th>
                   {storico ? <><th>Ruolo oggi</th><th>Negozio oggi</th></> : <th></th>}
                 </tr>
               </thead>
@@ -136,7 +136,8 @@ export default function ValutazioniGWU({ storico = false }) {
                           <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
                         </>
                       )}
-                      <td>{etichettaFlusso(r.store_consigliato)}</td>
+                      <td title={r.store_destinazione_nome && r.scadenza_trasferimento ? `Trasferimento il ${dataBreve(r.scadenza_trasferimento)}` : undefined}
+                        style={{ whiteSpace: 'nowrap' }}>{r.store_destinazione_nome ? negozioBreve(r.store_destinazione_nome) : <span style={{ color: '#9CA3AF' }}>—</span>}</td>
                       <td>{dataBreve(r.data_nomina)}</td>
                       {storico ? (
                         <>
