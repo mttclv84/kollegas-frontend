@@ -204,9 +204,12 @@ export function DettaglioNegozio({ negozioId, conAnelli = false, ra = false }) {
             {dati.persone.map(p => (
               <tr key={p.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
                 <td style={{ padding: '5px 7px', fontWeight: 600 }}>{p.nome_completo}<BadgeLA attivo={p.long_absence} /></td>
-                <td style={{ padding: '5px 7px', color: '#6B7280' }}>
+                <td style={{ padding: '5px 7px', color: '#6B7280', whiteSpace: 'nowrap' }}>
                   {p.ruolo_nome || '—'}
-                  {p.mansioni.length > 0 && <div style={{ fontSize: 11 }}>{p.mansioni.join(', ')}</div>}
+                  {/* Una riga sola: le mansioni si leggono passando il mouse sulla graffetta. */}
+                  {p.mansioni.length > 0 && (
+                    <span title={`Mansioni: ${p.mansioni.join(', ')}`} style={{ marginLeft: 5, cursor: 'help', fontSize: 12 }}>📎</span>
+                  )}
                 </td>
                 {dati.corsi.map(c => (
                   <td key={c.id} style={{ textAlign: 'center', padding: 4 }}>{cellaPersona(p, p.stati[c.id])}</td>

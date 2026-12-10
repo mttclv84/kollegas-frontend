@@ -62,6 +62,7 @@ export default function RetailAssistant({ disattivati = false }) {
   const [negozio, setNegozio] = useState(isStore ? String(user.store_id || '') : '')
   const [dati, setDati] = useState(null)
   const [cerca, setCerca] = useState('')
+  const [filtroMansione, setFiltroMansione] = useState('') // '' tutte, 'nessuna', oppure l'id
   const [incolla, setIncolla] = useState(null) // testo incollato, null = riquadro chiuso
   const [anteprima, setAnteprima] = useState(null)
   const [invio, setInvio] = useState(false)
@@ -90,8 +91,9 @@ export default function RetailAssistant({ disattivati = false }) {
 
   const persone = useMemo(() => {
     const t = cerca.trim().toLowerCase()
-    return (dati?.persone || []).filter(p => !t || `${p.cognome} ${p.nome}`.toLowerCase().includes(t))
-  }, [dati, cerca])
+    return (dati?.persone || []).filter(p => (!t || `${p.cognome} ${p.nome}`.toLowerCase().includes(t))
+      && (!filtroMansione || (filtroMansione === 'nessuna' ? p.mansioni_ids.length === 0 : p.mansioni_ids.includes(Number(filtroMansione)))))
+  }, [dati, cerca, filtroMansione])
 
   const invia = async (conferma) => {
     setInvio(true)
@@ -143,6 +145,11 @@ export default function RetailAssistant({ disattivati = false }) {
           </select>
         )}
         <input className="form-control" style={{ maxWidth: 240 }} placeholder="🔍 Cerca per nome…" value={cerca} onChange={e => setCerca(e.target.value)} />
+        <select className="form-control" style={{ maxWidth: 220 }} value={filtroMansione} onChange={e => setFiltroMansione(e.target.value)}>
+          <option value="">Tutte le mansioni</option>
+          <option value="nessuna">Nessuna mansione</option>
+          {mansioni.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
+        </select>
         <span style={{ fontSize: 12.5, color: '#6B7280' }}>{dati ? `${persone.length} persone` : ''}</span>
         {!disattivati && <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => { setIncolla(''); setAnteprima(null) }}>➕ Aggiungi in batteria</button>}
       </div>
