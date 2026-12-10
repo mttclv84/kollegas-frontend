@@ -4,3 +4,5 @@ table.tabella-gwu th,
 table.tabella-gwu td { white-space: nowrap; padding: 3px 5px; }
 table.tabella-gwu th { font-size: 10px; }
 table.tabella-gwu td.tg-nome { font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+/* Righe colorate per edizione: al passaggio del mouse si scuriscono appena. */
+table.tabella-gwu tbody tr:hover { filter: brightness(0.96); }

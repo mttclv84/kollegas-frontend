@@ -23,6 +23,14 @@ const preferenzaBreve = (p) => {
   return t.trim()
 }
 
+// Un colore pastello per edizione (in ordine di data, così edizioni vicine hanno colori diversi).
+const PASTELLI = ['#FDECEC', '#FEF3E2', '#FEFBE0', '#EAF7EC', '#E6F4F6', '#E9F0FC', '#F0EBFB', '#FBEAF4', '#F1F5E8', '#EDEFF2']
+const chiaveEdizione = (e) => { const [m, a] = String(e || '').split('.'); return `${a || ''}${(m || '').padStart(2, '0')}` }
+function coloriEdizioni(righe) {
+  const edizioni = [...new Set(righe.map(r => r.edizione).filter(Boolean))].sort((a, b) => chiaveEdizione(a).localeCompare(chiaveEdizione(b)))
+  return Object.fromEntries(edizioni.map((e, i) => [e, PASTELLI[i % PASTELLI.length]]))
+}
+
 function Fase({ p, breve }) {
   const [testo, classe] = FASI[p.fase] || ['', 'badge-neutral']
   const mese = p.mese_percorso ? (breve ? ` ${p.mese_percorso}°` : ` · ${p.mese_percorso}° mese`) : ''
@@ -44,6 +52,7 @@ function Elenco({ negozi, puoEliminare }) {
   const carica = () => api.get('/gwu/percorsi/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
   useEffect(() => { carica() }, [])
 
+  const colori = useMemo(() => coloriEdizioni(righe || []), [righe])
   const annate = useMemo(() => [...new Set((righe || []).map(r => r.fy).filter(Boolean))].sort().reverse(), [righe])
   const filtrate = useMemo(() => (righe || []).filter(r => {
     if (fy && r.fy !== fy) return false
@@ -87,7 +96,7 @@ function Elenco({ negozi, puoEliminare }) {
           </thead>
           <tbody>
             {filtrate.map(r => (
-              <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer' }}>
+              <tr key={r.id} onClick={() => setScheda(r)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}>
                 <td className="tg-nome" title={`${r.cognome} ${r.nome}`}>{r.cognome} {r.nome}</td>
                 <td>{r.fy}</td>
                 <td>{r.edizione}</td>
