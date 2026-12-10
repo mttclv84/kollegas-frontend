@@ -1,94 +1,167 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
-import { NomeGWU, Provenienza } from './NomeGWU'
 import { dataIt, preferenzaTesto } from '../../utils/gwu'
+import { NomeGWU, Provenienza } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
 
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
+const PASTELLI = ['#FDECEC', '#FEF3E2', '#FEFBE0', '#EAF7EC', '#E6F4F6', '#E9F0FC', '#F0EBFB', '#FBEAF4']
+const BORDI = ['#F5A3A3', '#F6C58A', '#E9D66B', '#8FD19E', '#7FC7D1', '#93B2EC', '#B9A3E8', '#E7A1C8']
 
-// Chi ha esito positivo e aspetta il negozio di destinazione. La usano gli Area Manager
-// (pagina Destinazioni GWU) e chi ha la sezione Percorsi GWU RA-TM.
-export default function TabellaDestinazioni({ solaLettura = false }) {
-  const [righe, setRighe] = useState(null)
+function StatoBlocco({ g }) {
+  const stile = { fontSize: 11, fontWeight: 700, borderRadius: 4, padding: '2px 7px', whiteSpace: 'nowrap' }
+  if (g.stato === 'bloccato') return <span style={{ ...stile, background: '#E5E7EB', color: '#374151' }} title={`Bloccata da ${g.bloccato_da} il ${dataIt(g.bloccato_il)}`}>🔒 Salvata e bloccata</span>
+  if (g.stato === 'richiesta') return <span style={{ ...stile, background: '#FEF3C7', color: '#92400E' }} title={g.motivo}>⏳ Sblocco richiesto da {g.richiesta_da}</span>
+  if (!g.aperto) return <span style={{ ...stile, background: '#F3F4F6', color: '#6B7280' }}>👁 Sola lettura: si apre il {dataBreve(g.aperto_dal)}</span>
+  return <span style={{ ...stile, background: '#D1FAE5', color: '#065F46' }}>✏️ Aperta{g.mancanti ? ` · mancano ${g.mancanti}` : ' · completa'}</span>
+}
+
+// Destinazioni per blocchi: stessa edizione e stessa provenienza (INT/EST), quindi stessa nomina.
+// Compare 60 giorni prima della nomina (sola lettura), si compila da 40 giorni prima, poi "Salva e blocca".
+// Per cambiare un blocco bloccato si chiede lo sblocco all'Admin. Sparisce alla scadenza del trasferimento.
+export default function TabellaDestinazioni({ solaLettura = false, admin = false, onCambio }) {
+  const [gruppi, setGruppi] = useState(null)
   const [negozi, setNegozi] = useState([])
   const [salvando, setSalvando] = useState(null)
 
-  const carica = () => api.get('/gwu/destinazioni/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
+  const carica = () => api.get('/gwu/destinazioni/').then(({ data }) => setGruppi(data)).catch(() => setGruppi([]))
 
   useEffect(() => {
     carica()
     api.get('/stores/').then(({ data }) => setNegozi((data.results || data).filter(s => s.is_active !== false)))
   }, [])
 
-  const salva = async (riga, dati, messaggio) => {
-    setSalvando(riga.id)
+  const errore = (e, testo) => toast.error(e.response?.data?.detail || testo)
+
+  const salvaPersona = async (r, dati, messaggio) => {
+    setSalvando(r.id)
     try {
-      const { data } = await api.patch(`/gwu/destinazioni/${riga.id}/`, dati)
-      setRighe(prev => prev.map(r => (r.id === riga.id ? data : r)))
+      await api.patch(`/gwu/destinazioni/${r.id}/`, dati)
       toast.success(messaggio)
-    } catch (e) {
-      toast.error(e.response?.data?.detail || 'Salvataggio non riuscito.')
-    } finally {
-      setSalvando(null)
-    }
+      await carica()
+    } catch (e) { errore(e, 'Salvataggio non riuscito.') } finally { setSalvando(null) }
   }
 
-  if (righe === null) return <div className="loading-center"><div className="spinner" /></div>
-  if (!righe.length) return <p style={{ color: '#6B7280' }}>Nessuna persona con esito positivo in attesa di destinazione.</p>
+  const salvaBlocca = async (g) => {
+    if (!window.confirm(`Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Per cambiarle poi servirà l'autorizzazione dell'Admin.`)) return
+    try {
+      await api.post('/gwu/destinazioni/blocca/', { chiave: g.chiave })
+      toast.success(`Edizione ${g.edizione} ${g.provenienza} salvata e bloccata.`)
+      carica()
+    } catch (e) { errore(e, 'Blocco non riuscito.') }
+  }
 
-  const oggi = new Date().toISOString().slice(0, 10)
-  const mancanti = righe.filter(r => !r.store_destinazione).length
+  const chiediSblocco = async (g) => {
+    const motivo = window.prompt(`Perché vuoi modificare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}?`)
+    if (motivo === null) return
+    try {
+      await api.post('/gwu/destinazioni/sblocco/', { chiave: g.chiave, motivo })
+      toast.success("Richiesta di sblocco inviata all'Admin.")
+      carica()
+    } catch (e) { errore(e, 'Richiesta non riuscita.') }
+  }
+
+  const decidiSblocco = async (g, approva) => {
+    try {
+      const { data } = await api.get('/gwu/sblocchi/')
+      const richiesta = data.find(x => x.chiave === g.chiave)
+      if (richiesta) await api.post(`/gwu/sblocchi/${richiesta.id}/`, { approva })
+      toast.success(approva ? 'Edizione sbloccata.' : 'Sblocco rifiutato: resta bloccata.')
+      carica()
+      onCambio?.()
+    } catch (e) { errore(e, 'Operazione non riuscita.') }
+  }
+
+  if (gruppi === null) return <div className="loading-center"><div className="spinner" /></div>
+  if (!gruppi.length) return <p style={{ color: '#6B7280' }}>Nessuna edizione da destinare al momento: le edizioni compaiono 60 giorni prima della nomina.</p>
 
   return (
-    <div>
-      <p style={{ color: '#4B5563', fontSize: 13, margin: '0 0 10px' }}>
-        Persone con esito positivo: indica il negozio di destinazione. Il trasferimento in Kollegas avviene
-        in automatico alla scadenza (data nomina + 1 mese + 1 giorno).
-        {mancanti > 0 && <strong style={{ color: '#B45309' }}> Da indicare: {mancanti}.</strong>}
+    <div style={{ display: 'grid', gap: 14 }}>
+      <p style={{ color: '#4B5563', fontSize: 12.5, margin: 0 }}>
+        Ogni edizione compare 60 giorni prima della nomina in sola lettura e si apre 40 giorni prima: scegli il negozio di
+        destinazione, poi <strong>Salva e blocca</strong>. Per modificare un'edizione bloccata chiedi lo sblocco all'Admin.
+        Il trasferimento in Kollegas avviene in automatico alla scadenza.
       </p>
-      <div className="table-wrapper">
-        <table className="tabella-gwu">
-          <thead>
-            <tr>
-              <th>Persona</th><th>Ed.</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th>
-              <th>Nomina</th><th title="Trasferimento entro">Trasf. entro</th><th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
-            </tr>
-          </thead>
-          <tbody>
-            {righe.map(r => {
-              const scaduto = !r.store_destinazione && r.scadenza_trasferimento <= oggi
-              return (
-                <tr key={r.id}>
-                  <NomeGWU r={r} />
-                  <td>{r.edizione}</td>
-                  <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
-                  <td>{r.store_partenza_nome}</td>
-                  <td>{r.citta_residenza}</td>
-                  <td title={preferenzaTesto(r)} style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
-                  <td>{dataBreve(r.data_nomina)}</td>
-                  <td style={scaduto ? { color: '#B91C1C', fontWeight: 700 } : undefined}>{dataBreve(r.scadenza_trasferimento)}</td>
-                  <td>
-                    <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
-                      title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
-                      value={r.store_destinazione || ''} disabled={solaLettura || salvando === r.id}
-                      onChange={e => salva(r, { store_destinazione: e.target.value || null },
-                        e.target.value ? `Destinazione di ${r.cognome} ${r.nome} salvata.` : 'Destinazione tolta.')}>
-                      <option value="">— da indicare —</option>
-                      {negozi.map(s => <option key={s.id} value={s.id}>{s.codice_store ? `${s.codice_store} ` : ''}{s.nome}</option>)}
-                    </select>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <input type="checkbox" checked={!!r.nso} disabled={solaLettura || salvando === r.id}
-                      title="Nuova apertura (NSO)"
-                      onChange={e => salva(r, { nso: e.target.checked }, e.target.checked ? `${r.cognome} ${r.nome}: NSO segnato.` : 'NSO tolto.')} />
-                  </td>
+      {gruppi.map((g, i) => (
+        <div key={g.chiave} className="card" style={{ borderLeft: `5px solid ${BORDI[i % BORDI.length]}`, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: PASTELLI[i % PASTELLI.length] }}>
+            <strong style={{ fontSize: 14 }}>Edizione {g.edizione} · <Provenienza v={g.provenienza} /></strong>
+            <span style={{ fontSize: 11.5, color: '#4B5563' }}>
+              nomina {dataBreve(g.data_nomina)} · destinazioni dal {dataBreve(g.aperto_dal)} · trasferimento entro {dataBreve(g.scadenza_trasferimento)}
+            </span>
+            <StatoBlocco g={g} />
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+              {!solaLettura && g.puo_bloccare && (
+                <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
+              )}
+              {!solaLettura && !admin && g.stato === 'bloccato' && (
+                <button className="btn btn-sm btn-secondary" onClick={() => chiediSblocco(g)}>🔓 Richiedi sblocco</button>
+              )}
+              {admin && g.stato === 'richiesta' && (
+                <>
+                  <button className="btn btn-sm btn-primary" onClick={() => decidiSblocco(g, true)} title={g.motivo}>✓ Autorizza sblocco</button>
+                  <button className="btn btn-sm btn-secondary" onClick={() => decidiSblocco(g, false)}>✕ Rifiuta</button>
+                </>
+              )}
+            </div>
+          </div>
+          {g.stato === 'richiesta' && g.motivo && (
+            <div style={{ fontSize: 11.5, color: '#92400E', padding: '4px 12px', background: '#FFFBEB' }}>Motivo: {g.motivo}</div>
+          )}
+          <div className="table-wrapper">
+            <table className="tabella-gwu">
+              <thead>
+                <tr>
+                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Residenza</th><th>Preferenza</th><th>Esito</th>
+                  <th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
                 </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {g.persone.map(r => {
+                  const modificabile = g.modificabile && r.da_destinare && !solaLettura
+                  const negativo = r.esito_finale && r.esito_finale !== 'positivo'
+                  return (
+                    <tr key={r.id}>
+                      <NomeGWU r={r} />
+                      <td>{r.ruolo_target} · <Provenienza v={r.provenienza} /></td>
+                      <td>{r.store_partenza_nome}</td>
+                      <td>{r.citta_residenza}</td>
+                      <td title={preferenzaTesto(r)} style={{ maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{preferenzaTesto(r)}</td>
+                      <td>{r.esito_finale === 'positivo'
+                        ? <span style={{ color: '#065F46', fontWeight: 700 }}>Positivo</span>
+                        : negativo ? <span style={{ color: '#991B1B', fontWeight: 700 }}>{r.esito_testo}</span>
+                          : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
+                      <td>
+                        {negativo ? (
+                          <span style={{ color: '#991B1B', fontWeight: 700 }}>{r.esito_testo.toUpperCase()}</span>
+                        ) : modificabile ? (
+                          <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160 }}
+                            value={r.store_destinazione || ''} disabled={salvando === r.id}
+                            title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
+                            onChange={e => salvaPersona(r, { store_destinazione: e.target.value || null },
+                              e.target.value ? `Destinazione di ${r.cognome} ${r.nome} salvata.` : 'Destinazione tolta.')}>
+                            <option value="">— da indicare —</option>
+                            {negozi.map(s => <option key={s.id} value={s.id}>{s.codice_store ? `${s.codice_store} ` : ''}{s.nome}</option>)}
+                          </select>
+                        ) : (
+                          <span>{r.store_destinazione_nome || <span style={{ color: '#9CA3AF' }}>—</span>}</span>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        {!negativo && (
+                          <input type="checkbox" checked={!!r.nso} disabled={!modificabile || salvando === r.id} title="Nuova apertura (NSO)"
+                            onChange={e => salvaPersona(r, { nso: e.target.checked }, e.target.checked ? `${r.cognome} ${r.nome}: NSO segnato.` : 'NSO tolto.')} />
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

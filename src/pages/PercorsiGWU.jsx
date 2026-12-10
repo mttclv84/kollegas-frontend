@@ -256,6 +256,48 @@ function RichiestaEsiti({ negozi }) {
   )
 }
 
+// Richieste degli Area Manager di sbloccare un'edizione già salvata e bloccata: le decide l'Admin.
+function Sblocchi({ admin, onCambio }) {
+  const [righe, setRighe] = useState(null)
+  const carica = () => api.get('/gwu/sblocchi/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
+  useEffect(() => { carica() }, [])
+  const decidi = async (r, approva) => {
+    try {
+      await api.post(`/gwu/sblocchi/${r.id}/`, { approva })
+      toast.success(approva ? `Edizione ${r.edizione} ${r.provenienza} sbloccata.` : 'Sblocco rifiutato: resta bloccata.')
+      carica()
+      onCambio()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+  }
+  if (righe === null) return <div className="loading-center"><div className="spinner" /></div>
+  if (!righe.length) return <p style={{ color: '#6B7280' }}>Nessuna richiesta di sblocco in attesa.</p>
+  return (
+    <div className="table-wrapper">
+      <table className="tabella-gwu">
+        <thead><tr><th>Edizione</th><th>Nomina</th><th>Bloccata da</th><th>Richiesta da</th><th>Il</th><th>Motivo</th><th></th></tr></thead>
+        <tbody>
+          {righe.map(r => (
+            <tr key={r.id}>
+              <td style={{ fontWeight: 700 }}>{r.edizione} · <Provenienza v={r.provenienza} /></td>
+              <td>{dataBreve(r.data_nomina)}</td>
+              <td>{r.bloccato_da}</td>
+              <td>{r.richiesta_da}</td>
+              <td>{dataBreve(r.richiesta_il)}</td>
+              <td style={{ whiteSpace: 'normal', minWidth: 200 }}>{r.motivo || '—'}</td>
+              <td>{admin ? (
+                <span style={{ display: 'flex', gap: 6 }}>
+                  <button className="btn btn-sm btn-primary" onClick={() => decidi(r, true)}>✓ Autorizza</button>
+                  <button className="btn btn-sm btn-secondary" onClick={() => decidi(r, false)}>✕ Rifiuta</button>
+                </span>
+              ) : <span style={{ color: '#9CA3AF' }}>la decide l'Admin</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function Accessi() {
   const [dati, setDati] = useState({ abilitati: [], risultati: [] })
   const [q, setQ] = useState('')
@@ -328,7 +370,8 @@ function Accessi() {
 }
 
 export default function PercorsiGWU({ storico = false }) {
-  const accesso = useAccessoGwu()
+  const [aggiorna, setAggiorna] = useState(0)
+  const accesso = useAccessoGwu(aggiorna)
   const { user } = useAuth()
   const [tab, setTab] = useState('elenco')
   const [negozi, setNegozi] = useState([])
@@ -341,8 +384,10 @@ export default function PercorsiGWU({ storico = false }) {
   if (!accesso.sezione) return <Navigate to={accesso.destinazioni ? '/gwu/destinazioni' : '/'} replace />
 
   const admin = user?.livello_accesso === 'admin'
+  const inAttesa = accesso.sblocchi_in_attesa || 0
   const schede = [['elenco', '👥 Elenco'], ['esiti', '📨 Richiesta esiti'], ['destinazioni', '📍 Destinazioni'],
-    ...(admin ? [['accessi', '🔐 Accessi']] : [])]
+    ['sblocchi', `🔓 Sblocchi${inAttesa ? ` (${inAttesa})` : ''}`], ...(admin ? [['accessi', '🔐 Accessi']] : [])]
+  const aggiornaContatori = () => { svuotaCacheGwu(); setAggiorna(n => n + 1) }
 
   return (
     <div>
@@ -372,7 +417,8 @@ export default function PercorsiGWU({ storico = false }) {
       )}
       {!storico && tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
       {!storico && tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
-      {!storico && tab === 'destinazioni' && <TabellaDestinazioni />}
+      {!storico && tab === 'destinazioni' && <TabellaDestinazioni admin={admin} onCambio={aggiornaContatori} />}
+      {!storico && tab === 'sblocchi' && <Sblocchi admin={admin} onCambio={aggiornaContatori} />}
       {!storico && tab === 'accessi' && admin && <Accessi />}
     </div>
   )

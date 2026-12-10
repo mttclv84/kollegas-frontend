@@ -19,13 +19,14 @@ export function svuotaCacheGwu() {
   Object.keys(cache).forEach(k => delete cache[k])
 }
 
-export function useAccessoGwu() {
+// `versione`: cambiandola si rilegge (dopo aver svuotato la cache), es. dopo uno sblocco.
+export function useAccessoGwu(versione = 0) {
   const [accesso, setAccesso] = useState(null)
   useEffect(() => {
     let vivo = true
     leggi('/gwu/accesso/').then(d => vivo && setAccesso(d || { sezione: false, destinazioni: false }))
     return () => { vivo = false }
-  }, [])
+  }, [versione])
   return accesso
 }
 

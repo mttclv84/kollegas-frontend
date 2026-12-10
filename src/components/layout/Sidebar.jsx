@@ -45,7 +45,7 @@ const NAV_ITEMS = [
     group: 'Area Riservata',
     icon: '🔐',
     children: [
-      { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione' },
+      { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione', gwuBadge: true },
       { to: '/gwu/storico',      label: 'Storico GWU',        icon: '🗄️', gwu: 'sezione' },
       { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
     ],
@@ -220,6 +220,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                       const hasAccBadge = (child.accountBadge && accountBadge > 0 && can(['admin', 'ho']))
                         || (child.archivioBadge && archivioBadge > 0)
                         || (child.inserimentiBadge && inserimentiBadge > 0)
+                        || (child.gwuBadge && (accessoGwu?.sblocchi_in_attesa || 0) > 0)
                       if (child.lockedRoles && can(child.lockedRoles)) {
                         return (
                           <span
