@@ -379,6 +379,13 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
     }
   }
 
+  // Solo Admin: azzera il PIN dell'Area Riservata (la persona ne crea uno nuovo).
+  const handleAzzeraPin = async (u) => {
+    if (!window.confirm(`Azzerare il PIN dell'Area Riservata di ${u.cognome} ${u.nome}? Al prossimo ingresso ne creerà uno nuovo.`)) return
+    try { const { data } = await api.post('/gwu/pin/azzera/', { utente: u.id }); toast.success(data.detail) }
+    catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+  }
+
   // Solo Admin: vedere Kollegas come quella persona, in sola lettura (resta nell'Audit Log).
   const handleVisualizzaCome = async (u) => {
     if (!window.confirm(`Vuoi vedere Kollegas come ${u.cognome} ${u.nome}? Sarai in sola lettura; per tornare usa "Torna Admin".`)) return
@@ -676,6 +683,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
                       )}
                       {can(['admin']) && !mostraDisattivati && u.livello_accesso !== 'admin' && u.livello_accesso !== 'base' && (
                         <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleVisualizzaCome(u)} title="Visualizza come (sola lettura)">👁</button>
+                      )}
+                      {can(['admin']) && !mostraDisattivati && u.livello_accesso !== 'base' && (
+                        <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleAzzeraPin(u)} title="Azzera il PIN dell'Area Riservata">🔢</button>
                       )}
                       {canAdmin && !mostraDisattivati && !protetto && (
                         <button className="btn btn-dark btn-sm btn-icon" onClick={() => handleDisattiva(u)} title="Disattiva">🗑️</button>

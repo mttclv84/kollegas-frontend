@@ -1,3 +1,4 @@
+import PinGate from './components/gwu/PinGate'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import AppLayout from './components/layout/AppLayout'
@@ -97,12 +98,12 @@ export const router = createBrowserRouter([
       { path: 'assistenza', element: <Assistenza /> },
       { path: 'guida', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area','store','fornitore']}><Guida /></ProtectedRoute> },
       // Sezione riservata: le pagine stesse controllano l'accesso (sbloccato persona per persona dall'Admin).
-      { path: 'gwu', element: <PercorsiGWU key="percorsi" /> },
-      { path: 'gwu/destinazioni', element: <DestinazioniGWU /> },
-      { path: 'gwu/storico', element: <PercorsiGWU storico key="storico" /> },
-      { path: 'gwu/valutazioni', element: <ValutazioniGWU key="valutazioni" /> },
-      { path: 'gwu/valutazioni/storico', element: <ValutazioniGWU storico key="valutazioni-storico" /> },
-      { path: 'gwu/analytics', element: <AnalyticsGWU /> },
+      { path: 'gwu', element: <PinGate><PercorsiGWU key="percorsi" /></PinGate> },
+      { path: 'gwu/destinazioni', element: <PinGate><DestinazioniGWU /></PinGate> },
+      { path: 'gwu/storico', element: <PinGate><PercorsiGWU storico key="storico" /></PinGate> },
+      { path: 'gwu/valutazioni', element: <PinGate><ValutazioniGWU key="valutazioni" /></PinGate> },
+      { path: 'gwu/valutazioni/storico', element: <PinGate><ValutazioniGWU storico key="valutazioni-storico" /></PinGate> },
+      { path: 'gwu/analytics', element: <PinGate><AnalyticsGWU /></PinGate> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },

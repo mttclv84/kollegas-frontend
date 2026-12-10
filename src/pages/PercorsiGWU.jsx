@@ -320,6 +320,35 @@ function Sblocchi({ admin, onCambio }) {
   )
 }
 
+// Richieste di reset del PIN dell'Area Riservata (solo Admin)
+function RichiesteResetPin() {
+  const [righe, setRighe] = useState([])
+  const carica = () => api.get('/gwu/pin/richieste/').then(({ data }) => setRighe(data)).catch(() => {})
+  useEffect(() => { carica() }, [])
+  const gestisci = async (r, azione) => {
+    if (azione === 'azzera' && !window.confirm(`Azzerare il PIN di ${r.nome}? Al prossimo ingresso nell'Area Riservata ne creerà uno nuovo.`)) return
+    try { const { data } = await api.post(`/gwu/pin/richieste/${r.id}/`, { azione }); toast.success(data.detail); carica() }
+    catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+  }
+  return (
+    <div className="card" style={{ padding: 14, marginBottom: 14 }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: 14 }}>🔢 Richieste di reset PIN</h3>
+      <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 8 }}>Chi ha dimenticato il PIN dell'Area Riservata. Puoi azzerare il PIN di chiunque anche da Gestione Account (🔢).</div>
+      {righe.length === 0 ? <div style={{ fontSize: 12.5, color: '#9CA3AF' }}>Nessuna richiesta in attesa.</div> : (
+        <table style={{ fontSize: 12.5 }}><tbody>{righe.map(r => (
+          <tr key={r.id}>
+            <td><b>{r.nome}</b> <span style={{ color: '#6B7280' }}>· {r.livello} · {r.email}</span></td>
+            <td style={{ color: '#6B7280' }}>{new Date(r.creata_il).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</td>
+            <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+              <button className="btn btn-primary btn-sm" onClick={() => gestisci(r, 'azzera')}>Azzera PIN</button>{' '}
+              <button className="btn btn-ghost btn-sm" onClick={() => gestisci(r, 'rifiuta')}>✕ Rifiuta</button>
+            </td>
+          </tr>))}</tbody></table>
+      )}
+    </div>
+  )
+}
+
 function Accessi() {
   const [dati, setDati] = useState({ abilitati: [], risultati: [] })
   const [q, setQ] = useState('')
@@ -395,7 +424,7 @@ export default function PercorsiGWU({ storico = false }) {
   const [aggiorna, setAggiorna] = useState(0)
   const accesso = useAccessoGwu(aggiorna)
   const { user } = useAuth()
-  const [tab, setTab] = useState('elenco')
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'elenco')
   const [negozi, setNegozi] = useState([])
 
   useEffect(() => {
@@ -441,7 +470,7 @@ export default function PercorsiGWU({ storico = false }) {
       {!storico && tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
       {!storico && tab === 'destinazioni' && <TabellaDestinazioni admin={admin} onCambio={aggiornaContatori} />}
       {!storico && tab === 'sblocchi' && <Sblocchi admin={admin} onCambio={aggiornaContatori} />}
-      {!storico && tab === 'accessi' && admin && <Accessi />}
+      {!storico && tab === 'accessi' && admin && <><RichiesteResetPin /><Accessi /></>}
     </div>
   )
 }

@@ -1,5 +1,8 @@
 import axios from 'axios'
 
+export const CHIAVE_PIN = 'pin_area'
+export const EVENTO_PIN_RICHIESTO = 'kollegas:pin-richiesto'
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
   headers: { 'Content-Type': 'application/json' },
@@ -25,6 +28,9 @@ api.interceptors.request.use((config) => {
   }
   const token = localStorage.getItem('access_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
+  // Area Riservata: la verifica del PIN di questo browser (vedi PinGate).
+  const pin = localStorage.getItem(CHIAVE_PIN)
+  if (pin) config.headers['X-Pin'] = pin
   // People&Culture: il negozio su cui sta lavorando (il backend accetta solo i suoi).
   try {
     const negozio = localStorage.getItem('negozio_attivo')
@@ -71,6 +77,11 @@ api.interceptors.response.use(
         localStorage.setItem('user', JSON.stringify({ ...utente, deve_cambiare_password: true }))
       } catch { /* la pagina di login gestisce il caso */ }
       if (window.location.pathname !== '/cambia-password') window.location.href = '/cambia-password'
+      return Promise.reject(err)
+    }
+    // Verifica del PIN dell'Area Riservata scaduta o assente: la pagina torna a chiederlo.
+    if (err.response?.status === 403 && err.response.data?.code === 'pin_richiesto') {
+      try { localStorage.removeItem(CHIAVE_PIN); window.dispatchEvent(new Event(EVENTO_PIN_RICHIESTO)) } catch { /* niente */ }
       return Promise.reject(err)
     }
     // Credenziali errate al login: nessun token da rinnovare, l'errore lo mostra la pagina.

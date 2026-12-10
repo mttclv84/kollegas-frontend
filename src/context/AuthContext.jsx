@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react'
-import api from '../api/client'
+import api, { CHIAVE_PIN } from '../api/client'
 import { svuotaCacheGwu } from '../utils/gwu'
 
 const AuthContext = createContext(null)
@@ -95,6 +95,7 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login/', { email, password })
+    try { localStorage.removeItem(CHIAVE_PIN) } catch { /* niente */ }
     salvaSessione(data)
     return data.user
   }
@@ -105,6 +106,7 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       const refresh = localStorage.getItem('refresh_token')
+      if (localStorage.getItem(CHIAVE_PIN)) await api.post('/gwu/pin/esci/').catch(() => {})
       if (refresh) await api.post('/auth/logout/', { refresh })
     } catch {}
     localStorage.clear()

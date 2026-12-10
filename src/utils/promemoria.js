@@ -17,6 +17,8 @@ const FONTI = [
     conta: () => api.get('/assistenza/contatori/').then(({ data }) => data.da_vedere || 0) },
   { chiave: 'gwu', label: 'Sblocchi GWU (destinazioni e valutazioni)', to: '/gwu',
     conta: () => api.get('/gwu/accesso/').then(({ data }) => data.sblocchi_in_attesa || 0) },
+  { chiave: 'pin', label: 'Richieste di reset PIN Area Riservata', to: '/gwu?tab=accessi',
+    conta: () => api.get('/gwu/pin/richieste/').then(({ data }) => data.length) },
   { chiave: 'archivio', label: 'Archivio documenti EHS: mesi da esportare', to: '/ehs/archivio',
     conta: () => api.get('/ehs/archivio-documenti/').then(({ data }) => (data.esportazione_aperta ? 0 : (data.mesi_precedenti || 0))) },
 ]
