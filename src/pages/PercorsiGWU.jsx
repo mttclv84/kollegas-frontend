@@ -421,7 +421,7 @@ export default function PercorsiGWU({ storico = false }) {
       </div>
       <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
-        nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#B45309' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.
+        nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#6B7280' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.
       </p>
       {storico ? (
         <>

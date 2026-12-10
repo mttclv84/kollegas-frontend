@@ -29,7 +29,7 @@ export function NomeGWU({ r, avvisoDisattivato = false }) {
   return (
     <td className="tg-nome" title={`${r.cognome} ${r.nome}${vm ? ' — VM' : ''}${disattivato ? ' — account disattivato' : ''}`}
       style={disattivato || downgrade ? { maxWidth: 'none' } : undefined}>
-      {r.cognome} {r.nome}{vm && <span style={{ color: '#B45309', fontWeight: 800, marginLeft: 2 }}>*</span>}
+      {r.cognome} {r.nome}{vm && <span style={{ color: '#6B7280', fontWeight: 800, marginLeft: 2 }}>*</span>}
       {commenti && <span title={commenti} style={{ marginLeft: 5, cursor: 'help' }}>💬</span>}
       {downgrade && <span title={downgrade} style={{ ...pillola, color: '#92400E', background: '#FEF3C7', border: '1px solid #F59E0B', cursor: 'help' }}>⚠ RA dal {dataIt(r.downgrade_dal).slice(0, 5)}</span>}
       {disattivato && <span style={{ ...pillola, color: '#fff', background: '#DC2626' }}>DISATTIVATO</span>}

@@ -85,7 +85,7 @@ export default function ValutazioniGWU({ storico = false }) {
           ? 'Sola consultazione: le persone partite dai tuoi negozi, dopo 12 mesi dall\'inizio del percorso, anche se oggi lavorano altrove.'
           : <>Le persone partite dai tuoi negozi. <strong>VALUTA</strong> si attiva 40 giorni prima della fine della fase RA (solo EST, 3° mese) e
             del TM in training (nomina). Puoi cambiare la valutazione finché gli Area Manager non salvano e bloccano l'edizione.
-            Con un esito negativo il profilo torna Retail Assistant dal 1° del mese successivo. 💬 = commenti (passa il mouse). <strong style={{ color: '#B45309' }}>*</strong> = VM.</>}
+            Con un esito negativo il profilo torna Retail Assistant dal 1° del mese successivo. 💬 = commenti (passa il mouse). <strong style={{ color: '#6B7280' }}>*</strong> = VM.</>}
       </p>
       <div className="filtri-gwu">
         <input style={{ width: 220 }} placeholder="Cerca nome, edizione, negozio…" value={q} onChange={e => setQ(e.target.value)} />
