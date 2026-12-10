@@ -102,7 +102,18 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     return puo(roles)
   }
   const location = useLocation()
-  const [openGroups, setOpenGroups] = useState({ EHS: false, Report: false, Gestione: true }) // EHS e Report partono chiusi a ogni accesso
+  // Gruppi del menu: aperto solo quello della pagina in cui sei. Quando esci da un gruppo
+  // (vai in una pagina che non ne fa parte) si richiude da solo; all'accesso partono tutti chiusi.
+  const gruppoDellaPagina = (path) => (NAV_ITEMS.find(item => item.group &&
+    item.children.some(c => path === c.to || (c.to !== '/' && path.startsWith(c.to + '/'))))?.group)
+  const [openGroups, setOpenGroups] = useState(() => {
+    const g = gruppoDellaPagina(location.pathname)
+    return g ? { [g]: true } : {}
+  })
+  useEffect(() => {
+    const g = gruppoDellaPagina(location.pathname)
+    setOpenGroups(g ? { [g]: true } : {})
+  }, [location.pathname])
   const [pendingCount, setPendingCount] = useState(0)
   const [accountBadge, setAccountBadge] = useState(0)
   // Promemoria archivio mensile: documenti EHS dei mesi precedenti ancora in Kollegas.
@@ -197,7 +208,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
             const visibleChildren = item.children.filter(c => can(c.roles, c))
             if (visibleChildren.length === 0) return null
             const active = isGroupActive(visibleChildren)
-            const open = openGroups[item.group] ?? true
+            const open = !!openGroups[item.group]
 
             return (
               <div key={item.group} className="nav-group" data-group={item.group}>
