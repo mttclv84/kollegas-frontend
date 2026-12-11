@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import Modal from '../components/ui/Modal'
 
 // Retail Assistant (10/12/2026): profili "leggeri" per la bacheca EHS e le iscrizioni
 // (es. assessment). Solo cognome, nome, ruolo e negozio; si creano in batteria incollando
@@ -67,17 +68,18 @@ export default function RetailAssistant({ disattivati = false }) {
   const [anteprima, setAnteprima] = useState(null)
   const [invio, setInvio] = useState(false)
   const [mansioni, setMansioni] = useState([])
+  const [modifica, setModifica] = useState(null)       // { persona, cognome, nome }
+  const [trasferisci, setTrasferisci] = useState(null) // { persona, negozio }
 
   useEffect(() => {
     api.get('/ehs/mansioni/').then(({ data }) => setMansioni((data.results || data).filter(m => m.attivo))).catch(() => {})
   }, [])
 
   useEffect(() => {
-    if (isStore) return
     api.get('/stores/').then(({ data }) => {
       const list = data.results || data
       setStores(list)
-      if (list.length) setNegozio(n => n || String(list[0].id))
+      if (!isStore && list.length) setNegozio(n => n || String(list[0].id))
     })
   }, [isStore])
 
@@ -110,6 +112,19 @@ export default function RetailAssistant({ disattivati = false }) {
     if (!attivo && !window.confirm(`Disattivare ${p.cognome} ${p.nome}? Resterà nello storico EHS e potrai riattivarlo.`)) return
     try { await api.post(`/retail-assistant/${p.id}/stato/`, { attivo }); toast.success(attivo ? 'Riattivato.' : 'Disattivato.'); carica() }
     catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+  }
+
+  const salvaModifica = async () => {
+    try {
+      await api.patch(`/retail-assistant/${modifica.persona.id}/`, { cognome: modifica.cognome, nome: modifica.nome })
+      toast.success('Nome corretto.'); setModifica(null); carica()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Salvataggio non riuscito.') }
+  }
+  const confermaTrasferimento = async () => {
+    try {
+      const { data } = await api.post(`/retail-assistant/${trasferisci.persona.id}/trasferisci/`, { negozio: trasferisci.negozio })
+      toast.success(data.detail); setTrasferisci(null); carica()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Trasferimento non riuscito.') }
   }
 
   const elencoAnteprima = (titolo, righe, colore, extra) => righe.length > 0 && (
@@ -158,13 +173,19 @@ export default function RetailAssistant({ disattivati = false }) {
         <div className="card" style={{ padding: 14, marginBottom: 14 }}>
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Aggiungi Retail Assistant{dati?.negozio ? ` a ${dati.negozio.nome}` : ''}</div>
           <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 6 }}>
-            Copia da Excel le colonne <b>Cognome</b> e <b>Nome</b> e incollale qui (una persona per riga). Prima vedi l'anteprima, poi confermi.
+            Copia da Excel le colonne <b>Cognome</b> e <b>Nome</b> e incollale qui (una persona per riga). Se vuoi, aggiungi una terza
+            colonna <b>Mansione</b> (es. Stockroom, Cashoffice, Visual, Tills, D11, oppure il job title RA_STOCK, RA_CASH…).
+            Prima vedi l'anteprima, poi confermi.
           </div>
-          <textarea className="form-control" rows={8} value={incolla} placeholder={'Rossi\tMaria\nBianchi\tLuca'}
+          <textarea className="form-control" rows={8} value={incolla} placeholder={'Rossi\tMaria\tRA_STOCK\nBianchi\tLuca'}
             onChange={e => { setIncolla(e.target.value); setAnteprima(null) }} style={{ fontFamily: 'monospace', fontSize: 12.5 }} />
           {anteprima && (
             <div style={{ marginTop: 8 }}>
-              {elencoAnteprima('✅ Da creare', anteprima.da_creare, '#065F46', r => r.anche_in && <span style={{ color: '#B45309' }}> · omonimo in {r.anche_in}</span>)}
+              {elencoAnteprima('✅ Da creare', anteprima.da_creare, '#065F46', r => <>
+                {r.mansione && <span style={{ color: '#2563EB' }}> · {r.mansione}</span>}
+                {r.mansione_sconosciuta && <span style={{ color: '#B91C1C' }}> · mansione «{r.mansione_sconosciuta}» non riconosciuta (creato senza)</span>}
+                {r.anche_in && <span style={{ color: '#B45309' }}> · omonimo in {r.anche_in}</span>}
+              </>)}
               {elencoAnteprima('⚠️ Già presenti nel negozio (saltati)', anteprima.gia_presenti, '#B45309', r => r.ruolo && <span style={{ color: '#6B7280' }}> · {r.ruolo}</span>)}
               {elencoAnteprima('❌ Righe non valide (saltate)', anteprima.non_valide, '#B91C1C', r => <span style={{ color: '#6B7280' }}> · {r.motivo}</span>)}
             </div>
@@ -178,10 +199,38 @@ export default function RetailAssistant({ disattivati = false }) {
         </div>
       )}
 
+      {modifica && (
+        <Modal title="Correggi il nome" onClose={() => setModifica(null)}>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <label className="form-label">Cognome<input className="form-control" value={modifica.cognome} onChange={e => setModifica(m => ({ ...m, cognome: e.target.value }))} /></label>
+            <label className="form-label">Nome<input className="form-control" value={modifica.nome} onChange={e => setModifica(m => ({ ...m, nome: e.target.value }))} /></label>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn btn-ghost" onClick={() => setModifica(null)}>Annulla</button>
+              <button className="btn btn-primary" disabled={!modifica.cognome.trim() || !modifica.nome.trim()} onClick={salvaModifica}>Salva</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {trasferisci && (
+        <Modal title={`Trasferisci ${trasferisci.persona.cognome} ${trasferisci.persona.nome}`} onClose={() => setTrasferisci(null)}>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ fontSize: 13, color: '#6B7280' }}>La persona passa al nuovo negozio con tutta la sua formazione EHS e le mansioni. Non serve l'approvazione dell'Admin.</div>
+            <select className="form-control" value={trasferisci.negozio} onChange={e => setTrasferisci(t => ({ ...t, negozio: e.target.value }))}>
+              <option value="">— Scegli il negozio di destinazione —</option>
+              {stores.filter(st => st.id !== trasferisci.persona.store).map(st => <option key={st.id} value={st.id}>{st.nome}</option>)}
+            </select>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button className="btn btn-ghost" onClick={() => setTrasferisci(null)}>Annulla</button>
+              <button className="btn btn-primary" disabled={!trasferisci.negozio} onClick={confermaTrasferimento}>Trasferisci</button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {!dati ? <div className="loading-center"><div className="spinner" /></div> : (
         <div className="table-container">
           <table>
-            <thead><tr><th>Cognome</th><th>Nome</th><th>Mansioni</th><th style={{ width: 110 }} /></tr></thead>
+            <thead><tr><th>Cognome</th><th>Nome</th><th>Mansioni</th><th style={{ width: 260 }} /></tr></thead>
             <tbody>
               {persone.length === 0 && <tr><td colSpan={4} style={{ color: '#9CA3AF' }}>Nessun Retail Assistant{disattivati ? ' disattivato' : ''}.</td></tr>}
               {persone.map(p => (
@@ -189,7 +238,11 @@ export default function RetailAssistant({ disattivati = false }) {
                   <td>{p.cognome}</td><td>{p.nome}</td>
                   <td><CellaMansioni key={p.mansioni_ids.join()} persona={p} mansioni={mansioni} modificabile={!disattivati && p.attivo}
                     onSalvato={(id, ids, nomi) => setDati(d => ({ ...d, persone: d.persone.map(x => (x.id === id ? { ...x, mansioni_ids: ids, mansioni: nomi } : x)) }))} /></td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {p.attivo && <>
+                      <button className="btn btn-ghost btn-sm" title="Correggi cognome e nome" onClick={() => setModifica({ persona: p, cognome: p.cognome, nome: p.nome })}>✏️</button>{' '}
+                      <button className="btn btn-ghost btn-sm" title="Trasferisci in un altro negozio" onClick={() => setTrasferisci({ persona: p, negozio: '' })}>⇄ Trasferisci</button>{' '}
+                    </>}
                     {p.attivo
                       ? <button className="btn btn-ghost btn-sm" onClick={() => cambiaStato(p, false)} title="Disattiva">🗑️ Disattiva</button>
                       : <button className="btn btn-ghost btn-sm" onClick={() => cambiaStato(p, true)}>↩ Riattiva</button>}
