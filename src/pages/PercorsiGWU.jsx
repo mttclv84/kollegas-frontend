@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import SchedaPercorso from '../components/gwu/SchedaPercorso'
 import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
+import FullListGWU from '../components/gwu/FullListGWU'
 import { origineBreve } from '../utils/regioni'
 import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto } from '../utils/gwu'
 
@@ -420,7 +421,7 @@ function Accessi() {
   )
 }
 
-export default function PercorsiGWU({ storico = false }) {
+export default function PercorsiGWU({ fullList = false }) {
   const [aggiorna, setAggiorna] = useState(0)
   const accesso = useAccessoGwu(aggiorna)
   const { user } = useAuth()
@@ -432,7 +433,8 @@ export default function PercorsiGWU({ storico = false }) {
   }, [accesso?.sezione])
 
   if (accesso === null) return <div className="loading-center"><div className="spinner" /></div>
-  if (!accesso.sezione) return <Navigate to={accesso.destinazioni ? '/gwu/destinazioni' : '/'} replace />
+  // Full list: anche Area Manager e HO, in sola consultazione.
+  if (fullList ? !accesso.full_list : !accesso.sezione) return <Navigate to={accesso.destinazioni ? '/gwu/destinazioni' : '/'} replace />
 
   const admin = user?.livello_accesso === 'admin'
   const inAttesa = accesso.sblocchi_in_attesa || 0
@@ -443,8 +445,8 @@ export default function PercorsiGWU({ storico = false }) {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <h1 className="page-title" style={{ margin: 0 }}>{storico ? 'Storico GWU RA-TM' : 'Percorsi GWU RA-TM'}</h1>
-        {accesso.link_sharepoint && (
+        <h1 className="page-title" style={{ margin: 0 }}>{fullList ? 'Full list GWU RA-TM' : 'Percorsi GWU RA-TM'}</h1>
+        {!fullList && accesso.link_sharepoint && (
           <a className="btn btn-secondary" href={accesso.link_sharepoint} target="_blank" rel="noopener noreferrer">📁 Motivi di uscita (SharePoint)</a>
         )}
       </div>
@@ -452,25 +454,25 @@ export default function PercorsiGWU({ storico = false }) {
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
         nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#6B7280' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.
       </p>
-      {storico ? (
+      {fullList ? (
         <>
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
-            Sola consultazione: chi ha iniziato il percorso da più di 12 mesi, qualunque sia l'esito. Clicca una persona per vedere
-            come è proseguito il suo profilo (cambi di ruolo e negozio da Gestione Account); <strong style={{ color: '#059669' }}>↑</strong> = cresciuta dopo il percorso. L'account Kollegas resta attivo finché non viene
-            disattivato a mano, come per tutti: in quel caso accanto al nome compare <strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4 }}>DIS</strong> (profilo disattivato).
+            Sola consultazione: tutte le edizioni, anche quelle in corso. Usa i filtri per una ricerca mirata. Clicca una persona per vedere
+            come è proseguito il suo profilo (cambi di ruolo e negozio); <strong style={{ color: '#059669' }}>↑</strong> = cresciuta dopo il percorso;
+            <strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4, marginLeft: 4 }}>DIS</strong> = profilo disattivato.
           </p>
-          <Elenco negozi={negozi} puoEliminare={admin} storico />
+          <FullListGWU excel={!!accesso.excel_full_list} />
         </>
       ) : (
         <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>
           {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
         </div>
       )}
-      {!storico && tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
-      {!storico && tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
-      {!storico && tab === 'destinazioni' && <TabellaDestinazioni admin={admin} onCambio={aggiornaContatori} />}
-      {!storico && tab === 'sblocchi' && <Sblocchi admin={admin} onCambio={aggiornaContatori} />}
-      {!storico && tab === 'accessi' && admin && <><RichiesteResetPin /><Accessi /></>}
+      {!fullList && tab === 'elenco' && <Elenco negozi={negozi} puoEliminare={admin} />}
+      {!fullList && tab === 'esiti' && <RichiestaEsiti negozi={negozi} />}
+      {!fullList && tab === 'destinazioni' && <TabellaDestinazioni admin={admin} onCambio={aggiornaContatori} />}
+      {!fullList && tab === 'sblocchi' && <Sblocchi admin={admin} onCambio={aggiornaContatori} />}
+      {!fullList && tab === 'accessi' && admin && <><RichiesteResetPin /><Accessi /></>}
     </div>
   )
 }

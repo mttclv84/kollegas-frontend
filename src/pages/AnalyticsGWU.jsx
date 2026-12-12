@@ -427,7 +427,7 @@ function ChiVede() {
       {aperto && (
         <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {dati.abilitati.length === 0 && <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>Per ora la vedi solo tu.</span>}
+            {dati.abilitati.length === 0 && <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>Oltre a te la vedono sempre Area Manager e HO (sola consultazione).</span>}
             {dati.abilitati.map(u => (
               <button key={u.id} className="viz-chip" title={`${u.email} · togli l'accesso`} onClick={() => cambia(u, false)}>{u.nome_completo} ✕</button>
             ))}
