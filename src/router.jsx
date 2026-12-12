@@ -18,6 +18,7 @@ import GestioneRuoli from './pages/GestioneRuoli'
 import Completamento from './pages/Completamento'
 import Development from './pages/Development'
 import AuditLog from './pages/AuditLog'
+import ComunicazioniEmail from './pages/ComunicazioniEmail'
 import GestioneAree from './pages/GestioneAree'
 import EccezioniCalendario from './pages/EccezioniCalendario'
 import Stats from './pages/Stats'
@@ -93,6 +94,7 @@ export const router = createBrowserRouter([
       { path: 'completamento', element: <Completamento /> },
       { path: 'development', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area']}><Development /></ProtectedRoute> },
       { path: 'audit', element: <ProtectedRoute roles={['admin']}><AuditLog /></ProtectedRoute> },
+      { path: 'comunicazioni', element: <ProtectedRoute roles={['admin']}><ComunicazioniEmail /></ProtectedRoute> },
       { path: 'stats', element: <ProtectedRoute roles={['admin','ho','area']}><Stats /></ProtectedRoute> },
       { path: 'ehs/stats', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs']}><StatsEHS /></ProtectedRoute></PinGate> },
       { path: 'richieste', element: <ProtectedRoute roles={['admin','ho']}><RichiesteModifica ambito="altro" /></ProtectedRoute> },

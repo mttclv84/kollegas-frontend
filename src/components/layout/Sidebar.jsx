@@ -77,6 +77,7 @@ const NAV_ITEMS = [
   { to: '/richieste',        label: 'Richieste di Modifica', icon: '🔔', roles: ['admin', 'ho'], alertBadge: true },
   { to: '/richieste-password', label: 'Richieste reset password', icon: '🔑', roles: ['admin'], resetBadge: true },
   { to: '/audit',            label: 'Audit Log',              icon: '📋', roles: ['admin'] },
+  { to: '/comunicazioni',    label: 'Comunicazioni email',    icon: '✉️', roles: ['admin'] },
   { to: '/guida',            label: 'Guida',                  icon: '📘', roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'] },
   { to: '/assistenza',       label: 'Assistenza',             icon: '🛟', roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'], assistenzaBadge: true },
   // Admin EHS ha solo le Stats EHS (gruppo EHS), che non si sommano a queste.
