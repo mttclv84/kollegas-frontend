@@ -118,7 +118,8 @@ export const router = createBrowserRouter([
       { path: 'gwu/full-list', element: <PinGate><PercorsiGWU fullList key="full-list" /></PinGate> },
       { path: 'gwu/storico', element: <Navigate to="/gwu/full-list" replace /> },
       { path: 'gwu/valutazioni', element: <PinGate><ValutazioniGWU key="valutazioni" /></PinGate> },
-      { path: 'gwu/valutazioni/storico', element: <PinGate><ValutazioniGWU storico key="valutazioni-storico" /></PinGate> },
+      // BP e SM (13/12/2026): al posto dello Storico GWU c'è la Full list (solo le persone partite dal proprio negozio).
+      { path: 'gwu/valutazioni/storico', element: <Navigate to="/gwu/full-list" replace /> },
       { path: 'retail-assistant', element: <ProtectedRoute roles={['admin','admin_ehs','store']}><RetailAssistant key="ra" /></ProtectedRoute> },
       { path: 'ehs/retail-assistant', element: <Navigate to="/retail-assistant" replace /> },
       { path: 'gwu/analytics', element: <PinGate><AnalyticsGWU /></PinGate> },

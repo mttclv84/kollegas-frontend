@@ -53,9 +53,8 @@ const NAV_ITEMS = [
       { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione', gwuBadge: true },
       { to: '/gwu/full-list',    label: 'Full list GWU',      icon: '🗂️', gwu: 'full_list' },
       { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
-      // P&C BP: le persone partite dai propri negozi (valutazioni e storico).
+      // P&C BP e SM: valutazioni delle persone partite dal negozio scelto; Full list e Analytics solo di quel negozio.
       { to: '/gwu/valutazioni',         label: 'Valutazioni GWU', icon: '📝', gwu: 'bp' },
-      { to: '/gwu/valutazioni/storico', label: 'Storico GWU',     icon: '🗄️', gwu: 'bp_storico' },
       // Analytics: Admin, Area Manager, HO e le persone che l'Admin aggiunge (sola consultazione).
       { to: '/gwu/analytics', label: 'Analytics GWU', icon: '📊', gwu: 'analytics' },
     ],
@@ -119,7 +118,6 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     if (voce?.gwu === 'full_list') return !!accessoGwu?.full_list
     if (voce?.gwu === 'solo_destinazioni') return !!accessoGwu?.destinazioni && !accessoGwu?.sezione
     if (voce?.gwu === 'bp') return !!accessoGwu?.valutazioni
-    if (voce?.gwu === 'bp_storico') return !!accessoGwu?.valutazioni && !accessoGwu?.sezione
     if (voce?.gwu === 'analytics') return !!accessoGwu?.analytics
     return puo(roles)
   }
