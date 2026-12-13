@@ -210,7 +210,9 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
   const { user, can, visualizzaCome } = useAuth()
   const canAdmin = can(['admin', 'ho'])
   const isStore = can(['store'])
-  const livelliDisponibili = LIVELLI_PER_RUOLO[user?.livello_accesso] || LIVELLI_PER_RUOLO.store
+  // Store e People&Culture nascono solo da Gestione Store: qui non si possono scegliere.
+  const livelliDisponibili = (LIVELLI_PER_RUOLO[user?.livello_accesso] || LIVELLI_PER_RUOLO.store)
+    .filter(l => !ACCOUNT_NEGOZIO.includes(l.value))
 
   const [utenti, setUtenti] = useState([])
   const [stores, setStores] = useState([])
