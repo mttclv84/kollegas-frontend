@@ -10,7 +10,7 @@ import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
 import FullListGWU from '../components/gwu/FullListGWU'
 import { origineBreve } from '../utils/regioni'
-import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto, inValutazione } from '../utils/gwu'
+import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto, inValutazione, destinazioneInDefinizione, IN_DEFINIZIONE } from '../utils/gwu'
 
 const stileTab = (attiva) => ({
   padding: '7px 14px', borderRadius: 8, border: '1px solid', fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -191,7 +191,9 @@ function Elenco({ negozi, puoEliminare, storico = false }) {
                 )}
                 <td>{dataBreve(r.data_nomina)}</td>
                 <td title={preferenzaTesto(r)}>{preferenzaBreve(r)}</td>
-                <td title={r.store_destinazione_nome} style={{ fontWeight: destinazioneInGrassetto(r) ? 700 : 400 }}>{negozioBreve(r.store_destinazione_nome)}</td>
+                {destinazioneInDefinizione(r)
+                  ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
+                  : <td title={r.store_destinazione_nome} style={{ fontWeight: destinazioneInGrassetto(r) ? 700 : 400 }}>{negozioBreve(r.store_destinazione_nome)}</td>}
                 <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
                   style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                   {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}

@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { NomeGWU, Provenienza, RuoloGWU } from './NomeGWU'
 import CrescitaProfilo from './CrescitaProfilo'
-import { ESITI, FASI, etichetta, inValutazione, negozioBreve, preferenzaTesto, scaricaExcel } from '../../utils/gwu'
+import { ESITI, FASI, IN_DEFINIZIONE, destinazioneInDefinizione, etichetta, inValutazione, negozioBreve, preferenzaTesto, scaricaExcel } from '../../utils/gwu'
 
 // Full list GWU: tutte le edizioni, anche quelle in corso. Sola consultazione per tutti
 // (Admin, sezione, Area Manager, HO): nessuna modifica da qui.
@@ -158,7 +158,9 @@ export default function FullListGWU({ excel = false }) {
                   <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
                   <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
                   <td>{dataBreve(r.data_nomina)}</td>
-                  <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>
+                  {destinazioneInDefinizione(r)
+                    ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
+                    : <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>}
                   <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
                     style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                     {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}

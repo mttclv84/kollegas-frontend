@@ -64,6 +64,10 @@ export const inValutazione = (r) => {
   return !!r.data_richiesta_feedback && !!r.scadenza_trasferimento && r.data_richiesta_feedback <= oggi && oggi < r.scadenza_trasferimento
 }
 
+// Colonna Destinazione: nelle edizioni in valutazione, finché il negozio non è scelto, "In definizione".
+export const IN_DEFINIZIONE = 'In definizione'
+export const destinazioneInDefinizione = (r) => inValutazione(r) && !r.store_destinazione_nome
+
 export const etichetta = (elenco, valore) => (elenco.find(([v]) => v === valore) || [null, ''])[1]
 
 export function dataIt(iso) {
