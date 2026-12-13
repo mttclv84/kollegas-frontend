@@ -17,10 +17,11 @@ const NAV_ITEMS = [
     className: 'nav-item-ehs',
     children: [
       // lockedRoles: la voce resta visibile ma con lucchetto e non cliccabile.
-      { to: '/ehs', label: 'EHS Calendar & Aule', icon: <EhsIcon nome="calendario" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
+      // evidenza: rosso scuro pieno, per far risaltare le due voci principali dell'area EHS.
+      { to: '/ehs', label: 'EHS Calendar & Aule', icon: <EhsIcon nome="calendario" />, evidenza: true, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
       { to: '/ehs/fornitori', label: 'Fornitori EHS', icon: <EhsIcon nome="fornitori" />, roles: ['admin', 'admin_ehs', 'ho'] },
       { to: '/ehs/corsi', label: 'Tabella Corsi EHS', icon: <EhsIcon nome="corsi" />, roles: ['admin', 'admin_ehs'] },
-      { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
+      { to: '/ehs/obblighi', label: 'Panel Formazione EHS', icon: <EhsIcon nome="obblighi" />, evidenza: true, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'] },
       { to: '/ehs/stats', label: 'Stats EHS', icon: <EhsIcon nome="stats" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: <EhsIcon nome="archivio" />, roles: ['admin', 'admin_ehs'], archivioBadge: true },
       { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'], inserimentiBadge: true },
@@ -285,7 +286,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                           to={child.to}
                           end={['/', '/gwu', '/gwu/valutazioni'].includes(child.to)}
                           className={({ isActive }) =>
-                            `nav-item nav-child ${isActive ? 'active' : ''}`
+                            `nav-item nav-child ${isActive ? 'active' : ''} ${child.evidenza ? 'nav-ehs-evidenza' : ''}`.trim()
                           }
                           title={collapsed ? child.label : undefined}
                           style={{ position: 'relative' }}
