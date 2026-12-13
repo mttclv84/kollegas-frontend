@@ -5,6 +5,28 @@ import Modal from '../ui/Modal'
 import EHSRichiestaFormModal from './EHSRichiestaFormModal'
 import BadgeLA from '../ui/BadgeLA'
 
+// Intestazioni delle colonne dei corsi: tutte larghe uguali, testo piccolo su una riga.
+// Il nome viene accorciato ("Lavoratori - Rischio basso" → "Lav. Rischio basso"); quello intero
+// compare passando il mouse.
+const LARGHEZZA_COLONNA = 116
+export function nomeColonna(nome) {
+  return (nome || '')
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .replace(/^Lavoratori - /, 'Lav. ')
+    .replace(/Formazione generale/i, 'Generale')
+    .replace(/^Aggiornamento /, 'Agg. ')
+    .replace(/ Livello (\d)/, ' L$1')
+}
+function IntestazioneCorso({ corso }) {
+  return (
+    <th title={corso.nome} style={{ width: LARGHEZZA_COLONNA, minWidth: LARGHEZZA_COLONNA, maxWidth: LARGHEZZA_COLONNA,
+      padding: '7px 4px', textAlign: 'center', fontSize: 10, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+      textTransform: 'none', letterSpacing: 0 }}>
+      {nomeColonna(corso.nome)}
+    </th>
+  )
+}
+
 // Semaforo di un gruppo di persone su un corso:
 // rosso = almeno uno scaduto o non ancora formato (anche se iscritto a un'aula),
 // giallo = tutti formati ma almeno uno in scadenza, verde = tutti formati e validi.
@@ -197,7 +219,7 @@ export function DettaglioNegozio({ negozioId, conAnelli = false, ra = false }) {
             <tr style={{ borderBottom: '2px solid #FCA5A5' }}>
               <th style={{ textAlign: 'left', padding: '7px 8px', minWidth: 180 }}>Persona</th>
               <th style={{ textAlign: 'left', padding: '7px 8px' }}>Ruolo</th>
-              {dati.corsi.map(c => <th key={c.id} style={{ padding: '7px 5px', textAlign: 'center', fontSize: 11 }}>{c.nome}</th>)}
+              {dati.corsi.map(c => <IntestazioneCorso key={c.id} corso={c} />)}
             </tr>
           </thead>
           <tbody>
@@ -258,7 +280,7 @@ function Mappa({ dati, area, onApri }) {
         <thead>
           <tr style={{ borderBottom: '2px solid #FCA5A5' }}>
             <th style={{ textAlign: 'left', padding: '7px 8px', minWidth: 190 }}>Negozio</th>
-            {dati.corsi.map(c => <th key={c.id} style={{ padding: '7px 3px', minWidth: 64, fontSize: 11 }}>{c.nome}</th>)}
+            {dati.corsi.map(c => <IntestazioneCorso key={c.id} corso={c} />)}
           </tr>
         </thead>
         <tbody>

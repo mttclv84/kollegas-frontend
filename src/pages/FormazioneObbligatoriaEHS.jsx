@@ -506,10 +506,11 @@ export default function FormazioneObbligatoriaEHS() {
   return (
     <div className="ehs-section">
       <h1 className="page-title">Panel Formazione EHS</h1>
-      <div className="ehs-tabs" style={{ marginBottom: 16 }}>
+      {/* Schede tutte larghe uguali, testo piccolo su una riga. */}
+      <div className="ehs-tabs" style={{ marginBottom: 16, display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
         {tabs.map(t => (
-          <button key={t.key} className={`ehs-tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}
-            style={{ position: 'relative' }}>
+          <button key={t.key} className={`ehs-tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)} title={t.label}
+            style={{ position: 'relative', fontSize: 12, padding: '7px 8px', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
             {t.label}
             {t.key === 'scadenze' && scadenzeDaPianificare > 0 && (
               <span title="Scadenze entro 45 giorni senza rinnovo pianificato" style={{
