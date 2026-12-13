@@ -74,3 +74,27 @@ export function origineBreve(testo) {
     titolo: citta ? `${citta}${o.regione ? ` (${o.regione})` : ''}` : undefined,
   }
 }
+
+// ── Nati all'estero (13/12/2026): il paese si riconosce da un elenco, così un piccolo comune italiano
+// scritto senza provincia non viene scambiato per estero (resta "n.d.").
+const PAESI = `Albania|Algeria|Angola|Arabia Saudita|Argentina|Armenia|Australia|Austria|Azerbaigian|Bangladesh|Belgio|Benin|
+Bielorussia|Bolivia|Bosnia|Brasile|Bulgaria|Burkina Faso|Camerun|Canada|Capo Verde|Ciad|Cile|Cina|Colombia|Congo|Corea|
+Costa d'Avorio|Costa Rica|Croazia|Cuba|Danimarca|Ecuador|Egitto|El Salvador|Emirati Arabi|Eritrea|Estonia|Etiopia|Filippine|
+Finlandia|Francia|Gambia|Georgia|Germania|Ghana|Giappone|Giordania|Grecia|Guatemala|Guinea|Haiti|Honduras|India|Indonesia|
+Inghilterra|Iran|Iraq|Irlanda|Israele|Kazakistan|Kenya|Kosovo|Lettonia|Libano|Liberia|Libia|Lituania|Lussemburgo|Macedonia|
+Madagascar|Malta|Marocco|Mauritius|Messico|Moldavia|Moldova|Montenegro|Nepal|Nicaragua|Niger|Nigeria|Norvegia|Olanda|Paesi Bassi|
+Pakistan|Palestina|Panama|Paraguay|Perù|Peru|Polonia|Portogallo|Regno Unito|Repubblica Ceca|Repubblica Dominicana|Santo Domingo|
+Romania|Russia|Senegal|Serbia|Siria|Slovacchia|Slovenia|Somalia|Spagna|Sri Lanka|Stati Uniti|USA|Sudafrica|Sudan|Svezia|
+Svizzera|Tanzania|Thailandia|Togo|Tunisia|Turchia|Ucraina|Uganda|Ungheria|Uruguay|Uzbekistan|Venezuela|Vietnam|Zimbabwe`
+  .split('|').map(p => p.trim()).filter(Boolean)
+const PAESI_NORM = PAESI.map(p => [norm(p), p === 'USA' ? 'Stati Uniti' : p === 'Moldova' ? 'Moldavia' : p === 'Peru' ? 'Perù'
+  : p === 'Santo Domingo' ? 'Repubblica Dominicana' : p === 'Inghilterra' ? 'Regno Unito' : p === 'Paesi Bassi' ? 'Olanda' : p])
+
+// Il paese estero scritto nella città di origine ("Bucarest (Romania)", "Romania", "Estero"), altrimenti ''.
+export function paeseEstero(testo) {
+  // Parentesi, virgole e punti non contano: "Bucarest (Romania)" → " bucarest romania ".
+  const t = ` ${norm(testo).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()} `
+  if (!t.trim()) return ''
+  for (const [n, nome] of PAESI_NORM) if (t.includes(` ${n} `)) return nome
+  return /\bestero\b/.test(t) ? 'Estero' : ''
+}

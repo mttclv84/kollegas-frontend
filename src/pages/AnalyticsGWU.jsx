@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { negozioBreve, useAccessoGwu } from '../utils/gwu'
-import { origine, regioneDi } from '../utils/regioni'
+import { origine, paeseEstero, regioneDi } from '../utils/regioni'
 import { MAPPA_W, MAPPA_H, REGIONI_SVG } from '../utils/italiaSvg'
 import './AnalyticsGWU.css'
 
@@ -36,7 +36,13 @@ const mesiTra = (da, a) => { const x = new Date(da), y = new Date(a); return (y.
 const chiaveEsito = (r) => (r.esito_finale === 'positivo' ? 'positivo' : NEGATIVI.includes(r.esito_finale) ? r.esito_finale : 'in_corso')
 const concluso = (r) => r.esito_finale === 'positivo' || NEGATIVI.includes(r.esito_finale)
 const regionePartenza = (r) => regioneDi(r.provincia_partenza) || ''
-const regioneOrigine = (r) => { const o = origine(r.citta_origine); return regioneDi(o.regione) || '' }
+// Chi è nato all'estero (paese riconosciuto nella città di origine) va nel "mondo" accanto all'Italia (13/12/2026).
+const ESTERO = 'Estero'
+const regioneOrigine = (r) => {
+  const reg = regioneDi(origine(r.citta_origine).regione)
+  if (reg) return reg
+  return paeseEstero(r.citta_origine) ? ESTERO : ''
+}
 
 function categoriaCrescita(r) {
   if (!r.ha_profilo || !r.utente_attivo) return 'uscito'
@@ -223,10 +229,12 @@ function EsitiPerEdizione({ righe: tutteRighe, tip, onEdizione, edizioneScelta }
 }
 
 // ── 4a. Negozi di partenza: tasso di successo (con INT ed EST nel dettaglio) ──
-function Negozi({ righe, tip, onNegozio, negozioScelto }) {
+// BP e SM (13/12/2026): "confronto" sono i percorsi di tutti i negozi (senza dati personali), con il proprio evidenziato.
+function Negozi({ righe, tip, onNegozio, negozioScelto, confronto, mioNegozio }) {
+  const base = confronto || righe
   const negozi = useMemo(() => {
     const m = new Map()
-    for (const r of righe) {
+    for (const r of base) {
       if (!r.store_partenza) continue
       if (!m.has(r.store_partenza)) m.set(r.store_partenza, { nome: r.store_partenza, tot: 0, conclusi: 0, positivi: 0, in_corso: 0, lista: [] })
       const g = m.get(r.store_partenza)
@@ -234,11 +242,12 @@ function Negozi({ righe, tip, onNegozio, negozioScelto }) {
       if (concluso(r)) { g.conclusi += 1; if (r.esito_finale === 'positivo') g.positivi += 1 } else g.in_corso += 1
     }
     return [...m.values()].map(g => ({ ...g, tasso: pct(g.positivi, g.conclusi) })).sort((a, b) => b.tasso - a.tasso || b.conclusi - a.conclusi)
-  }, [righe])
+  }, [base])
   const riga = 17, x0 = 84, W = 440, larg = W - x0 - 72
   const conta = (lista, k) => { const c = lista.filter(r => r.provenienza === k && concluso(r)); return [c.filter(r => r.esito_finale === 'positivo').length, c.length] }
   return (
-    <Card titolo="Successo per negozio di partenza" sotto="Positivi sui percorsi conclusi · clicca per filtrare"
+    <Card titolo="Successo per negozio di partenza"
+      sotto={confronto ? <>Positivi sui percorsi conclusi · tutti i negozi a confronto, <b>il tuo è evidenziato</b></> : 'Positivi sui percorsi conclusi · clicca per filtrare'}
       tabella={<table className="viz-tabella"><thead><tr><th>Negozio</th><th>Conclusi</th><th>Tasso</th><th>INT</th><th>EST</th><th>In corso</th></tr></thead>
         <tbody>{negozi.map(g => { const [pi, ci] = conta(g.lista, 'INT'), [pe, ce] = conta(g.lista, 'EST'); return <tr key={g.nome}><td>{g.nome}</td><td>{g.conclusi}</td><td>{g.tasso}%</td><td>{ci ? `${pct(pi, ci)}%` : '—'}</td><td>{ce ? `${pct(pe, ce)}%` : '—'}</td><td>{g.in_corso}</td></tr> })}</tbody></table>}>
       <div style={{ maxHeight: 330, overflowY: 'auto' }}>
@@ -246,15 +255,16 @@ function Negozi({ righe, tip, onNegozio, negozioScelto }) {
           {[0, 50, 100].map(t => <line key={t} x1={x0 + (t / 100) * larg} x2={x0 + (t / 100) * larg} y1={0} y2={negozi.length * riga} stroke={t ? 'var(--grid)' : 'var(--baseline)'} />)}
           {negozi.map((g, i) => {
             const y = i * riga, w = Math.max((g.tasso / 100) * larg, g.conclusi ? 2 : 0)
-            const attenuato = negozioScelto && negozioScelto !== g.nome
+            const mio = confronto && g.nome === mioNegozio
+            const attenuato = !confronto && negozioScelto && negozioScelto !== g.nome
             const [pi, ci] = conta(g.lista, 'INT'), [pe, ce] = conta(g.lista, 'EST')
             return (
-              <g key={g.nome} className={`viz-hit${attenuato ? ' viz-attenuato' : ''}`} tabIndex={0} onClick={() => onNegozio(g.nome)}
+              <g key={g.nome} className={`viz-hit${attenuato ? ' viz-attenuato' : ''}`} tabIndex={0} onClick={() => !confronto && onNegozio(g.nome)}
                 onMouseMove={e => tip.mostra(e, <><b>{g.nome}</b><br />Successo: {g.tasso}% ({g.positivi} su {g.conclusi})<br /><i style={{ background: '#257de0' }} />INT: {ci ? `${pct(pi, ci)}% (${pi} su ${ci})` : '—'}<br /><i style={{ background: '#f47230' }} />EST: {ce ? `${pct(pe, ce)}% (${pe} su ${ce})` : '—'}<br />{g.in_corso} ancora in corso</>)}
                 onMouseLeave={tip.nascondi}>
-                <rect x={0} y={y} width={W} height={riga} fill="transparent" />
-                <text x={x0 - 6} y={y + riga / 2 + 3.5} textAnchor="end" fontSize="10.5" fill="var(--text-primary)">{negozioBreve(g.nome)}</text>
-                <rect className="viz-mark" x={x0} y={y + 4} width={w} height={riga - 8} rx={3} fill="#257de0" />
+                <rect x={0} y={y} width={W} height={riga} fill={mio ? '#FEF3C7' : 'transparent'} rx={mio ? 3 : 0} />
+                <text x={x0 - 6} y={y + riga / 2 + 3.5} textAnchor="end" fontSize="10.5" fontWeight={mio ? 800 : 400} fill="var(--text-primary)">{mio ? '★ ' : ''}{negozioBreve(g.nome)}</text>
+                <rect className="viz-mark" x={x0} y={y + 4} width={w} height={riga - 8} rx={3} fill={confronto && !mio ? '#9dc8f7' : mio ? '#f47230' : '#257de0'} />
                 <text x={x0 + w + 5} y={y + riga / 2 + 3.5} fontSize="10.5" fontWeight="700" fill="var(--text-primary)">{g.conclusi ? `${g.tasso}%` : '—'}</text>
                 <text x={x0 + w + 36} y={y + riga / 2 + 3.5} fontSize="9.5" fill="var(--text-secondary)">n={g.conclusi}</text>
               </g>
@@ -280,8 +290,9 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
       const reg = modo === 'origine' ? regioneOrigine(r) : regionePartenza(r)
       if (!reg) continue
       conReg += 1
-      m[reg] = m[reg] || { tot: 0, conclusi: 0, positivi: 0 }
+      m[reg] = m[reg] || { tot: 0, conclusi: 0, positivi: 0, paesi: {} }
       m[reg].tot += 1
+      if (reg === ESTERO) { const p = paeseEstero(r.citta_origine); m[reg].paesi[p] = (m[reg].paesi[p] || 0) + 1 }
       if (concluso(r)) { m[reg].conclusi += 1; if (r.esito_finale === 'positivo') m[reg].positivi += 1 }
     }
     return { ...p, dati: m, conReg, senza: tot - conReg }
@@ -292,10 +303,41 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
   const passo = (v) => (v == null ? -1 : Math.min(RAMPA_MAPPA.length - 1, Math.round((v / max) * (RAMPA_MAPPA.length - 1))))
   const regioni = [...new Set(gruppi.flatMap(g => Object.keys(g.dati)))]
   const cella = (g, reg) => { const d = g.dati[reg]; return d ? `${d.tot} · ${pct(d.tot, g.conReg)}% · ${d.conclusi ? `${pct(d.positivi, d.conclusi)}% pos` : '—'}` : '—' }
+  // Il "mondo" accanto all'Italia: tutti i nati all'estero del gruppo, colorati con la stessa scala delle regioni.
+  const mondo = (g) => {
+    const d = g.dati[ESTERO], v = valore(g, d), s = passo(v)
+    const colore = s < 0 ? '#eef0f3' : RAMPA_MAPPA[s]
+    const paesi = d ? Object.entries(d.paesi).sort((a, b) => b[1] - a[1]) : []
+    const attenuato = regioneScelta && regioneScelta !== ESTERO
+    return (
+      <div style={{ width: 92, flexShrink: 0, textAlign: 'center', alignSelf: 'center' }}>
+        <svg viewBox="-2 -2 84 84" width="84" role="img" aria-label={`Nati all'estero, ${g.label}`}
+          className={`viz-regione${attenuato ? ' viz-attenuato' : ''}${regioneScelta === ESTERO ? ' scelta' : ''}`}
+          style={{ cursor: d ? 'pointer' : 'default', overflow: 'visible' }} tabIndex={0} onClick={() => d && onRegione(ESTERO)}
+          onMouseMove={e => tip.mostra(e, <><b>Nati all'estero</b> · {g.k}<br />{d ? <>{d.tot} persone · {pct(d.tot, g.conReg)}% degli {g.k}<br />
+            {d.conclusi ? `${pct(d.positivi, d.conclusi)}% positivi sui ${d.conclusi} conclusi` : 'nessun percorso concluso'}<br />
+            {paesi.slice(0, 8).map(([p, n]) => <span key={p}>{p}: {n}<br /></span>)}</> : 'nessuna persona'}</>)}
+          onMouseLeave={tip.nascondi}>
+          <g filter="url(#ombra-it)">
+            <circle cx="40" cy="40" r="38" fill={colore} stroke="#fff" strokeWidth="1.5" />
+          </g>
+          <g fill="none" stroke={s >= 4 ? 'rgba(255,255,255,0.55)' : 'rgba(14,61,126,0.35)'} strokeWidth="1.2" pointerEvents="none">
+            <ellipse cx="40" cy="40" rx="16" ry="38" /><ellipse cx="40" cy="40" rx="30" ry="38" /><line x1="40" y1="2" x2="40" y2="78" />
+            <line x1="2" y1="40" x2="78" y2="40" /><path d="M8 22 Q40 30 72 22" /><path d="M8 58 Q40 50 72 58" />
+          </g>
+          {v != null && <text x="40" y="44" textAnchor="middle" fontSize="13" fontWeight="700" pointerEvents="none"
+            fill={s >= 4 ? '#fff' : '#0e3d7e'} stroke={s >= 4 ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="2" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>}
+        </svg>
+        <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>Estero</div>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{d ? `${d.tot} persone` : 'nessuno'}</div>
+      </div>
+    )
+  }
   const piantina = (g) => (
-    <div key={g.k} style={{ flex: '1 1 300px', maxWidth: 440, minWidth: 0 }}>
+    <div key={g.k} style={{ flex: '1 1 300px', maxWidth: modo === 'origine' ? 540 : 440, minWidth: 0 }}>
       <div style={{ fontSize: 13.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}><i style={{ width: 11, height: 11, borderRadius: 2, background: g.colore, display: 'inline-block' }} />{g.label}</div>
-      <svg viewBox={`-4 -4 ${MAPPA_W + 8} ${MAPPA_H + 8}`} width="100%" role="img" aria-label={`Piantina dell'Italia, ${g.label}`}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      <svg viewBox={`-4 -4 ${MAPPA_W + 8} ${MAPPA_H + 8}`} width="100%" style={{ flex: 1, minWidth: 0 }} role="img" aria-label={`Piantina dell'Italia, ${g.label}`}>
         <g filter="url(#ombra-it)">
           {REGIONI_SVG.map(reg => {
             const d = g.dati[reg.nome], v = valore(g, d), s = passo(v)
@@ -317,7 +359,11 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
             fill={scuro ? '#fff' : '#0e3d7e'} stroke={scuro ? 'none' : 'rgba(255,255,255,0.85)'} strokeWidth="1.6" paintOrder="stroke">{v === 0 && metrica === 'quota' ? '<1' : v}%</text>
         })}
       </svg>
-      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{g.conReg} con regione{g.senza > 0 && ` · ${g.senza} senza${modo === 'origine' ? ' (estero o n.d.)' : ''}`}</div>
+      {modo === 'origine' && mondo(g)}
+      </div>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+        {modo === 'origine' ? `${g.conReg} con origine nota` : `${g.conReg} con regione`}{g.senza > 0 && ` · ${g.senza} senza${modo === 'origine' ? ' (n.d.)' : ''}`}
+      </div>
     </div>
   )
   return (
@@ -475,6 +521,11 @@ export default function AnalyticsGWU() {
     && (!filtri.regione || (modoMappa === 'origine' ? regioneOrigine(r) : regionePartenza(r)) === filtri.regione)
   ), [tutte, filtri, modoMappa])
 
+  const confronto = useMemo(() => (dati?.confronto_negozi ? dati.confronto_negozi.filter(r =>
+    (!filtri.fy || r.fy === filtri.fy) && (!filtri.edizione || r.edizione === filtri.edizione)
+    && (!filtri.provenienza || r.provenienza === filtri.provenienza) && (!filtri.ruolo || r.ruolo_target === filtri.ruolo)
+  ) : null), [dati, filtri])
+
   if (accesso && !accesso.analytics) return <Navigate to="/" replace />
   if (!dati) return <div className="loading-center"><div className="spinner" /></div>
 
@@ -504,7 +555,8 @@ export default function AnalyticsGWU() {
         <Mappa righe={righe} tip={tip} modo={modoMappa} setModo={(m) => { setModoMappa(m); setFiltri(f => ({ ...f, regione: '' })) }}
           regioneScelta={filtri.regione} onRegione={(reg) => imposta('regione', reg)} />
         <EsitiPerEdizione righe={righe} tip={tip} edizioneScelta={filtri.edizione} onEdizione={(e) => imposta('edizione', e)} />
-        <Negozi righe={righe} tip={tip} negozioScelto={filtri.negozio} onNegozio={(n) => imposta('negozio', n)} />
+        <Negozi righe={righe} tip={tip} negozioScelto={filtri.negozio} onNegozio={(n) => imposta('negozio', n)}
+          confronto={confronto} mioNegozio={dati.mio_negozio} />
         <Crescita righe={righe} oggi={dati.oggi} tip={tip} />
       </div>
       {tip.elemento}
