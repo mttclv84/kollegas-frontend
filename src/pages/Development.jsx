@@ -186,9 +186,12 @@ export default function Development() {
   useEffect(() => {
     api.get('/ruoli/').then(({ data }) => setRuoli(data.results || data))
     api.get('/stores/').then(({ data }) => {
-      const list = (data.results || data).slice().sort((a, b) => {
-        return (parseInt(a.codice_store) || 9999) - (parseInt(b.codice_store) || 9999)
-      })
+      // Le persone del Regional Office 979 le vede solo l'Admin: per gli altri il negozio non è tra le scelte.
+      const list = (data.results || data)
+        .filter(s => can(['admin']) || String(s.codice_store) !== '979')
+        .sort((a, b) => {
+          return (parseInt(a.codice_store) || 9999) - (parseInt(b.codice_store) || 9999)
+        })
       setStores(list)
     })
     if (ospite) doSearch(filters)
