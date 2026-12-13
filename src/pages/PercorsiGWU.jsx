@@ -10,7 +10,7 @@ import CrescitaProfilo from '../components/gwu/CrescitaProfilo'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
 import FullListGWU from '../components/gwu/FullListGWU'
 import { origineBreve } from '../utils/regioni'
-import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto } from '../utils/gwu'
+import { ESITI, FASI, dataIt, etichetta, negozioBreve, preferenzaTesto, scaricaExcel, svuotaCacheGwu, useAccessoGwu, destinazioneInGrassetto, inValutazione } from '../utils/gwu'
 
 const stileTab = (attiva) => ({
   padding: '7px 14px', borderRadius: 8, border: '1px solid', fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -19,13 +19,6 @@ const stileTab = (attiva) => ({
 
 // Versione corta per la tabella compatta (tutto su una riga); il testo intero è nel tooltip.
 const FASI_BREVI = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
-// Freccia per l'Admin: edizione nella fase di valutazione e inserimento dei negozi
-// (da 40 giorni prima della nomina fino alla scadenza del trasferimento).
-const oggiLocale = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const inValutazione = (r) => {
-  const oggi = oggiLocale()
-  return !!r.data_richiesta_feedback && !!r.scadenza_trasferimento && r.data_richiesta_feedback <= oggi && oggi < r.scadenza_trasferimento
-}
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
 const PREF_BREVE = { nord: 'Nord', centro_sud: 'CentroSud', nazionale: 'Nazionale' }
 // Storico: ha un ruolo diverso da quelli del percorso (cresciuto dopo, da Gestione Account).
@@ -459,6 +452,7 @@ export default function PercorsiGWU({ fullList = false }) {
           {/* Legenda dei simboli della Full list. */}
           <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <span><strong style={{ color: '#6B7280' }}>*</strong> VM</span>
+            <span><strong style={{ color: '#DC2626' }}>➤</strong> edizione in valutazione e inserimento negozi</span>
             <span><strong style={{ color: '#059669' }}>↑</strong> cresciuta dopo il percorso</span>
             <span><strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4, fontSize: 10 }}>DIS</strong> profilo disattivato</span>
           </p>

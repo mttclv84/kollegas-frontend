@@ -56,6 +56,14 @@ export const FASI = {
   uscito: ['Uscito', 'badge-danger'],
 }
 
+// Edizione nella fase di valutazione e inserimento dei negozi (da 40 giorni prima della nomina
+// fino alla scadenza del trasferimento): freccia ➤ rossa accanto all'edizione.
+const oggiLocale = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export const inValutazione = (r) => {
+  const oggi = oggiLocale()
+  return !!r.data_richiesta_feedback && !!r.scadenza_trasferimento && r.data_richiesta_feedback <= oggi && oggi < r.scadenza_trasferimento
+}
+
 export const etichetta = (elenco, valore) => (elenco.find(([v]) => v === valore) || [null, ''])[1]
 
 export function dataIt(iso) {

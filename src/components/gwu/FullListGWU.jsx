@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { NomeGWU, Provenienza, RuoloGWU } from './NomeGWU'
 import CrescitaProfilo from './CrescitaProfilo'
-import { ESITI, FASI, etichetta, negozioBreve, preferenzaTesto, scaricaExcel } from '../../utils/gwu'
+import { ESITI, FASI, etichetta, inValutazione, negozioBreve, preferenzaTesto, scaricaExcel } from '../../utils/gwu'
 
 // Full list GWU: tutte le edizioni, anche quelle in corso. Sola consultazione per tutti
 // (Admin, sezione, Area Manager, HO): nessuna modifica da qui.
@@ -143,7 +143,13 @@ export default function FullListGWU({ excel = false }) {
                   title={preferenzaTesto(r) ? `Preferenza: ${preferenzaTesto(r)}` : undefined}>
                   <NomeGWU r={r} avvisoDisattivato />
                   <td>{r.fy}</td>
-                  <td>{r.edizione}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {inValutazione(r) && (
+                      <span title={`Edizione in valutazione e inserimento negozi: dal ${dataBreve(r.data_richiesta_feedback)} al ${dataBreve(r.scadenza_trasferimento)}`}
+                        style={{ color: '#DC2626', fontWeight: 900, marginRight: 3 }}>➤</span>
+                    )}
+                    {r.edizione}
+                  </td>
                   <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
                   <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
                   <td>{dataBreve(r.data_start)}</td>
