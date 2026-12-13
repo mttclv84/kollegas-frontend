@@ -74,6 +74,8 @@ const NAV_ITEMS = [
       { to: '/aree',         label: 'Gestione Aree',     icon: '🗺️', roles: ['admin'] },
       { to: '/host',         label: 'Gestione Host',      icon: '🎤', roles: ['admin', 'ho'] },
       { to: '/ruoli',        label: 'Gestione Ruoli',     icon: '🏷️', roles: ['admin'] },
+      // Dimessi, crescite e trasferimenti di inizio mese, da Excel (13/12/2026).
+      { to: '/variazioni-mensili', label: 'Variazioni mensili', icon: '🗓️', roles: ['admin'] },
     ],
   },
   { divider: true },

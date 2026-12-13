@@ -25,6 +25,7 @@ import Stats from './pages/Stats'
 import StatsEHS from './pages/StatsEHS'
 import RichiesteModifica from './pages/RichiesteModifica'
 import StoricoRichiesteEHS from './pages/StoricoRichiesteEHS'
+import VariazioniMensili from './pages/VariazioniMensili'
 import IscrizioniStore from './pages/IscrizioniStore'
 import EHS from './pages/EHS'
 import GestioneFornitoriEHS from './pages/GestioneFornitoriEHS'
@@ -91,6 +92,7 @@ export const router = createBrowserRouter([
       { path: 'store', element: <ProtectedRoute roles={['admin']}><GestioneStore /></ProtectedRoute> },
       { path: 'store-config', element: <ProtectedRoute roles={['admin']}><ConfigStore /></ProtectedRoute> },
       { path: 'aree', element: <ProtectedRoute roles={['admin']}><GestioneAree /></ProtectedRoute> },
+      { path: 'variazioni-mensili', element: <ProtectedRoute roles={['admin']}><VariazioniMensili /></ProtectedRoute> },
       { path: 'eccezioni', element: <ProtectedRoute roles={['admin']}><EccezioniCalendario /></ProtectedRoute> },
       { path: 'attivita', element: <ProtectedRoute roles={['admin','ho']}><CatalogoAttivita /></ProtectedRoute> },
       { path: 'host', element: <ProtectedRoute roles={['admin','ho']}><GestioneHost /></ProtectedRoute> },
