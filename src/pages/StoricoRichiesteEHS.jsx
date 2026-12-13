@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import './EHS.css'
 
 // Le richieste di modifica EHS già decise: fornitori da validare, inserimenti manuali di
 // formazione, cancellazioni di iscritti. L'Admin vede le decisioni di Admin e EHS Admin,
@@ -53,7 +54,7 @@ export default function StoricoRichiesteEHS() {
   const setF = (k, v) => setFiltri(f => ({ ...f, [k]: v }))
 
   return (
-    <div>
+    <div className="ehs-section">
       <h1 className="page-title">Storico richieste EHS</h1>
       <p style={{ color: '#6B7280', marginTop: -8, marginBottom: 16, fontSize: 14 }}>
         {isAdmin

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import EHSSessioneModal from '../components/ehs/EHSSessioneModal'
 import { Link } from 'react-router-dom'
 import { usePromemoriaAdmin } from '../utils/promemoria'
+import './EHS.css'
 
 const STATO_CFG = {
   pending:   { label: 'In attesa',  bg: '#DBEAFE', color: '#1E40AF' },
@@ -278,7 +279,7 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
   }
 
   return (
-    <div>
+    <div className={isEHS ? 'ehs-section' : undefined}>
       <h1 className="page-title">🔔 Richieste di Modifica{isEHS ? ' EHS' : ''}</h1>
 
       {!isEHS && can(['admin']) && <PromemoriaAltreSezioni />}

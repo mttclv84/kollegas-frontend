@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import api from '../api/client'
+import './EHS.css'
 
 // Stats EHS (Admin e Admin EHS): tutte le attività EHS, separate dalle Stats generali.
 
@@ -104,7 +105,7 @@ export default function StatsEHS() {
   const vistaAttiva = VISTE.find(v => v.chiave === vista)
 
   return (
-    <div>
+    <div className="ehs-section">
       <h1 className="page-title">Stats EHS</h1>
       <p style={{ color: '#6B7280', fontSize: 13, marginTop: -8, marginBottom: 16 }}>
         Tutte le attività EHS: aule, ore e partecipanti. Sono separate dalle Stats generali e non si sommano.
