@@ -51,10 +51,9 @@ const NAV_ITEMS = [
     icon: '🔐',
     children: [
       { to: '/gwu',              label: 'Percorsi GWU RA-TM', icon: '🌱', gwu: 'sezione', gwuBadge: true },
-      { to: '/gwu/full-list',    label: 'Full list GWU',      icon: '🗂️', gwu: 'full_list' },
+      { to: '/gwu/full-list',    label: 'Full list GWU',      icon: '🗂️', gwu: 'full_list', valutaBadge: true },
       { to: '/gwu/destinazioni', label: 'Destinazioni GWU',   icon: '📍', gwu: 'solo_destinazioni' },
-      // P&C BP e SM: valutazioni delle persone partite dal negozio scelto; Full list e Analytics solo di quel negozio.
-      { to: '/gwu/valutazioni',         label: 'Valutazioni GWU', icon: '📝', gwu: 'bp' },
+      // P&C BP e SM (13/12/2026): le valutazioni sono dentro la Full list (solo il negozio scelto); niente voce a parte.
       // Analytics: Admin, Area Manager, HO e le persone che l'Admin aggiunge (sola consultazione).
       { to: '/gwu/analytics', label: 'Analytics GWU', icon: '📊', gwu: 'analytics' },
     ],
@@ -112,6 +111,13 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     return () => window.removeEventListener(EVENTO_AGGIORNA_PALLINI, aggiorna)
   }, [])
   const accessoGwu = useAccessoGwu(giro)
+  // P&C BP: persone con VALUTA aperto nel negozio scelto → pallino sulla Full list GWU.
+  const [daValutare, setDaValutare] = useState(0)
+  useEffect(() => {
+    if (!accessoGwu?.valutazioni || user?.livello_accesso !== 'pcbp') { setDaValutare(0); return }
+    api.get('/gwu/valutazioni/').then(({ data }) => setDaValutare(data.filter(r => r.valuta_ra || r.valuta_tm).length))
+      .catch(() => setDaValutare(0))
+  }, [accessoGwu?.valutazioni, user?.livello_accesso, giro])
   // Le voci GWU dipendono dall'accesso concesso dall'Admin, non dal livello.
   const can = (roles, voce) => {
     if (voce?.gwu === 'sezione') return !!accessoGwu?.sezione
@@ -268,6 +274,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                         || (child.archivioBadge && archivioBadge > 0)
                         || (child.inserimentiBadge && inserimentiBadge > 0)
                         || (child.gwuBadge && (accessoGwu?.sblocchi_in_attesa || 0) > 0)
+                        || (child.valutaBadge && daValutare > 0)
                       if (child.lockedRoles && can(child.lockedRoles)) {
                         return (
                           <span

@@ -458,7 +458,7 @@ export default function PercorsiGWU({ fullList = false }) {
             <span><strong style={{ color: '#059669' }}>↑</strong> cresciuta dopo il percorso</span>
             <span><strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4, fontSize: 10 }}>DIS</strong> profilo disattivato</span>
           </p>
-          <FullListGWU excel={!!accesso.excel_full_list} />
+          <FullListGWU excel={!!accesso.excel_full_list} valutazioni={!!accesso.valutazioni} />
         </>
       ) : (
         <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap' }}>

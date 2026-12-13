@@ -1,0 +1,40 @@
+import { ESITI, etichetta } from '../../utils/gwu'
+
+// Esiti e cella VALUTA delle valutazioni GWU (P&C BP e SM), usate nella Full list (13/12/2026).
+export const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
+const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
+
+export function Esito({ valore }) {
+  if (!valore) return <span style={{ color: '#9CA3AF' }}>—</span>
+  const colore = valore === 'positivo' ? '#065F46' : valore === 'na' ? '#9CA3AF' : '#991B1B'
+  return <span title={etichetta(ESITI, valore)} style={{ color: colore, fontWeight: 700 }}>{ESITO_BREVE[valore]}</span>
+}
+
+// Cella di una fase: VALUTA quando la finestra dei 40 giorni è aperta, altrimenti l'esito (o la data di apertura).
+// Il clic su VALUTA non apre la scheda della persona (la riga della Full list è cliccabile).
+export function CellaValuta({ r, fase, onValuta }) {
+  const valore = fase === 'tm' ? r.esito_tm_training : r.esito_ra
+  if (fase === 'ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
+  // EST con fase RA non positiva: niente valutazione del TM in training.
+  if (fase === 'tm' && r.provenienza === 'EST' && r.esito_ra !== 'positivo' && !r.esito_tm_training) {
+    return <td title="Si valuta solo dopo una fase RA positiva" style={{ color: '#D1D5DB' }}>—</td>
+  }
+  const aperta = fase === 'tm' ? r.valuta_tm : r.valuta_ra
+  if (aperta) {
+    return (
+      <td onClick={e => e.stopPropagation()}>
+        {valore && <><Esito valore={valore} />{' '}</>}
+        <button className="tasto-valuta" onClick={() => onValuta(r, fase)}
+          title={valore ? 'Modifica la valutazione' : 'Valuta la persona'}>valuta</button>
+      </td>
+    )
+  }
+  const dal = fase === 'tm' ? r.tm_dal : r.ra_dal
+  const oggi = new Date().toISOString().slice(0, 10)
+  return (
+    <td title={!valore && dal > oggi ? `VALUTA si attiva il ${dataBreve(dal)}` : etichetta(ESITI, valore)}>
+      {valore ? <Esito valore={valore} /> : (dal > oggi ? <span style={{ color: '#9CA3AF', fontSize: 10.5 }}>dal {dataBreve(dal)}</span> : <span style={{ color: '#9CA3AF' }}>—</span>)}
+      {r.bloccata && valore && <span title="Edizione salvata e bloccata dagli Area Manager" style={{ marginLeft: 4 }}>🔒</span>}
+    </td>
+  )
+}

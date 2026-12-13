@@ -3,10 +3,13 @@ import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { NomeGWU, Provenienza, RuoloGWU } from './NomeGWU'
 import CrescitaProfilo from './CrescitaProfilo'
+import ValutaModal from './ValutaModal'
+import { CellaValuta } from './Valutazione'
 import { ESITI, FASI, IN_DEFINIZIONE, destinazioneInDefinizione, etichetta, inValutazione, negozioBreve, preferenzaTesto, scaricaExcel } from '../../utils/gwu'
 
-// Full list GWU: tutte le edizioni, anche quelle in corso. Sola consultazione per tutti
-// (Admin, sezione, Area Manager, HO): nessuna modifica da qui.
+// Full list GWU: tutte le edizioni, anche quelle in corso. Sola consultazione per Admin, sezione,
+// Area Manager e HO. P&C BP e SM (13/12/2026) vedono solo le persone partite dal negozio scelto e,
+// dentro la stessa tabella, le valutazioni: il BP valuta (VALUTA) e chiede gli sblocchi, l'SM solo legge.
 // I filtri li applica il server, così l'Excel (solo Admin) contiene esattamente quello che si vede.
 const FASE_BREVE = { futuro: 'Futuro', ra: 'RA', tm_training: 'TMT', da_decidere: 'Esito?', nominato: 'TM ruolo', uscito: 'Uscito' }
 const ESITO_BREVE = { positivo: 'Pos', negativo: 'Neg', dimesso: 'Dim', interruzione: 'Inter perc', pdp: 'No sup pdp', na: '—' }
@@ -23,12 +26,29 @@ const VUOTI = {
 
 const parametri = (f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v))
 
-export default function FullListGWU({ excel = false }) {
+export default function FullListGWU({ excel = false, valutazioni = false }) {
   const [tutti, setTutti] = useState(null)   // tutta la lista: serve per le voci dei filtri
   const [righe, setRighe] = useState(null)
   const [filtri, setFiltri] = useState(VUOTI)
   const [crescita, setCrescita] = useState(null)
+  const [stati, setStati] = useState({})     // id percorso -> stato della valutazione (BP e SM)
+  const [soloDaValutare, setSoloDaValutare] = useState(false)
+  const [valuta, setValuta] = useState(null) // { r, fase }
   const imposta = (k) => (e) => setFiltri(f => ({ ...f, [k]: e.target.value }))
+
+  const caricaValutazioni = () => api.get('/gwu/valutazioni/', { params: { tutte: 1 } })
+    .then(({ data }) => setStati(Object.fromEntries(data.map(v => [v.id, v])))).catch(() => setStati({}))
+  useEffect(() => { if (valutazioni) caricaValutazioni() }, [valutazioni]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const chiediSblocco = async (r) => {
+    const motivo = window.prompt(`Perché vuoi modificare la valutazione di ${r.cognome} ${r.nome}?`)
+    if (motivo === null) return
+    try {
+      await api.post(`/gwu/valutazioni/${r.id}/sblocco/`, { motivo })
+      toast.success("Richiesta di sblocco inviata all'Admin.")
+      caricaValutazioni()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Richiesta non riuscita.') }
+  }
 
   useEffect(() => { api.get('/gwu/full-list/').then(({ data }) => setTutti(data)).catch(() => setTutti([])) }, [])
   useEffect(() => {
@@ -56,6 +76,8 @@ export default function FullListGWU({ excel = false }) {
     }
   }, [tutti])
 
+  const daValutare = (r) => !!(stati[r.id] && (stati[r.id].valuta_ra || stati[r.id].valuta_tm))
+  const visibili = (righe || []).filter(r => !soloDaValutare || daValutare(r))
   const colori = useMemo(() => Object.fromEntries(opzioni.edizione.slice().reverse().map((e, i) => [e, PASTELLI[i % PASTELLI.length]])), [opzioni])
   const attivi = Object.values(filtri).filter(Boolean).length
 
@@ -117,8 +139,14 @@ export default function FullListGWU({ excel = false }) {
             onChange={e => setFiltri(f => ({ ...f, cresciuto: e.target.checked ? '1' : '' }))} />
           Solo cresciuti <span style={{ color: '#059669', fontWeight: 800 }}>↑</span>
         </label>
+        {valutazioni && (
+          <label style={{ fontSize: 11.5, color: '#374151', display: 'flex', alignItems: 'center', gap: 4 }}>
+            <input type="checkbox" style={{ height: 'auto' }} checked={soloDaValutare} onChange={e => setSoloDaValutare(e.target.checked)} />
+            Solo da valutare
+          </label>
+        )}
         {attivi > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setFiltri(VUOTI)}>✕ Azzera filtri</button>}
-        <span style={{ fontSize: 11.5, color: '#6B7280' }}>{righe === null ? '…' : `${righe.length} persone`}</span>
+        <span style={{ fontSize: 11.5, color: '#6B7280' }}>{righe === null ? '…' : `${visibili.length} persone`}</span>
         {excel && (
           <div style={{ marginLeft: 'auto' }}>
             <button className="btn btn-secondary" onClick={scarica} disabled={!righe?.length}
@@ -126,6 +154,12 @@ export default function FullListGWU({ excel = false }) {
           </div>
         )}
       </div>
+      {valutazioni && (
+        <p style={{ fontSize: 12, color: '#6B7280', margin: '0 0 8px' }}>
+          Le persone partite dal negozio scelto in alto. <strong>valuta</strong> si attiva 40 giorni prima della fine della fase RA
+          (solo EST) e del TM in training; si può cambiare finché gli Area Manager non bloccano l'edizione (🔒). 💬 = commenti (passa il mouse).
+        </p>
+      )}
       {righe === null ? <div className="loading-center"><div className="spinner" /></div> : (
         <div className="table-wrapper">
           <table className="tabella-gwu">
@@ -135,11 +169,16 @@ export default function FullListGWU({ excel = false }) {
                 <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
                 <th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
                 <th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th>
+                {valutazioni && <th></th>}
               </tr>
             </thead>
             <tbody>
-              {righe.map(r => (
-                <tr key={r.id} onClick={() => setCrescita(r)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}
+              {visibili.map(riga => {
+                const v = stati[riga.id]
+                const r = v ? { ...riga, ...v } : riga   // con le valutazioni: commenti, VALUTA, blocchi
+                const inCorso = v && !v.in_storico
+                return (
+                <tr key={r.id} onClick={() => setCrescita(riga)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}
                   title={preferenzaTesto(r) ? `Preferenza: ${preferenzaTesto(r)}` : undefined}>
                   <NomeGWU r={r} avvisoDisattivato />
                   <td>{r.fy}</td>
@@ -155,8 +194,17 @@ export default function FullListGWU({ excel = false }) {
                   <td>{dataBreve(r.data_start)}</td>
                   <td><span className={`badge ${(FASI[r.fase] || [])[1] || 'badge-neutral'}`} style={{ fontSize: 10, padding: '1px 5px', whiteSpace: 'nowrap' }}
                     title={(FASI[r.fase] || [''])[0]}>{FASE_BREVE[r.fase] || ''}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>
-                  <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
-                  <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                  {inCorso ? (
+                    <>
+                      <CellaValuta r={r} fase="ra" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
+                      <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
+                    </>
+                  ) : (
+                    <>
+                      <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
+                      <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                    </>
+                  )}
                   <td>{dataBreve(r.data_nomina)}</td>
                   {destinazioneInDefinizione(r)
                     ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
@@ -169,13 +217,27 @@ export default function FullListGWU({ excel = false }) {
                     {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
                   </td>
                   <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
+                  {valutazioni && (
+                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+                      {inCorso && r.bloccata && !r.sblocco_richiesto && (
+                        <button className="btn btn-sm btn-secondary" style={{ fontSize: 10.5, padding: '1px 8px' }}
+                          title="Cliccando richiedi lo sblocco ad Admin" onClick={() => chiediSblocco(r)}>🔓 Richiedi sblocco</button>
+                      )}
+                      {inCorso && r.sblocco_richiesto && <span style={{ fontSize: 10.5, color: '#92400E' }}>⏳ sblocco richiesto</span>}
+                    </td>
+                  )}
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
       )}
       {crescita && <CrescitaProfilo percorso={crescita} onClose={() => setCrescita(null)} />}
+      {valuta && (
+        <ValutaModal r={valuta.r} fase={valuta.fase} onClose={() => setValuta(null)}
+          onSalvato={(riga) => { setValuta(null); setStati(prev => ({ ...prev, [riga.id]: { ...prev[riga.id], ...riga } })); caricaValutazioni() }} />
+      )}
     </div>
   )
 }
