@@ -77,7 +77,7 @@ const NAV_ITEMS = [
     ],
   },
   { divider: true },
-  { to: '/eccezioni',        label: 'Eccezioni Calendario',  icon: '📌', roles: ['admin', 'admin_ehs', 'ho'] },
+  { to: '/eccezioni',        label: 'Eccezioni Calendario',  icon: '📌', roles: ['admin'] },
   { to: '/richieste',        label: 'Richieste di Modifica', icon: '🔔', roles: ['admin', 'ho'], alertBadge: true },
   { to: '/richieste-password', label: 'Richieste reset password', icon: '🔑', roles: ['admin'], resetBadge: true },
   { to: '/audit',            label: 'Audit Log',              icon: '📋', roles: ['admin'] },
