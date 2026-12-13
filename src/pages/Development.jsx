@@ -384,7 +384,7 @@ export default function Development() {
               )}
 
               {/* Activity history */}
-              <div className="dev-timeline-title" style={{ marginTop: 24 }}>Attività Formative</div>
+              <div className="dev-timeline-title" style={{ marginTop: 24 }}>Attività Completate</div>
               <AttivitaTable attivita={selected.attivita} navigate={navigate} />
             </div>
           </div>
