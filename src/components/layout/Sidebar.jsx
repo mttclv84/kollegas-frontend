@@ -175,10 +175,12 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
 
   useEffect(() => {
     if (!user || !can(['admin', 'ho'])) return
+    // Pallino: richieste in attesa + richieste sulle proprie formazioni gestite da altri, non ancora viste.
     const fetch = () => {
-      api.get('/richieste-cancellazione/', { params: { stato: 'pending' } })
-        .then(({ data }) => setPendingCount(data.length))
-        .catch(() => {})
+      Promise.all([
+        api.get('/richieste-cancellazione/', { params: { stato: 'pending' } }).then(({ data }) => data.length).catch(() => 0),
+        api.get('/richieste-cancellazione/', { params: { da_vedere: 1 } }).then(({ data }) => data.length).catch(() => 0),
+      ]).then(([attesa, daVedere]) => setPendingCount(attesa + daVedere))
     }
     fetch()
     const timer = setInterval(fetch, 3600000)

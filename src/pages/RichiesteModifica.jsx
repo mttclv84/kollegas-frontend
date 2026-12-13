@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import api from '../api/client'
+import api, { EVENTO_AGGIORNA_PALLINI } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 import EHSSessioneModal from '../components/ehs/EHSSessioneModal'
@@ -219,6 +219,64 @@ function DisattivazioniDaApprovare() {
   )
 }
 
+// Richieste sulle mie formazioni gestite da un'altra persona del gruppo (o dall'Admin): restano qui
+// con chi le ha gestite e i dettagli, finché l'autore non clicca "Visto".
+function GestiteDaAltri() {
+  const [righe, setRighe] = useState([])
+  const carica = () => {
+    api.get('/richieste-cancellazione/', { params: { da_vedere: 1 } }).then(({ data }) => setRighe(data)).catch(() => {})
+  }
+  useEffect(carica, [])
+  if (!righe.length) return null
+
+  const visto = async (r) => {
+    try {
+      await api.post(`/richieste-cancellazione/${r.id}/visto/`)
+      setRighe(rs => rs.filter(x => x.id !== r.id))
+      window.dispatchEvent(new Event(EVENTO_AGGIORNA_PALLINI))
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Errore.')
+    }
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 20, borderLeft: '4px solid #2563EB' }}>
+      <div className="card-header">
+        Richieste sulle tue attività gestite da altri <span className="badge badge-neutral">{righe.length}</span>
+      </div>
+      <div className="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Gestita da</th><th>Esito</th><th>Partecipante</th><th>Attività</th><th>Data evento</th><th>Richiesta da</th><th>Motivazione</th><th></th></tr>
+          </thead>
+          <tbody>
+            {righe.map(r => (
+              <tr key={r.id}>
+                <td style={{ fontWeight: 600 }}>
+                  {r.processed_by_nome || '—'}
+                  <div style={{ fontWeight: 400, fontSize: 11, color: '#6B7280' }}>
+                    {r.processed_at ? new Date(r.processed_at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
+                  </div>
+                </td>
+                <td><StatoBadge stato={r.stato} /></td>
+                <td style={{ fontWeight: 600 }}>{r.partecipante_nome || '—'}</td>
+                <td>{r.attivita_nome || '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{r.evento_data || '—'}</td>
+                <td style={{ fontSize: 12 }}>
+                  <span className="badge badge-neutral">{r.richiedente_store || '—'}</span>
+                  {r.richiedente_nome && <div style={{ color: '#6B7280', marginTop: 3 }}>{r.richiedente_profilo ? `${r.richiedente_profilo}: ` : ''}{r.richiedente_nome}</div>}
+                </td>
+                <td style={{ maxWidth: 240, fontSize: 13, color: '#374151' }}>{r.motivazione}</td>
+                <td><button className="btn btn-sm btn-secondary" onClick={() => visto(r)}>✓ Visto</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 // Promemoria per l'Admin: le richieste in attesa nelle altre sezioni, con il link per andarci.
 function PromemoriaAltreSezioni() {
   const voci = usePromemoriaAdmin(true)
@@ -283,6 +341,7 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
       <h1 className="page-title">🔔 Richieste di Modifica{isEHS ? ' EHS' : ''}</h1>
 
       {!isEHS && can(['admin']) && <PromemoriaAltreSezioni />}
+      {!isEHS && <GestiteDaAltri />}
 
       {isEHS && <FornitoriDaValidare />}
       {isEHS && <InserimentiDaApprovare />}
