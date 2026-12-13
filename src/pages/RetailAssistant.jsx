@@ -58,7 +58,7 @@ function CellaMansioni({ persona, mansioni, modificabile, onSalvato }) {
 // disattivati: la pagina "RA disattivati" (area Disattivati), solo consultazione e Riattiva.
 export default function RetailAssistant({ disattivati = false }) {
   const { user } = useAuth()
-  const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
+  const isStore = ['store', 'pc', 'pcbp', 'storemgr'].includes(user?.livello_accesso)
   const [stores, setStores] = useState([])
   const [negozio, setNegozio] = useState(isStore ? String(user.store_id || '') : '')
   const [dati, setDati] = useState(null)

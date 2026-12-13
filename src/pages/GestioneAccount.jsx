@@ -20,6 +20,8 @@ const LIVELLI_PER_RUOLO = {
     { value: 'ho', label: 'HO' },
     { value: 'store', label: 'Store' },
     { value: 'pcbp', label: 'P&C BP' },
+    // SM: come il P&C BP (uno o più negozi) ma in sola lettura.
+    { value: 'storemgr', label: 'SM' },
     { value: 'area', label: 'Area Manager' },
     { value: 'base', label: 'Base' },
   ],
@@ -37,11 +39,11 @@ const SESSI = [
   { value: 'F', label: 'Femmina' },
   { value: 'NS', label: 'Non specificato' },
 ]
-const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', pcbp: 'success', base: 'neutral' }
-const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP' }
+const LIVELLO_BADGE = { admin: 'danger', admin_ehs: 'warning', ho: 'primary', area: 'violet', store: 'success', pc: 'success', pcbp: 'success', storemgr: 'success', base: 'neutral' }
+const LIVELLO_ETICHETTA = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP', storemgr: 'SM' }
 // Il P&C BP gestisce uno o più negozi (li assegna l'Admin). Il People&Culture (sm<codice>)
 // ha solo il proprio negozio e, come lo Store, si gestisce da Gestione Store.
-const MULTI_NEGOZIO = ['pcbp']
+const MULTI_NEGOZIO = ['pcbp', 'storemgr']
 const ACCOUNT_NEGOZIO = ['store', 'pc']
 
 // Nelle richieste: chi le ha fatte, se è un People&Culture (lavora per quel negozio).

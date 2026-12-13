@@ -14,8 +14,8 @@ const EVENTI_ATTIVITA = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchst
 // People&Culture e P&C BP: lavorano come lo Store sul negozio scelto tra quelli assegnati.
 const CHIAVE_NEGOZIO = 'negozio_attivo'
 const CHIAVE_SESSIONE_ADMIN = 'sessione_admin'
-export const PROFILI_MULTI_NEGOZIO = ['pc', 'pcbp']
-export const ETICHETTA_LIVELLO = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP' }
+export const PROFILI_MULTI_NEGOZIO = ['pc', 'pcbp', 'storemgr']
+export const ETICHETTA_LIVELLO = { pc: 'PEOPLE&CULTURE', pcbp: 'P&C BP', storemgr: 'SM' }
 const multiNegozio = (u) => PROFILI_MULTI_NEGOZIO.includes(u?.livello_accesso)
 
 function leggiUltimaAttivita() {

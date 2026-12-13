@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
-import SolaLettura from './SolaLettura'
+import SolaLettura, { SolaLetturaStoreManager } from './SolaLettura'
 import { useAuth } from '../../context/AuthContext'
 import './AppLayout.css'
 
@@ -25,6 +25,7 @@ export default function AppLayout() {
         mobileOpen={mobileOpen}
       />
       {user?.sola_lettura && <SolaLettura user={user} />}
+      {user?.livello_accesso === 'storemgr' && !user?.visualizza_come && <SolaLetturaStoreManager />}
       {user?.visualizza_come && (
         <>
           {/* Velo viola su tutta la pagina: si vede subito che è un'altra visualizzazione (sola lettura).

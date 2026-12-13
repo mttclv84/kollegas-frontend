@@ -11,6 +11,9 @@ const api = axios.create({
 // Profilo in sola lettura: le scritture si fermano già qui (il backend le rifiuta comunque).
 const SOLA_LETTURA_CONSENTITI = /^\/?auth\/|notifiche/
 
+// SM (13/12/2026): sola lettura, ma può usare il PIN, gli avvisi, l'assistenza e scaricare i file.
+const STORE_MANAGER_CONSENTITI = /^\/?(auth\/|gwu\/pin\/|ehs\/avvisi\/|assistenza\/|users\/audit\/download\/)|notifiche/
+
 function isSolaLettura() {
   try {
     const u = JSON.parse(localStorage.getItem('user'))
@@ -18,8 +21,16 @@ function isSolaLettura() {
   } catch { return false }
 }
 
+function isStoreManager() {
+  try { return JSON.parse(localStorage.getItem('user'))?.livello_accesso === 'storemgr' } catch { return false }
+}
+
 api.interceptors.request.use((config) => {
   const metodo = (config.method || 'get').toLowerCase()
+  if (metodo !== 'get' && isStoreManager() && !STORE_MANAGER_CONSENTITI.test(config.url || '')) {
+    const detail = 'Profilo SM in sola lettura: operazione non consentita.'
+    return Promise.reject({ config, response: { status: 403, data: { detail } }, message: detail })
+  }
   if (metodo !== 'get' && isSolaLettura() && !SOLA_LETTURA_CONSENTITI.test(config.url || '')) {
     const detail = JSON.parse(localStorage.getItem('user') || '{}')?.visualizza_come
       ? 'Stai visualizzando Kollegas come un altro profilo: sola lettura, nessuna modifica.'

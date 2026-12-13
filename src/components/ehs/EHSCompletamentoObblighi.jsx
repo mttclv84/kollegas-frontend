@@ -312,7 +312,7 @@ function Mappa({ dati, area, onApri }) {
 // ra: la sezione "% Completamento RA" (solo Retail Assistant); senza, tutti gli altri ruoli.
 export default function EHSCompletamentoObblighi({ ra = false }) {
   const { user } = useAuth()
-  const isStore = ['store', 'pc', 'pcbp'].includes(user?.livello_accesso)
+  const isStore = ['store', 'pc', 'pcbp', 'storemgr'].includes(user?.livello_accesso)
   const [dati, setDati] = useState(null)
   const [area, setArea] = useState('')
   const [negozio, setNegozio] = useState(null)
