@@ -171,29 +171,30 @@ function ItaliaCorsoRing({ corso }) {
   )
 }
 
-function MiniBar({ percentuale, completato, totale }) {
+function MiniBar({ percentuale, completato, totale, piccolo = false }) {
   const pct = percentuale || 0
   // Nessuna persona nel target (0/0): la percentuale non è significativa → "n.s." in grigio.
   const ns = !totale
   const color = ns ? '#9CA3AF' : pct >= 80 ? '#10B981' : pct >= 50 ? '#F59E0B' : '#EF4444'
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      <div style={{ flex: 1, height: 6, background: '#E5E7EB', borderRadius: 3, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: piccolo ? 4 : 8 }}>
+      <div style={{ flex: 1, height: piccolo ? 5 : 6, background: '#E5E7EB', borderRadius: 3, overflow: 'hidden' }}>
         <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 3, transition: 'width .4s' }} />
       </div>
-      <span style={{ fontSize: 11, fontWeight: 700, color, minWidth: 32, textAlign: 'right' }}
+      <span style={{ fontSize: piccolo ? 9.5 : 11, fontWeight: 700, color, minWidth: piccolo ? 26 : 32, textAlign: 'right' }}
         title={ns ? 'Non significativo: nessuna persona nel ruolo' : undefined}>{ns ? 'n.s.' : `${pct}%`}</span>
-      <span style={{ fontSize: 10, color: '#9CA3AF', minWidth: 36 }}>{completato}/{totale}</span>
+      <span style={{ fontSize: piccolo ? 9 : 10, color: '#9CA3AF', minWidth: piccolo ? 28 : 36 }}>{completato}/{totale}</span>
     </div>
   )
 }
 
 // Righe "ruolo → barra" usate nelle card delle aree e nel dettaglio negozi.
-function RigheRuoli({ corso }) {
+function RigheRuoli({ corso, piccolo = false }) {
   return corso.ruoli.map((r, i) => (
-    <div key={r.nome} style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center', gap: 8, marginBottom: i < corso.ruoli.length - 1 ? 3 : 0 }}>
-      <span style={{ fontSize: 10, color: '#9CA3AF' }}>{r.nome}</span>
-      <MiniBar percentuale={percentuale(r.completato, r.totale)} completato={r.completato} totale={r.totale} />
+    <div key={r.nome} style={{ display: 'grid', gridTemplateColumns: piccolo ? '74px 1fr' : '120px 1fr', alignItems: 'center',
+      gap: piccolo ? 4 : 8, marginBottom: i < corso.ruoli.length - 1 ? (piccolo ? 1 : 3) : 0 }}>
+      <span title={r.nome} style={{ fontSize: piccolo ? 9 : 10, color: '#9CA3AF', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.nome}</span>
+      <MiniBar percentuale={percentuale(r.completato, r.totale)} completato={r.completato} totale={r.totale} piccolo={piccolo} />
     </div>
   ))
 }
@@ -203,13 +204,13 @@ function RigheRuoli({ corso }) {
 function PercCella({ completato, totale }) {
   if (!totale) {
     return <td title="Non significativo: nessuna persona nel ruolo"
-      style={{ padding: '6px 4px', textAlign: 'center', fontSize: 12, color: '#9CA3AF', background: '#F9FAFB' }}>n.s.</td>
+      style={{ padding: '3px 2px', textAlign: 'center', fontSize: 10, color: '#9CA3AF', background: '#F9FAFB' }}>n.s.</td>
   }
   const pct = Math.round(100 * completato / totale)
   const [bg, fg] = pct >= 80 ? ['#D1FAE5', '#065F46'] : pct >= 50 ? ['#FEF3C7', '#92400E'] : ['#FEE2E2', '#991B1B']
   return (
     <td title={`${completato}/${totale}`}
-      style={{ padding: '6px 4px', textAlign: 'center', fontSize: 13, fontWeight: 700, color: fg, background: bg }}>
+      style={{ padding: '3px 2px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: fg, background: bg }}>
       {pct}%
     </td>
   )
@@ -223,27 +224,27 @@ function AreaTabella({ stores }) {
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
         <colgroup>
-          <col style={{ width: 190 }} />
+          <col style={{ width: 150 }} />
           {corsi.flatMap(c => ruoli.map(r => <col key={`${c.nome_breve}-${r.nome}`} />))}
         </colgroup>
         <thead>
           <tr>
             <th />
             {corsi.map(c => (
-              <th key={c.nome_breve} colSpan={ruoli.length} style={{ padding: '4px', fontSize: 12, fontWeight: 700, color: '#374151', textAlign: 'center', borderLeft: bordo }}>{c.nome_breve}</th>
+              <th key={c.nome_breve} colSpan={ruoli.length} title={c.nome_breve} style={{ padding: '3px 2px', fontSize: 10.5, fontWeight: 700, color: '#374151', textAlign: 'center', borderLeft: bordo, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.nome_breve}</th>
             ))}
           </tr>
           <tr style={{ borderBottom: '1px solid #E5E7EB' }}>
-            <th style={{ textAlign: 'left', padding: '4px 8px', fontSize: 11, color: '#6B7280', fontWeight: 600 }}>Negozio</th>
+            <th style={{ textAlign: 'left', padding: '3px 6px', fontSize: 10, color: '#6B7280', fontWeight: 600 }}>Negozio</th>
             {corsi.flatMap(c => ruoli.map((r, i) => (
-              <th key={`${c.nome_breve}-${r.nome}`} style={{ padding: '4px', fontSize: 10.5, color: '#6B7280', fontWeight: 600, borderLeft: i === 0 ? bordo : undefined }}>{r.etichetta}</th>
+              <th key={`${c.nome_breve}-${r.nome}`} title={r.nome} style={{ padding: '3px 1px', fontSize: 9, color: '#6B7280', fontWeight: 600, borderLeft: i === 0 ? bordo : undefined, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.etichetta}</th>
             )))}
           </tr>
         </thead>
         <tbody>
           {stores.map(s => (
             <tr key={s.id} style={{ borderBottom: bordo }}>
-              <td style={{ padding: '6px 8px', fontSize: 13, fontWeight: 600, color: '#1F2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              <td style={{ padding: '3px 6px', fontSize: 11, fontWeight: 600, color: '#1F2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                 title={s.alert ? 'Negozio con maggior numero di persone ancora da formare' : undefined}>
                 {s.alert && <span style={{ color: '#DC2626', marginRight: 4 }}>●</span>}
                 {s.codice_store ? `${s.codice_store} — ` : ''}{s.nome}
@@ -385,7 +386,7 @@ function AreaDetailModal({ area, programma, onClose, compatta = false }) {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.45)' }} onClick={onClose} />
-      <div style={{ position: 'relative', background: '#fff', borderRadius: 12, width: '92vw', maxWidth: compatta ? 960 : 780, maxHeight: '85vh', overflowY: 'auto', padding: 24, zIndex: 1 }}>
+      <div style={{ position: 'relative', background: '#fff', borderRadius: 12, width: '94vw', maxWidth: 1180, maxHeight: '88vh', overflowY: 'auto', padding: 20, zIndex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Area {area.numero} — dettaglio negozi</h3>
@@ -430,12 +431,12 @@ function AreaDetailModal({ area, programma, onClose, compatta = false }) {
             {detail.stores.length === 0 && (
               <p style={{ color: '#9CA3AF', fontStyle: 'italic' }}>Nessun negozio configurato per questa area.</p>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {negoziPagina.map(store => (
-                <div key={store.id} style={{ border: `2px solid ${store.alert ? '#FCA5A5' : '#E5E7EB'}`, borderRadius: 8, padding: '10px 14px', background: store.alert ? '#FFF5F5' : '#fff' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <div key={store.id} style={{ border: `2px solid ${store.alert ? '#FCA5A5' : '#E5E7EB'}`, borderRadius: 8, padding: '6px 10px', background: store.alert ? '#FFF5F5' : '#fff' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     {store.alert && <span title="Negozio con maggior numero di persone ancora da formare" style={{ fontSize: 16 }}>⚠️</span>}
-                    <span style={{ fontWeight: 700, fontSize: 13, color: '#1F2937' }}>
+                    <span style={{ fontWeight: 700, fontSize: 12, color: '#1F2937' }}>
                       {store.codice_store ? `${store.codice_store} — ` : ''}{store.nome}
                     </span>
                     {store.alert && (
@@ -444,11 +445,13 @@ function AreaDetailModal({ area, programma, onClose, compatta = false }) {
                       </span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {/* Corsi affiancati: un negozio sta in una o due righe, senza scorrere troppo. */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '4px 14px' }}>
                     {store.corsi.map(c => (
-                      <div key={c.nome_breve}>
-                        <div style={{ fontSize: 10.5, color: c.percorso ? '#6D28D9' : '#374151', fontWeight: 600, marginBottom: 3 }}>{c.nome_breve}</div>
-                        <RigheRuoli corso={c} />
+                      <div key={c.nome_breve} style={{ minWidth: 0 }}>
+                        <div title={c.nome_breve} style={{ fontSize: 9.5, color: c.percorso ? '#6D28D9' : '#374151', fontWeight: 700, marginBottom: 1,
+                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.nome_breve}</div>
+                        <RigheRuoli corso={c} piccolo />
                       </div>
                     ))}
                   </div>
