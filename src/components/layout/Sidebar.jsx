@@ -62,7 +62,6 @@ const NAV_ITEMS = [
   { divider: true },
   {
     group: 'Gestione',
-    adminEhs: true,
     icon: '⚙️',
     roles: ['admin', 'admin_ehs', 'ho', 'store'],
     children: [
@@ -203,7 +202,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   const isGroupActive = (children) =>
     children.some(c => location.pathname === c.to || location.pathname.startsWith(c.to + '/'))
 
-  // Admin EHS (13/12/2026): solo il gruppo EHS (sempre aperto), Gestione, Guida e Assistenza.
+  // Admin EHS (13/12/2026): solo il gruppo EHS (sempre aperto), Guida e Assistenza.
   const soloEhs = user?.livello_accesso === 'admin_ehs'
   // Rimuove i divider "orfani" (senza contenuto visibile prima/dopo per il ruolo corrente)
   const visibleNavItems = NAV_ITEMS
