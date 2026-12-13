@@ -450,16 +450,17 @@ export default function PercorsiGWU({ fullList = false }) {
           <a className="btn btn-secondary" href={accesso.link_sharepoint} target="_blank" rel="noopener noreferrer">📁 Motivi di uscita (SharePoint)</a>
         )}
       </div>
-      <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
+      {!fullList && <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px' }}>
         INT: 3 mesi di TM in training. EST: 6 mesi (1°–3° fase RA, 4°–6° TM in training). Il mese di start conta per intero;
         nomina il 1° del mese dopo la fine, trasferimento entro il 1° del mese dopo la nomina. <strong style={{ color: '#6B7280' }}>*</strong> = VM. <strong style={{ color: '#DC2626' }}>➤</strong> = edizione in valutazione e inserimento negozi.
-      </p>
+      </p>}
       {fullList ? (
         <>
-          <p style={{ fontSize: 12.5, color: '#6B7280', margin: '-6px 0 10px' }}>
-            Sola consultazione: tutte le edizioni, anche quelle in corso. Usa i filtri per una ricerca mirata. Clicca una persona per vedere
-            come è proseguito il suo profilo (cambi di ruolo e negozio); <strong style={{ color: '#059669' }}>↑</strong> = cresciuta dopo il percorso;
-            <strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4, marginLeft: 4 }}>DIS</strong> = profilo disattivato.
+          {/* Legenda dei simboli della Full list. */}
+          <p style={{ fontSize: 12.5, color: '#6B7280', margin: '4px 0 12px', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+            <span><strong style={{ color: '#6B7280' }}>*</strong> VM</span>
+            <span><strong style={{ color: '#059669' }}>↑</strong> cresciuta dopo il percorso</span>
+            <span><strong style={{ color: '#fff', background: '#DC2626', padding: '0 4px', borderRadius: 4, fontSize: 10 }}>DIS</strong> profilo disattivato</span>
           </p>
           <FullListGWU excel={!!accesso.excel_full_list} />
         </>
