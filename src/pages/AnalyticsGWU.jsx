@@ -316,7 +316,8 @@ function Mappa({ righe, tip, onRegione, regioneScelta, modo, setModo }) {
           style={{ cursor: d ? 'pointer' : 'default', overflow: 'visible' }} tabIndex={0} onClick={() => d && onRegione(ESTERO)}
           onMouseMove={e => tip.mostra(e, <><b>Nati all'estero</b> · {g.k}<br />{d ? <>{d.tot} persone · {pct(d.tot, g.conReg)}% degli {g.k}<br />
             {d.conclusi ? `${pct(d.positivi, d.conclusi)}% positivi sui ${d.conclusi} conclusi` : 'nessun percorso concluso'}<br />
-            {paesi.slice(0, 8).map(([p, n]) => <span key={p}>{p}: {n}<br /></span>)}</> : 'nessuna persona'}</>)}
+            {paesi.slice(0, 8).map(([p, n]) => <span key={p}>{p}: {n}<br /></span>)}
+            {paesi.length > 8 && <span>Altri paesi ({paesi.length - 8}): {paesi.slice(8).reduce((t, [, n]) => t + n, 0)}<br /></span>}</> : 'nessuna persona'}</>)}
           onMouseLeave={tip.nascondi}>
           <g filter="url(#ombra-it)">
             <circle cx="40" cy="40" r="38" fill={colore} stroke="#fff" strokeWidth="1.5" />
