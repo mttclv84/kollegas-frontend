@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import api, { CHIAVE_PIN, EVENTO_PIN_RICHIESTO } from '../../api/client'
+import { useAuth } from '../../context/AuthContext'
 
 // Protezione dell'Area Riservata e dell'area EHS: prima di mostrare la pagina chiede il PIN personale.
 // È lo stesso PIN per le due aree: una verifica vale 8 ore su questo browser per entrambe
 // e scade dopo 30 minuti senza usarle. Nell'area EHS i fornitori non hanno il PIN.
+// Admin e Admin EHS lo inseriscono già all'ingresso, subito dopo la password (area="ingresso").
 function CampoPin({ valore, onChange, autoFocus, onInvio }) {
   return (
     <input className="form-control" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
@@ -15,14 +17,22 @@ function CampoPin({ valore, onChange, autoFocus, onInvio }) {
   )
 }
 
+// Admin e Admin EHS: il PIN serve per entrare in tutta Kollegas. Gli altri profili passano subito.
+const LIVELLI_PIN_ALL_INGRESSO = ['admin', 'admin_ehs']
+export function IngressoPin({ children }) {
+  const { user } = useAuth()
+  if (!user || user.visualizza_come || !LIVELLI_PIN_ALL_INGRESSO.includes(user.livello_accesso)) return children
+  return <PinGate area="ingresso">{children}</PinGate>
+}
+
 export default function PinGate({ children, area = 'riservata' }) {
   const ehs = area === 'ehs'
-  const nomeArea = ehs ? 'area EHS' : 'Area Riservata'
+  const ingresso = area === 'ingresso'
+  const nomeArea = ingresso ? 'Kollegas' : ehs ? 'area EHS' : 'Area Riservata'
+  const { logout } = useAuth()
   const [stato, setStato] = useState(null)
   const [pin, setPin] = useState('')
   const [conferma, setConferma] = useState('')
-  const [password, setPassword] = useState('')
-  const [modoPassword, setModoPassword] = useState(false)
   const [errore, setErrore] = useState('')
   const [invio, setInvio] = useState(false)
   const montato = useRef(true)
@@ -42,7 +52,7 @@ export default function PinGate({ children, area = 'riservata' }) {
   }, [carica])
 
   if (!stato) return <div className="loading-center"><div className="spinner" /></div>
-  if (!stato.attivo || stato.verificato || (ehs && !stato.serve_in_ehs)) return children
+  if (!stato.attivo || stato.verificato || (ehs && !stato.serve_in_ehs) || (ingresso && !stato.serve_all_ingresso)) return children
 
   const entra = (chiave) => {
     localStorage.setItem(CHIAVE_PIN, chiave)
@@ -70,9 +80,9 @@ export default function PinGate({ children, area = 'riservata' }) {
   const dimenticato = async () => {
     setInvio(true)
     try {
-      const { data } = await api.post('/gwu/pin/dimenticato/', stato.admin ? { password } : {})
+      const { data } = await api.post('/gwu/pin/dimenticato/', {})
       toast.success(data.detail)
-      setModoPassword(false); setPassword(''); setErrore('')
+      setErrore('')
       carica()
     } catch (e) { setErrore(errDi(e)) } finally { setInvio(false) }
   }
@@ -81,35 +91,28 @@ export default function PinGate({ children, area = 'riservata' }) {
   const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60 }}>
+    <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 60, ...(ingresso ? { minHeight: '100vh', background: '#F6F4FC' } : {}) }}>
       <div className="card" style={{ width: 380, padding: '28px 26px', textAlign: 'center', display: 'grid', gap: 14 }}>
         <div style={{ fontSize: 34 }}>🔐</div>
-        <h2 style={{ margin: 0, fontSize: 18 }}>{ehs ? 'Area EHS' : 'Area Riservata'}</h2>
+        <h2 style={{ margin: 0, fontSize: 18 }}>{ingresso ? 'Codice personale' : ehs ? 'Area EHS' : 'Area Riservata'}</h2>
+        {ingresso && <div style={{ fontSize: 13, color: '#6B7280', marginTop: -6 }}>Per i profili Admin, dopo la password serve anche il PIN.</div>}
 
         {!stato.ha_pin ? (
           <>
             <div style={{ fontSize: 13, color: '#6B7280' }}>
               {stato.reset_in_attesa ? 'Il tuo PIN è stato azzerato? ' : ''}Crea il tuo PIN personale di <b>6 cifre</b>.
-              Ti verrà chiesto entrando nell'Area Riservata e nell'area EHS. Evita cifre tutte uguali o in sequenza.
+              {' '}{ingresso ? 'Ti verrà chiesto a ogni accesso a Kollegas.' : "Ti verrà chiesto entrando nell'Area Riservata e nell'area EHS."} Evita cifre tutte uguali o in sequenza.
             </div>
             <CampoPin valore={pin} onChange={setPin} autoFocus />
             <div style={{ fontSize: 12, color: '#6B7280' }}>Ripeti il PIN</div>
             <CampoPin valore={conferma} onChange={setConferma} onInvio={crea} />
             <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={invio} onClick={crea}>Crea PIN ed entra</button>
           </>
-        ) : modoPassword ? (
-          <>
-            <div style={{ fontSize: 13, color: '#6B7280' }}>Inserisci la <b>password di Kollegas</b> per azzerare il PIN e crearne uno nuovo.</div>
-            <input className="form-control" type="password" autoFocus value={password} onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') dimenticato() }} placeholder="Password" />
-            <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={invio || !password} onClick={dimenticato}>Azzera il PIN</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => { setModoPassword(false); setErrore('') }}>Annulla</button>
-          </>
         ) : bloccato ? (
           <div style={{ fontSize: 13, color: '#B91C1C' }}>Troppi PIN sbagliati: {nomeArea} bloccata fino alle <b>{ora(stato.bloccato_fino)}</b>.</div>
         ) : (
           <>
-            <div style={{ fontSize: 13, color: '#6B7280' }}>Inserisci il tuo PIN di 6 cifre{ehs ? " (lo stesso dell'Area Riservata)" : ''}.</div>
+            <div style={{ fontSize: 13, color: '#6B7280' }}>Inserisci il tuo PIN di 6 cifre{ehs || ingresso ? " (lo stesso dell'Area Riservata)" : ''}.</div>
             <CampoPin valore={pin} onChange={setPin} autoFocus onInvio={verifica} />
             <button className="btn btn-primary" style={{ justifyContent: 'center' }} disabled={invio} onClick={verifica}>Entra</button>
           </>
@@ -117,13 +120,20 @@ export default function PinGate({ children, area = 'riservata' }) {
 
         {errore && <div style={{ fontSize: 12.5, color: '#B91C1C' }}>{errore}</div>}
 
-        {stato.ha_pin && !modoPassword && (
+        {stato.ha_pin && (
           stato.reset_in_attesa
-            ? <div style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '6px 8px' }}>Richiesta di reset inviata all'Admin: quando azzera il PIN potrai crearne uno nuovo.</div>
+            ? <div style={{ fontSize: 12, color: '#92400E', background: '#FEF3C7', borderRadius: 6, padding: '6px 8px' }}>
+                Richiesta di reset inviata {stato.serve_all_ingresso ? 'a un Admin' : "all'Admin"}: quando azzera il PIN potrai crearne uno nuovo.
+              </div>
             : <button className="btn btn-ghost btn-sm" disabled={invio} style={{ fontSize: 12, justifyContent: 'center' }}
-                onClick={() => (stato.admin ? setModoPassword(true) : dimenticato())}>Ho dimenticato il PIN</button>
+                onClick={dimenticato}>Ho dimenticato il PIN</button>
         )}
-        <div style={{ fontSize: 11, color: '#9CA3AF' }}>La verifica vale 8 ore su questo browser, per l'Area Riservata e per l'area EHS; dopo 30 minuti senza usarle il PIN viene richiesto di nuovo.</div>
+        <div style={{ fontSize: 11, color: '#9CA3AF' }}>
+          {ingresso
+            ? 'La verifica vale 8 ore su questo browser; dopo 30 minuti senza usare Kollegas il PIN viene richiesto di nuovo.'
+            : "La verifica vale 8 ore su questo browser, per l'Area Riservata e per l'area EHS; dopo 30 minuti senza usarle il PIN viene richiesto di nuovo."}
+        </div>
+        {ingresso && <button className="btn btn-ghost btn-sm" style={{ justifyContent: 'center' }} onClick={logout}>Esci</button>}
       </div>
     </div>
   )

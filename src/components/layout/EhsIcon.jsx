@@ -32,6 +32,12 @@ const SIMBOLI = {
       <path d="M10 20a2 2 0 0 0 4 0" />
     </>
   ),
+  storico: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   obblighi: (
     <>
       <path d="M2 9.5 12 5l10 4.5-10 4.5z" />

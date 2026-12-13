@@ -23,6 +23,8 @@ const NAV_ITEMS = [
       { to: '/ehs/stats', label: 'Stats EHS', icon: <EhsIcon nome="stats" />, roles: ['admin', 'admin_ehs'] },
       { to: '/ehs/archivio', label: 'Archivio documenti EHS', icon: <EhsIcon nome="archivio" />, roles: ['admin', 'admin_ehs'], archivioBadge: true },
       { to: '/ehs/richieste-modifica', label: 'Richieste di modifica EHS', icon: <EhsIcon nome="richieste" />, roles: ['admin', 'admin_ehs'], inserimentiBadge: true },
+      // Le richieste già decise: l'Admin vede quelle di Admin e EHS Admin, l'EHS Admin solo le sue.
+      { to: '/ehs/storico-richieste', label: 'Storico richieste EHS', icon: <EhsIcon nome="storico" />, roles: ['admin', 'admin_ehs'] },
     ],
   },
   { divider: true },

@@ -57,7 +57,7 @@ function DettaglioIcona({ testo }) {
   if (!testo) return <span style={{ color: '#9CA3AF' }}>—</span>
   const apri = (e) => {
     const r = e.currentTarget.getBoundingClientRect()
-    const larghezza = 380
+    const larghezza = 460
     const left = Math.max(12, Math.min(r.right - larghezza, window.innerWidth - larghezza - 12))
     const sotto = r.bottom + 8 + 200 < window.innerHeight
     setPos({ left, top: sotto ? r.bottom + 8 : undefined, bottom: sotto ? undefined : window.innerHeight - r.top + 8 })
@@ -68,7 +68,7 @@ function DettaglioIcona({ testo }) {
       📄
       {pos && (
         <span role="tooltip" style={{
-          position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: 380, maxHeight: 260, overflow: 'auto',
+          position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: 460, maxHeight: 320, overflow: 'auto',
           zIndex: 50, background: '#1F2937', color: '#F9FAFB', fontSize: 12.5, lineHeight: 1.5, padding: '10px 12px',
           borderRadius: 8, boxShadow: '0 10px 30px rgba(0,0,0,.25)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', textAlign: 'left',
         }}>

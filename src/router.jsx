@@ -1,5 +1,5 @@
 import RetailAssistant from './pages/RetailAssistant'
-import PinGate from './components/gwu/PinGate'
+import PinGate, { IngressoPin } from './components/gwu/PinGate'
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import AppLayout from './components/layout/AppLayout'
@@ -24,6 +24,7 @@ import EccezioniCalendario from './pages/EccezioniCalendario'
 import Stats from './pages/Stats'
 import StatsEHS from './pages/StatsEHS'
 import RichiesteModifica from './pages/RichiesteModifica'
+import StoricoRichiesteEHS from './pages/StoricoRichiesteEHS'
 import IscrizioniStore from './pages/IscrizioniStore'
 import EHS from './pages/EHS'
 import GestioneFornitoriEHS from './pages/GestioneFornitoriEHS'
@@ -65,7 +66,7 @@ export const router = createBrowserRouter([
   { path: '/cambia-password', element: <ProtectedRoute paginaCambioPassword><CambiaPassword /></ProtectedRoute> },
   {
     path: '/',
-    element: <ProtectedRoute><FornitoreGuard><AppLayout /></FornitoreGuard></ProtectedRoute>,
+    element: <ProtectedRoute><IngressoPin><FornitoreGuard><AppLayout /></FornitoreGuard></IngressoPin></ProtectedRoute>,
     children: [
       { index: true, element: <Calendario /> },
       // Area e HO vedono il calendario EHS in sola visione.
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
       { path: 'ehs/fornitori', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs','ho']}><GestioneFornitoriEHS /></ProtectedRoute></PinGate> },
       { path: 'ehs/corsi', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs']}><GestioneCorsiEHS /></ProtectedRoute></PinGate> },
       { path: 'ehs/obblighi', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs','ho','area','store','base','fornitore']}><FormazioneObbligatoriaEHS /></ProtectedRoute></PinGate> },
+      { path: 'ehs/storico-richieste', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs']}><StoricoRichiesteEHS /></ProtectedRoute></PinGate> },
       { path: 'ehs/richieste-modifica', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs']}><RichiesteModifica ambito="ehs" /></ProtectedRoute></PinGate> },
       { path: 'corsi', element: <ElencoCorsi /> },
       { path: 'iscrizioni', element: <GestionePartecipanti /> },
