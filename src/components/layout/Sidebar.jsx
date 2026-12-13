@@ -11,6 +11,7 @@ import './Sidebar.css'
 const NAV_ITEMS = [
   {
     group: 'EHS',
+    adminEhs: true,
     icon: <EhsIcon nome="casco" />,
     roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'base', 'fornitore'],
     className: 'nav-item-ehs',
@@ -61,6 +62,7 @@ const NAV_ITEMS = [
   { divider: true },
   {
     group: 'Gestione',
+    adminEhs: true,
     icon: '⚙️',
     roles: ['admin', 'admin_ehs', 'ho', 'store'],
     children: [
@@ -80,8 +82,8 @@ const NAV_ITEMS = [
   { to: '/richieste-password', label: 'Richieste reset password', icon: '🔑', roles: ['admin'], resetBadge: true },
   { to: '/audit',            label: 'Audit Log',              icon: '📋', roles: ['admin'] },
   { to: '/comunicazioni',    label: 'Comunicazioni email',    icon: '✉️', roles: ['admin'] },
-  { to: '/guida',            label: 'Guida',                  icon: '📘', roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'] },
-  { to: '/assistenza',       label: 'Assistenza',             icon: '🛟', roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'], assistenzaBadge: true },
+  { to: '/guida',            label: 'Guida',                  icon: '📘', adminEhs: true, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'] },
+  { to: '/assistenza',       label: 'Assistenza',             icon: '🛟', adminEhs: true, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'], assistenzaBadge: true },
   // Admin EHS ha solo le Stats EHS (gruppo EHS), che non si sommano a queste.
   { to: '/stats',            label: 'Stats',                  icon: '📊', roles: ['admin', 'ho', 'area'] },
   {
@@ -201,8 +203,11 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   const isGroupActive = (children) =>
     children.some(c => location.pathname === c.to || location.pathname.startsWith(c.to + '/'))
 
+  // Admin EHS (13/12/2026): solo il gruppo EHS (sempre aperto), Gestione, Guida e Assistenza.
+  const soloEhs = user?.livello_accesso === 'admin_ehs'
   // Rimuove i divider "orfani" (senza contenuto visibile prima/dopo per il ruolo corrente)
   const visibleNavItems = NAV_ITEMS
+    .filter(item => item.divider || !soloEhs || item.adminEhs)
     .filter(item => item.divider || (item.group ? item.children.some(c => can(c.roles, c)) : can(item.roles, item)))
     .filter((item, i, arr) => !item.divider || (i > 0 && i < arr.length - 1 && !arr[i - 1].divider))
 
@@ -228,13 +233,15 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
             const visibleChildren = item.children.filter(c => can(c.roles, c))
             if (visibleChildren.length === 0) return null
             const active = isGroupActive(visibleChildren)
-            const open = !!openGroups[item.group]
+            // Per l'Admin EHS il gruppo EHS resta sempre aperto, senza + / −.
+            const sempreAperto = soloEhs && item.group === 'EHS'
+            const open = sempreAperto || !!openGroups[item.group]
 
             return (
               <div key={item.group} className="nav-group" data-group={item.group}>
                 <button
                   className={`nav-group-header ${active ? 'active' : ''} ${item.className || ''}`.trim()}
-                  onClick={() => !collapsed && toggleGroup(item.group)}
+                  onClick={() => !collapsed && !sempreAperto && toggleGroup(item.group)}
                   title={collapsed ? item.group : undefined}
                 >
                   <span className="nav-icon">{item.icon}</span>
@@ -243,9 +250,11 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
                       <span className="nav-label">{item.group}</span>
                       {visibleChildren.every(c => c.lockedRoles && can(c.lockedRoles)) && <span className="nav-lock">🔒</span>}
                       {/* + apre il gruppo, − lo chiude */}
-                      <span className="nav-group-chevron" aria-label={open ? 'Chiudi' : 'Apri'}>
-                        <span className="nav-chevron-icon">{open ? '−' : '+'}</span>
-                      </span>
+                      {!sempreAperto && (
+                        <span className="nav-group-chevron" aria-label={open ? 'Chiudi' : 'Apri'}>
+                          <span className="nav-chevron-icon">{open ? '−' : '+'}</span>
+                        </span>
+                      )}
                     </>
                   )}
                 </button>

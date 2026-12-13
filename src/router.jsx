@@ -52,10 +52,17 @@ function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
 
 // Il livello 'fornitore' ha accesso solo alla sezione EHS (più Assistenza e Guida): qualunque altra rotta
 // (comprese quelle senza `roles`, quindi altrimenti aperte a tutti) lo rimanda a /ehs.
+// Admin EHS (13/12/2026): solo area EHS, Gestione (Retail Assistant), Guida e Assistenza; più la pagina
+// dei partecipanti di un'aula (/iscrizioni), che si apre dalle aule EHS. Il resto rimanda a /ehs.
+const PAGINE_ADMIN_EHS = ['/retail-assistant', '/guida', '/assistenza', '/iscrizioni']
 function FornitoreGuard({ children }) {
   const { user } = useAuth()
   const location = useLocation()
-  if (user?.livello_accesso === 'fornitore' && !location.pathname.startsWith('/ehs') && location.pathname !== '/assistenza' && location.pathname !== '/guida') {
+  const path = location.pathname
+  if (user?.livello_accesso === 'fornitore' && !path.startsWith('/ehs') && path !== '/assistenza' && path !== '/guida') {
+    return <Navigate to="/ehs" replace />
+  }
+  if (user?.livello_accesso === 'admin_ehs' && !path.startsWith('/ehs') && !PAGINE_ADMIN_EHS.includes(path)) {
     return <Navigate to="/ehs" replace />
   }
   return children
