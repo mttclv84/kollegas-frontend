@@ -246,9 +246,41 @@ function Modelli({ onUsa }) {
   )
 }
 
+// Occhiolino: passando sopra col mouse mostra destinatari e messaggio dell'invio (dettaglio caricato al primo passaggio).
+function Occhiolino({ id, cache, setCache }) {
+  const [sopra, setSopra] = useState(null)
+  const d = cache[id]
+  const entra = (e) => {
+    // Posizione fissa sullo schermo: la tabella scorre e taglierebbe un riquadro "absolute".
+    const r = e.currentTarget.getBoundingClientRect()
+    const sotto = window.innerHeight - r.bottom > 380
+    setSopra({ left: Math.max(8, Math.min(r.right - 380, window.innerWidth - 390)), ...(sotto ? { top: r.bottom + 4 } : { bottom: window.innerHeight - r.top + 4 }) })
+    if (!d) api.get(`/posta/invii/${id}/`).then(({ data }) => setCache(c => ({ ...c, [id]: data }))).catch(() => {})
+  }
+  return (
+    <span style={{ position: 'relative', display: 'inline-block' }} onMouseEnter={entra} onMouseLeave={() => setSopra(null)}
+      onClick={e => e.stopPropagation()}>
+      <span style={{ cursor: 'help', fontSize: 16 }} aria-label="Destinatari e messaggio">👁</span>
+      {sopra && (
+        <div style={{ position: 'fixed', ...sopra, zIndex: 1000, width: 380, maxHeight: 360, overflowY: 'auto',
+          background: '#fff', border: '1px solid #E5E7EB', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,.15)',
+          padding: 12, textAlign: 'left', fontWeight: 400, color: '#374151', fontSize: 12.5, whiteSpace: 'normal' }}>
+          {!d ? <span style={{ color: '#6B7280' }}>Caricamento…</span> : (<>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>Destinatari ({d.destinatari.length})</div>
+            <div style={{ marginBottom: 10 }}>{d.destinatari.map(x => x.nome || x.email).join(', ') || '—'}</div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>Messaggio</div>
+            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0, background: '#F9FAFB', padding: 8, borderRadius: 6 }}>{d.corpo}</pre>
+          </>)}
+        </div>
+      )}
+    </span>
+  )
+}
+
 function Inviate() {
   const [righe, setRighe] = useState(null)
   const [aperto, setAperto] = useState(null)
+  const [cache, setCache] = useState({})
   const carica = () => api.get('/posta/invii/').then(({ data }) => setRighe(data)).catch(() => setRighe([]))
   useEffect(() => { carica() }, [])
   // Mentre un invio è in corso la pagina si aggiorna da sola.
@@ -264,7 +296,7 @@ function Inviate() {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <div className="table-wrapper"><table>
-        <thead><tr><th>Data</th><th>Oggetto</th><th>Da</th><th>Destinatari</th><th>Stato</th></tr></thead>
+        <thead><tr><th>Data</th><th>Oggetto</th><th>Da</th><th>Destinatari</th><th>Stato</th><th /></tr></thead>
         <tbody>{righe.map(r => {
           const [testo, colore] = STATI[r.stato] || [r.stato, '#374151']
           return (
@@ -274,6 +306,7 @@ function Inviate() {
               <td>{r.inviato_da}</td>
               <td>{r.stato === 'in_corso' ? `${r.fatti}/${r.totale}` : r.totale}</td>
               <td style={{ color: colore, fontWeight: 700 }}>{testo}{r.falliti > 0 && ` (${r.falliti} non inviate)`}</td>
+              <td style={{ width: 32, textAlign: 'center' }}><Occhiolino id={r.id} cache={cache} setCache={setCache} /></td>
             </tr>
           )
         })}</tbody>
