@@ -157,3 +157,12 @@
   .mapping-card { width: 90px; }
   .mapping-store-header { flex-direction: column; gap: 10px; align-items: flex-start; }
 }
+
+/* "+" per cambiare la foto (17/12/2026) */
+.mapping-foto-piu {
+  position: absolute; right: -4px; bottom: -2px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #1F3864; color: #fff; font-size: 14px; font-weight: 700; line-height: 20px; text-align: center;
+  cursor: pointer; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+.mapping-foto-piu:hover { background: #2E5597; }

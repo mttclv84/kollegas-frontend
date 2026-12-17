@@ -1,3 +1,4 @@
+import { urlMedia } from '../../utils/media'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
@@ -67,7 +68,7 @@ export default function ManagerMatrix({ dati, onCompleanno, sola }) {
           return (
             <tr key={p.id}>
               <td>{p.foto
-                ? <img src={p.foto} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
+                ? <img src={urlMedia(p.foto)} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
                 : <span style={{ display: 'inline-flex', width: 34, height: 34, borderRadius: '50%', background: '#E5E7EB', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#6B7280' }}>{p.nome[0]}{p.cognome[0]}</span>}
               </td>
               <td style={{ fontWeight: 600 }}>{p.cognome} {p.nome}</td>

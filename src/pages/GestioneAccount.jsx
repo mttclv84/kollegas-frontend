@@ -101,7 +101,17 @@ function NegoziGestiti({ stores, valore, onChange }) {
   )
 }
 
-function DocsModal({ targetUser, onClose, canUpload, mioEmail, soloPropri }) {
+// Eliminare un documento (17/12/2026): Admin sempre; HO solo i propri; negozio entro 24 ore dal caricamento.
+const ORE_ELIMINAZIONE_NEGOZIO = 24
+function DocsModal({ targetUser, onClose, canUpload, mioEmail, livello }) {
+  const puoEliminare = (d) => {
+    if (livello === 'admin') return 'si'
+    if (livello === 'ho') return d.caricato_da === mioEmail ? 'si' : 'no'
+    if (['store', 'pc', 'pcbp'].includes(livello)) {
+      return (Date.now() - new Date(d.created_at).getTime()) / 3600000 <= ORE_ELIMINAZIONE_NEGOZIO ? 'si' : 'admin'
+    }
+    return 'no'
+  }
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -140,7 +150,7 @@ function DocsModal({ targetUser, onClose, canUpload, mioEmail, soloPropri }) {
       await api.delete(`/docs/${docId}/`)
       toast.success('Eliminato.')
       setDocs(prev => prev.filter(d => d.id !== docId))
-    } catch { toast.error('Errore.') }
+    } catch (e) { toast.error(e.response?.data?.detail || 'Errore.') }
   }
 
   const handleView = async (docId) => {
@@ -189,8 +199,12 @@ function DocsModal({ targetUser, onClose, canUpload, mioEmail, soloPropri }) {
                   <td>{fmtDate(d.created_at)}</td>
                   <td style={{ textAlign: 'right', display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                     <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleView(d.id)} title="Visualizza">👁️</button>
-                    {canUpload && (!soloPropri || d.caricato_da === mioEmail) && (
+                    {puoEliminare(d) === 'si' && (
                       <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleDelete(d.id)} title="Elimina">🗑️</button>
+                    )}
+                    {puoEliminare(d) === 'admin' && (
+                      <span className="btn btn-ghost btn-sm btn-icon" style={{ cursor: 'help', opacity: .6 }}
+                        title="Sono passate più di 24 ore dal caricamento: per eliminarlo chiedi all'Admin">🔒</span>
                     )}
                   </td>
                 </tr>
@@ -862,7 +876,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
 
       {docsUser && (
         <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc', 'pcbp', 'ho'].includes(user?.livello_accesso)}
-          mioEmail={user?.email} soloPropri={user?.livello_accesso === 'ho'} />
+          mioEmail={user?.email} livello={user?.visualizzato_da || user?.sola_lettura ? 'sola' : user?.livello_accesso} />
       )}
     </div>
   )

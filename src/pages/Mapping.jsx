@@ -1,6 +1,8 @@
+import { urlMedia } from '../utils/media'
 import { useState, useEffect, useCallback } from 'react'
 import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
+import toast from 'react-hot-toast'
 import { useAuth } from '../context/AuthContext'
 import './Mapping.css'
 
@@ -70,17 +72,43 @@ function CommentoEditPopup({ data, onChange, onSave, onDelete, onClose }) {
   )
 }
 
-function Avatar({ user, onEditComment }) {
-  const { can } = useAuth()
+// "+" sulla foto (17/12/2026): Admin, HO e Store (del proprio negozio) cambiano la foto al volo.
+function CambiaFoto({ user, onFoto }) {
+  const [invio, setInvio] = useState(false)
+  const scegli = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { toast.error('Scegli una foto (JPG o PNG).'); return }
+    setInvio(true)
+    const fd = new FormData()
+    fd.append('foto', file)
+    try {
+      const { data } = await api.post(`/users/${user.id}/foto/`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+      onFoto(user.id, data.foto); toast.success('Foto aggiornata.')
+    } catch (err) { toast.error(err.response?.data?.detail || 'Foto non caricata.') } finally { setInvio(false) }
+  }
+  return (
+    <label className="mapping-foto-piu" title={user.foto ? 'Cambia foto' : 'Aggiungi foto'}>
+      {invio ? '…' : '+'}
+      <input type="file" accept="image/*" onChange={scegli} disabled={invio} style={{ display: 'none' }} />
+    </label>
+  )
+}
+
+function Avatar({ user, onEditComment, onFoto }) {
+  const { can, user: io } = useAuth()
   const modifica = can(PUO_MODIFICARE_COMMENTO)
+  const cambiaFoto = modifica && !io?.sola_lettura
   return (
     <div className={`mapping-card ${user.long_absence ? 'long-absence' : ''}`}>
       <div className="mapping-avatar">
         {user.foto
-          ? <img src={user.foto} alt={user.nome_completo} />
+          ? <img src={urlMedia(user.foto)} alt={user.nome_completo} />
           : <div className="avatar-initials">{(user.cognome?.[0] || '') + (user.nome?.[0] || '')}</div>
         }
         {user.long_absence && <span className="absence-badge" title="Long Absence">!</span>}
+        {cambiaFoto && <CambiaFoto user={user} onFoto={onFoto} />}
       </div>
       <div className="mapping-name">{user.cognome} {user.nome}<BadgeTMT userId={user.id} /></div>
       <button
@@ -110,7 +138,7 @@ function VacancyCard() {
   )
 }
 
-function RuoloGruppo({ ruolo, utenti, cluster, onEditComment }) {
+function RuoloGruppo({ ruolo, utenti, cluster, onEditComment, onFoto }) {
   const cfg = RUOLO_CONFIG[ruolo] || { header: '#6B7280', badge: '#374151', order: 99 }
   const target = cluster?.[ruolo] ?? 0
   const attivi = utenti.filter(u => !u.long_absence).length
@@ -123,7 +151,7 @@ function RuoloGruppo({ ruolo, utenti, cluster, onEditComment }) {
         <span className="group-count">{utenti.length}{target > 0 ? `/${target}` : ''}</span>
       </div>
       <div className="mapping-cards-row">
-        {utenti.map(u => <Avatar key={u.id} user={u} onEditComment={onEditComment} />)}
+        {utenti.map(u => <Avatar key={u.id} user={u} onEditComment={onEditComment} onFoto={onFoto} />)}
         {Array.from({ length: vacancies }).map((_, i) => <VacancyCard key={`vac-${i}`} />)}
         {utenti.length === 0 && vacancies === 0 && (
           <div className="mapping-empty">Nessun collaboratore</div>
@@ -302,6 +330,7 @@ export default function Mapping() {
               utenti={byRuolo[ruolo]}
               cluster={clusterByRuolo}
               onEditComment={openCommentEdit}
+              onFoto={(id, foto) => setMapping(prev => ({ ...prev, collaboratori: prev.collaboratori.map(c => (c.id === id ? { ...c, foto } : c)) }))}
             />
           ))}
 
