@@ -55,7 +55,6 @@ function Scheda({ p, n, s, onCompleanno, sola }) {
       <div style={{ fontSize: 12, lineHeight: 1.2, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.cognome}</div>
       <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1F3864' }}>{n?.codice} <span style={{ fontWeight: 400, color: '#6B7280' }}>{tre(n?.nome)}</span></div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', fontSize: 10 }}>
-        <Compleanno persona={p} onSalvato={onCompleanno} modificabile={!sola} piccolo />
         {p.long_absence && <span style={{ background: '#FEF3C7', color: '#92400E', borderRadius: 3, padding: '0 3px', fontWeight: 700 }}>LA</span>}
         {s && <span style={{ color: '#1D4ED8', fontWeight: 700 }}>→ {tre(s.negozio_a)}</span>}
       </div>
