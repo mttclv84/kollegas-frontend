@@ -5,35 +5,36 @@ import { RUOLI, fmtPct, fmtSegno, somma } from '../../utils/matrix'
 import './GrandTotalMatrix.css'
 
 // Grand Total (foglio RECAP del file Mapping Manager): ruoli in riga, negozi in colonna, totale Italia.
-// La base è sempre il Team operativo; un filtro alla volta copre le celle con un velo colorato
-// con il numero dello schema scelto e la differenza in piccolo. Sotto, il Team Ideal in grigio, solo da leggere.
+// La base è sempre il Team operativo; un filtro alla volta colora appena le celle
+// e scrive sotto ogni numero la differenza in piccolo. Sotto, il Team Ideal in grigio, solo da leggere.
 
 export const thNum = { textAlign: 'center', whiteSpace: 'nowrap' }
 export const tdNum = { textAlign: 'center' }
 
 const NOMI = { SM: 'SM', AM: 'AM', DM: 'DM', TM: 'TeM', VM: 'VM' }
 
-// Ogni filtro copre le celle del team operativo con un velo colorato: sopra il numero
-// dello schema scelto, sotto in piccolo la differenza (nota spiega rispetto a cosa).
+// Il numero al centro è sempre il team operativo. Un filtro colora appena lo sfondo delle celle
+// e scrive sotto il numero, in piccolo, la differenza (nota spiega rispetto a cosa).
 const FILTRI = [
   { k: 'completo', t: 'Team al completo', colore: '#7C3AED',
-    nota: 'numero del team al completo; sotto, la differenza con il team operativo (le lunghe assenze)',
-    velo: (c, r) => ({ num: valore(c, 'completo', r), diff: valore(c, 'completo', r) - valore(c, 'operativo', r) }) },
-  { k: 'vacCompleto', t: 'Vacancies team al completo', colore: '#EA580C',
-    nota: 'numero del team al completo; sotto, la differenza con il Team Ideal',
-    velo: (c, r) => ({ num: valore(c, 'completo', r), diff: valore(c, 'vacCompleto', r) }) },
-  { k: 'vacOperativo', t: 'Vacancies team operativo', colore: '#0F766E',
-    nota: 'numero del team operativo; sotto, la differenza con il Team Ideal',
-    velo: (c, r) => ({ num: valore(c, 'operativo', r), diff: valore(c, 'vacOperativo', r) }) },
-  { k: 'genere', t: 'Uomini / Donne', colore: '#4B5563',
-    nota: 'uomini / donne nel team al completo; sotto, la percentuale di donne',
-    velo: (c, r) => {
-      const [u, d] = valore(c, 'genere', r).split('/').map(Number)
-      return { num: `${u}/${d}`, testo: u + d ? `${Math.round((d / (u + d)) * 100)}% D` : '' }
+    nota: 'quante persone in più ha il team al completo (le lunghe assenze)',
+    sotto: (c, r) => {
+      const d = valore(c, 'completo', r) - valore(c, 'operativo', r)
+      return { testo: d ? `+${d}` : '=', colore: d ? '#7C3AED' : '#9CA3AF' }
     } },
+  { k: 'vacCompleto', t: 'Vacancies team al completo', colore: '#EA580C',
+    nota: 'team al completo meno Team Ideal',
+    sotto: (c, r) => vac(valore(c, 'vacCompleto', r)) },
+  { k: 'vacOperativo', t: 'Vacancies team operativo', colore: '#0F766E',
+    nota: 'team operativo meno Team Ideal',
+    sotto: (c, r) => vac(valore(c, 'vacOperativo', r)) },
+  { k: 'genere', t: 'Uomini / Donne', colore: '#4B5563',
+    nota: 'uomini / donne del team al completo',
+    sotto: (c, r) => ({ testo: valore(c, 'genere', r), colore: '#4B5563' }) },
 ]
 
-const coloreVal = (v) => (v < 0 ? '#B91C1C' : v > 0 ? '#1D4ED8' : '#6B7280')
+const coloreVal = (v) => (v < 0 ? '#B91C1C' : v > 0 ? '#1D4ED8' : '#9CA3AF')
+const vac = (v) => ({ testo: v === 0 ? '=' : fmtSegno(v), colore: coloreVal(v) })
 
 // Il valore di uno schema per un ruolo ('RETAIL' = totale dei ruoli).
 function valore(c, schema, ruolo) {
@@ -46,25 +47,14 @@ function valore(c, schema, ruolo) {
   return ruolo === 'RETAIL' ? somma(c[schema]) : c[schema][ruolo]
 }
 
+// Altezza fissa: il numero sta sempre al centro e la riga sotto è già riservata,
+// così accendere o spegnere un filtro non sposta niente.
 function Cella({ c, ruolo, filtro, forte }) {
-  const v = filtro?.velo(c, ruolo)
+  const sotto = filtro?.sotto(c, ruolo)
   return (
-    <td style={{ ...tdNum, fontWeight: forte ? 700 : 400, position: 'relative', height: filtro ? 34 : undefined }}>
-      <div style={{ fontSize: 12 }}>{valore(c, 'operativo', ruolo)}</div>
-      {v && (
-        <div title={filtro.t} style={{
-          position: 'absolute', inset: 1, borderRadius: 4, background: `${filtro.colore}E0`, color: '#fff',
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.05,
-        }}>
-          <span style={{ fontSize: 12, fontWeight: 700 }}>{v.num}</span>
-          {v.testo !== undefined
-            ? <span style={{ fontSize: 8.5, fontWeight: 500 }}>{v.testo}</span>
-            : <span style={{
-                fontSize: 8.5, fontWeight: 700, background: '#fff', borderRadius: 3, padding: '0 2px', marginTop: 1,
-                color: coloreVal(v.diff),
-              }}>{v.diff === 0 ? '=' : fmtSegno(v.diff)}</span>}
-        </div>
-      )}
+    <td title={filtro?.t} style={{ ...tdNum, fontWeight: forte ? 700 : 400, background: filtro ? `${filtro.colore}14` : undefined }}>
+      <div className="gt-num">{valore(c, 'operativo', ruolo)}</div>
+      <div className="gt-sotto" style={{ color: sotto?.colore }}>{sotto?.testo ?? ''}</div>
     </td>
   )
 }
@@ -73,6 +63,13 @@ const stickyTh = { position: 'sticky', left: 0, zIndex: 1 }
 
 function IntestazioneNegozi({ negozi, sfondo, colore }) {
   return (
+    <>
+    <colgroup>
+      <col style={{ width: 78 }} />
+      {negozi.map(n => <col key={n.id} />)}
+      <col style={{ width: 46 }} />
+      <col style={{ width: 34 }} />
+    </colgroup>
     <thead><tr>
       <th style={{ ...stickyTh, background: sfondo, color: colore }}>Ruolo</th>
       {negozi.map(n => (
@@ -84,6 +81,7 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
       <th style={{ ...thNum, background: sfondo, color: colore }}>TOTAL</th>
       <th style={{ ...thNum, background: sfondo, color: colore }} title="Peso di DM e TeM sul totale DM + TeM">%</th>
     </tr></thead>
+    </>
   )
 }
 
@@ -109,7 +107,7 @@ function TeamOperativo({ negozi, conteggi, filtro }) {
           )
         })}
         {[['gwu', 'GWU', 'GWU RA-TM in training'], ['longAbsence', 'Long abs.', 'Long absence']].map(([k, t2, spiega]) => (
-          <tr key={k} style={{ color: '#6B7280', fontSize: 10.5 }}>
+          <tr key={k} className="gt-info" style={{ color: '#6B7280', fontSize: 10.5 }}>
             <td style={{ ...stickyTh, background: '#fff', fontStyle: 'italic', whiteSpace: 'nowrap' }} title={spiega}>{t2}</td>
             {negozi.map(n => <td key={n.id} style={tdNum}>{conteggi[n.id][k] || ''}</td>)}
             <td style={{ ...tdNum, fontWeight: 700 }}>{t[k]}</td>
@@ -123,9 +121,9 @@ function TeamOperativo({ negozi, conteggi, filtro }) {
 
 function CellaIdeale({ negozio, ruolo, valore: v, modifica, onSalvato }) {
   const [testo, setTesto] = useState(null)
-  if (!modifica || ruolo === 'RETAIL') return <td style={{ ...tdNum, fontWeight: ruolo === 'RETAIL' ? 700 : 400 }}>{v}</td>
+  if (!modifica || ruolo === 'RETAIL') return <td style={{ ...tdNum, fontWeight: ruolo === 'RETAIL' ? 700 : 400 }}><div className="gt-num">{v}</div><div className="gt-sotto" /></td>
   if (testo === null) {
-    return <td style={{ ...tdNum, cursor: 'pointer', textDecoration: 'underline dotted' }} title="Clicca per cambiare" onClick={() => setTesto(String(v))}>{v}</td>
+    return <td style={{ ...tdNum, cursor: 'pointer', textDecoration: 'underline dotted' }} title="Clicca per cambiare" onClick={() => setTesto(String(v))}><div className="gt-num">{v}</div><div className="gt-sotto" /></td>
   }
   const salva = async () => {
     const nuovo = Number(testo)
@@ -187,7 +185,7 @@ export default function GrandTotalMatrix({ dati, conteggi, admin, onIdeale }) {
     <div>
       <h3 style={{ margin: '0 0 4px', fontSize: 15, color: '#1F3864' }}>Team operativo</h3>
       <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 8px' }}>
-        Le persone di oggi senza le lunghe assenze: è la base. Clicca un filtro per coprire le celle con il suo velo;
+        Le persone di oggi senza le lunghe assenze: è la base. Clicca un filtro: le celle si colorano appena e sotto ogni numero compare la differenza;
         riclicca per toglierlo. Nella differenza il rosso è un posto scoperto, il blu una persona in più.
       </p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -202,7 +200,7 @@ export default function GrandTotalMatrix({ dati, conteggi, admin, onIdeale }) {
         })}
       </div>
       <p style={{ fontSize: 11.5, margin: '0 0 8px', minHeight: 16, color: filtro?.colore || '#9CA3AF' }}>
-        {filtro ? `Nel velo: ${filtro.nota}.` : 'Nessun filtro acceso.'}
+        {filtro ? `Sotto i numeri: ${filtro.nota}.` : 'Nessun filtro acceso.'}
       </p>
       <TeamOperativo negozi={negozi} conteggi={conteggi} filtro={filtro} />
       <TeamIdeal negozi={negozi} conteggi={conteggi} admin={admin} onIdeale={onIdeale} />
