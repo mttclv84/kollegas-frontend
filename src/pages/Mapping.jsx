@@ -1,3 +1,4 @@
+import FotoZoom from '../components/ui/FotoZoom'
 import { urlMedia } from '../utils/media'
 import { useState, useEffect, useCallback } from 'react'
 import BadgeTMT from '../components/ui/BadgeTMT'
@@ -104,7 +105,7 @@ function Avatar({ user, onEditComment, onFoto }) {
     <div className={`mapping-card ${user.long_absence ? 'long-absence' : ''}`}>
       <div className="mapping-avatar">
         {user.foto
-          ? <img src={urlMedia(user.foto)} alt={user.nome_completo} />
+          ? <FotoZoom src={urlMedia(user.foto)} nome={`${user.cognome} ${user.nome}`} />
           : <div className="avatar-initials">{(user.cognome?.[0] || '') + (user.nome?.[0] || '')}</div>
         }
         {user.long_absence && <span className="absence-badge" title="Long Absence">!</span>}

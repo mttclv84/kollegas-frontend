@@ -1,3 +1,4 @@
+import FotoZoom from '../components/ui/FotoZoom'
 import { urlMedia } from '../utils/media'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -114,7 +115,7 @@ function AttivitaTable({ attivita, navigate }) {
 }
 
 function Avatar({ foto, nome, cognome }) {
-  if (foto) return <img src={urlMedia(foto)} alt="foto" className="dev-avatar-img" />
+  if (foto) return <FotoZoom src={urlMedia(foto)} nome={`${cognome || ''} ${nome || ''}`.trim()} className="dev-avatar-img" />
   const initials = `${cognome?.[0] || ''}${nome?.[0] || ''}`
   return <div className="dev-avatar-initials">{initials}</div>
 }
