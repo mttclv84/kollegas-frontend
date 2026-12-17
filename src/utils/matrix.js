@@ -88,3 +88,22 @@ export function perArea(negozi) {
 export const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 export const fmtCompleanno = (c) => (c ? `${c.giorno} ${MESI[c.mese - 1]}` : '')
 export const fmtData = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('it-IT') : '')
+
+// Simulazione sui numeri: ritocchi { [negozioId]: { TM: +1, ... } } sommati al team operativo
+// (mai sotto zero). Ricalcola vacancies e totale Italia; i conteggi di partenza non cambiano.
+export function applicaRitocchi(conteggi, negozi, ritocchi) {
+  if (!ritocchi || !Object.keys(ritocchi).length) return conteggi
+  const out = { ...conteggi }
+  for (const n of negozi) {
+    const r = ritocchi[n.id]
+    if (!r) continue
+    const c = conteggi[n.id]
+    const operativo = Object.fromEntries(RUOLI.map(k => [k, Math.max(0, c.operativo[k] + (r[k] || 0))]))
+    out[n.id] = {
+      ...c, operativo,
+      vacOperativo: Object.fromEntries(RUOLI.map(k => [k, operativo[k] - (n.ideale[k] || 0)])),
+    }
+  }
+  out.totale = totaleDi(negozi.map(n => out[n.id]))
+  return out
+}
