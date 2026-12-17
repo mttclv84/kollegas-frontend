@@ -56,6 +56,8 @@ const NAV_ITEMS = [
       // P&C BP e SM (13/12/2026): le valutazioni sono dentro la Full list (solo il negozio scelto); niente voce a parte.
       // Analytics: Admin, Area Manager, HO e le persone che l'Admin aggiunge (sola consultazione).
       { to: '/gwu/analytics', label: 'Analytics GWU', icon: '📊', gwu: 'analytics' },
+      // Matrix (17/12/2026): Team Ideal, team attuali, vacancies, simulazioni. Admin, Area e chi sblocca l'Admin.
+      { to: '/matrix', label: 'Matrix', icon: '🧩', gwu: 'matrix' },
     ],
   },
   { divider: true },
@@ -125,6 +127,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     if (voce?.gwu === 'solo_destinazioni') return !!accessoGwu?.destinazioni && !accessoGwu?.sezione
     if (voce?.gwu === 'bp') return !!accessoGwu?.valutazioni
     if (voce?.gwu === 'analytics') return !!accessoGwu?.analytics
+    if (voce?.gwu === 'matrix') return !!accessoGwu?.matrix
     return puo(roles)
   }
   const location = useLocation()

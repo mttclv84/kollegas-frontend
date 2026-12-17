@@ -40,6 +40,7 @@ import Assistenza from './pages/Assistenza'
 import PercorsiGWU from './pages/PercorsiGWU'
 import DestinazioniGWU from './pages/DestinazioniGWU'
 import AnalyticsGWU from './pages/AnalyticsGWU'
+import Matrix from './pages/Matrix'
 
 function ProtectedRoute({ children, roles, paginaCambioPassword = false }) {
   const { user, loading, can } = useAuth()
@@ -122,6 +123,8 @@ export const router = createBrowserRouter([
       { path: 'retail-assistant', element: <ProtectedRoute roles={['admin','admin_ehs','store']}><RetailAssistant key="ra" /></ProtectedRoute> },
       { path: 'ehs/retail-assistant', element: <Navigate to="/retail-assistant" replace /> },
       { path: 'gwu/analytics', element: <PinGate><AnalyticsGWU /></PinGate> },
+      // Matrix (17/12/2026): la pagina controlla l'accesso (Admin, Area e chi sblocca l'Admin).
+      { path: 'matrix', element: <PinGate><Matrix /></PinGate> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },
