@@ -4,7 +4,7 @@ import api from '../../api/client'
 import {
   RUOLI, applicaMosse, conta, fmtPct, fmtSegno, percentuale, perArea, somma, totaleDi,
 } from '../../utils/matrix'
-import { tdNum, thNum } from './RecapMatrix'
+import { tdNum, thNum } from './GrandTotalMatrix'
 
 // Foglio "aree": per ogni Area di Kollegas il Team Ideal, il team operativo e le vacancies.
 // Qui si simulano gli spostamenti: la tabella mostra subito "prima → dopo". La simulazione non
