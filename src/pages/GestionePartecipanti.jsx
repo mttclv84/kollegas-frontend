@@ -8,6 +8,7 @@ import toast from 'react-hot-toast'
 import RichiestaModal from '../components/ui/RichiestaModal'
 import { isAulaChiusa } from '../utils/aule'
 import BadgeLA from '../components/ui/BadgeLA'
+import DatiAttestatoModal from '../components/ehs/DatiAttestatoModal'
 
 const STATO_LABELS = { iscritto: 'Iscritto', partecipato: 'Partecipato', assente: 'Assente' }
 const STATO_BADGE = { iscritto: 'primary', partecipato: 'success', assente: 'danger' }
@@ -101,6 +102,9 @@ export default function GestionePartecipanti() {
   const [filtroNegozio, setFiltroNegozio] = useState('')
   const [richiestaModal, setRichiestaModal] = useState(null)
   const [confermaAssegna, setConfermaAssegna] = useState(null)
+  // Aule EHS (17/12/2026): i dati per l'attestato si chiedono all'iscrizione; `conDati` = chi li ha già.
+  const [datiPer, setDatiPer] = useState(null) // { persona, modo: 'iscrivi' | 'completa' }
+  const [conDati, setConDati] = useState(new Set())
 
   const fetchData = async () => {
     if (!eventoId) return
@@ -113,6 +117,10 @@ export default function GestionePartecipanti() {
         can(['area']) ? Promise.resolve({ data: [] }) : api.get('/users/', { params: { ra: 1 } }),
       ])
       setEvento(evRes.data)
+      if (evRes.data.is_ehs) {
+        api.get('/ehs/dati-attestato/', { params: { evento: eventoId } })
+          .then(({ data }) => setConDati(new Set(data.con_dati))).catch(() => setConDati(new Set()))
+      }
       const iscrittiData = iscRes.data.results || iscRes.data
       setIscritti(iscrittiData)
       const iscrittiIds = new Set(iscrittiData.map(i => i.user))
@@ -151,14 +159,28 @@ export default function GestionePartecipanti() {
   const soloVisione = soloVisioneEHS || soloVisioneArea
   const nascondiDaAssegnare = (can(['store']) && isPastEvent) || aulaChiusa || soloVisione
 
-  const handleAssegna = async (userId) => {
+  const handleAssegna = async (userId, datiAttestato) => {
     try {
-      await api.post('/iscrizioni/', { evento: eventoId, user: userId, stato: 'iscritto' })
+      await api.post('/iscrizioni/', { evento: eventoId, user: userId, stato: 'iscritto',
+        ...(datiAttestato ? { dati_attestato: datiAttestato } : {}) })
       toast.success('Partecipante aggiunto.')
       fetchData()
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Errore.')
+      if (datiAttestato) throw err
     }
+  }
+  // Aule EHS: prima dell'iscrizione si chiedono i dati per l'attestato.
+  const procedi = (u) => (evento?.is_ehs ? setDatiPer({ persona: u, modo: 'iscrivi' }) : handleAssegna(u.id))
+  const salvaDati = async (dati) => {
+    const { persona, modo } = datiPer
+    if (modo === 'iscrivi') await handleAssegna(persona.id, dati)
+    else {
+      await api.put('/ehs/dati-attestato/', { evento: eventoId, utente: persona.id, dati_attestato: dati })
+      toast.success('Dati per l\'attestato salvati.')
+      setConDati(prev => new Set([...prev, persona.id]))
+    }
+    setDatiPer(null)
   }
 
   const avviaAssegna = async (u) => {
@@ -174,18 +196,18 @@ export default function GestionePartecipanti() {
           return
         }
         if (data.valido) {
-          setConfermaAssegna({ userId: u.id, corsoNome: data.corso_nome, scadenza: data.scadenza_formazione })
+          setConfermaAssegna({ userId: u.id, persona: u, corsoNome: data.corso_nome, scadenza: data.scadenza_formazione })
           return
         }
       } catch {}
     }
-    handleAssegna(u.id)
+    procedi(u)
   }
 
   const confermaEAssegna = () => {
-    const userId = confermaAssegna?.userId
+    const persona = confermaAssegna?.persona
     setConfermaAssegna(null)
-    if (userId) handleAssegna(userId)
+    if (persona) procedi(persona)
   }
 
   // Presenze: Admin e HO segnano V (partecipato) o X (assente); le scelte restano in
@@ -271,6 +293,11 @@ export default function GestionePartecipanti() {
           onClose={() => setRichiestaModal(null)}
           onSuccess={() => { setRichiestaModal(null); fetchData() }}
         />
+      )}
+
+      {datiPer && (
+        <DatiAttestatoModal persona={datiPer.persona} onConferma={salvaDati} onClose={() => setDatiPer(null)}
+          titolo={datiPer.modo === 'iscrivi' ? "Iscrizione: dati per l'attestato" : "Completa i dati per l'attestato"} />
       )}
 
       {confermaAssegna && (
@@ -448,6 +475,19 @@ export default function GestionePartecipanti() {
                         </td>
                         <td>
                           {i.user_cognome} {i.user_nome}<BadgeLA attivo={i.user_long_absence} /><BadgeTMT userId={i.user} />
+                          {evento?.is_ehs && !conDati.has(i.user) && i.stato === 'iscritto' && (
+                            <span title="Mancano codice fiscale, data e luogo di nascita per l'attestato"
+                              style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#B91C1C', background: '#FEF2F2',
+                                border: '1px solid #FCA5A5', borderRadius: 4, padding: '1px 6px' }}>
+                              Dati attestato mancanti
+                              {editable && !soloVisione && (
+                                <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 4, padding: '0 4px', fontSize: 10 }}
+                                  onClick={() => setDatiPer({ persona: { id: i.user, cognome: i.user_cognome, nome: i.user_nome }, modo: 'completa' })}>
+                                  Completa
+                                </button>
+                              )}
+                            </span>
+                          )}
                           {i.esito_edizione === 'parziale' && (
                             <span title="Non presente a tutte le giornate: non conta come partecipato"
                               style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#92400E', background: '#FEF3C7',

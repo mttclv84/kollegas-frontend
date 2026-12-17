@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { arrotondaMezzora } from '../../utils/ehsTime'
 import EHSDataOraPicker from './EHSDataOraPicker'
 import EHSDocumentiSezioni from './EHSDocumentiSezioni'
+import DatiAttestatoFornitore from './DatiAttestatoFornitore'
 import '../calendario/EventoModal.css'
 import BadgeLA from '../ui/BadgeLA'
 
@@ -459,6 +460,9 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                   </span>
                 </strong>
               </div>
+              {isMioFornitore && ['CONFERMATA', 'COMPLETATA'].includes(sessione.stato) && sessione.partecipanti_count > 0 && (
+                <div className="detail-row"><span>Attestati</span><DatiAttestatoFornitore sessioneId={sessione.id} /></div>
+              )}
             </div>
 
             {sessione.sotto_minimo && (
