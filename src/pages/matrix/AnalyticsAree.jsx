@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { RUOLI, perArea, totaleDi } from '../../utils/matrix'
 import { tdNum, thNum } from './GrandTotalMatrix'
+import ManagerMatrix from './ManagerMatrix'
 
 // Analytics Aree (17/12/2026): le Aree a confronto. Per ogni ruolo e per tutti i ruoli insieme,
 // quanto è coperto il Team Ideal (persone / ideale) e lo scarto dal 100%; in fondo l'Italia.
@@ -34,7 +35,7 @@ function Cella({ cop, forte }) {
   )
 }
 
-export default function AnalyticsAree({ dati, conteggi }) {
+export default function AnalyticsAree({ dati, conteggi, onCompleanno, sola }) {
   const [schema, setSchema] = useState('operativo')
   const righe = useMemo(() => perArea(dati.negozi).map(a => ({
     ...a, t: totaleDi(a.negozi.map(n => conteggi[n.id])),
@@ -91,6 +92,7 @@ export default function AnalyticsAree({ dati, conteggi }) {
           </tr>
         </tbody>
       </table></div>
+      <ManagerMatrix dati={dati} onCompleanno={onCompleanno} sola={sola} />
     </div></div>
   )
 }
