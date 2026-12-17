@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import Modal from '../components/ui/Modal'
+import DisattivatiTrovati from '../components/ui/DisattivatiTrovati'
 
 // Retail Assistant (10/12/2026): profili "leggeri" per la bacheca EHS e le iscrizioni
 // (es. assessment). Solo cognome, nome, ruolo e negozio; si creano in batteria incollando
@@ -91,6 +92,15 @@ export default function RetailAssistant({ disattivati = false }) {
   }
   useEffect(carica, [negozio]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Ricerca (17/12/2026): i RA disattivati del negozio compaiono sotto, segnalati come tali.
+  const [raDisattivati, setRaDisattivati] = useState(null)
+  useEffect(() => { setRaDisattivati(null) }, [negozio])
+  useEffect(() => {
+    if (disattivati || raDisattivati || cerca.trim().length < 2 || (!isStore && !negozio)) return
+    api.get('/retail-assistant/', { params: { ...(isStore ? {} : { negozio }), disattivati: 1 } })
+      .then(({ data }) => setRaDisattivati(data.persone || [])).catch(() => setRaDisattivati([]))
+  }, [cerca, negozio, disattivati, raDisattivati, isStore])
+
   const persone = useMemo(() => {
     const t = cerca.trim().toLowerCase()
     return (dati?.persone || []).filter(p => (!t || `${p.cognome} ${p.nome}`.toLowerCase().includes(t))
@@ -168,6 +178,7 @@ export default function RetailAssistant({ disattivati = false }) {
         <span style={{ fontSize: 12.5, color: '#6B7280' }}>{dati ? `${persone.length} persone` : ''}</span>
         {!disattivati && <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} onClick={() => { setIncolla(''); setAnteprima(null) }}>➕ Aggiungi in batteria</button>}
       </div>
+      {!disattivati && raDisattivati && <DisattivatiTrovati testo={cerca} elenco={raDisattivati} />}
 
       {incolla !== null && (
         <div className="card" style={{ padding: 14, marginBottom: 14 }}>

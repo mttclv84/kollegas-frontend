@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import './DataTable.css'
 
-export default function DataTable({ columns, data, actions, searchable = true, pageSize = 20 }) {
+// extraRicerca(testo): contenuto aggiuntivo sotto la ricerca (es. i disattivati trovati, 17/12/2026).
+export default function DataTable({ columns, data, actions, searchable = true, pageSize = 20, extraRicerca }) {
   // Profilo in sola lettura: solo la prima pagina, senza ricerca né ordinamento.
   const ospite = !!useAuth().user?.sola_lettura
   const [search, setSearch] = useState('')
@@ -54,6 +55,7 @@ export default function DataTable({ columns, data, actions, searchable = true, p
           <span className="datatable-count">{filtered.length} risultati</span>
         </div>
       )}
+      {searchable && !ospite && extraRicerca && search.trim() && extraRicerca(search.trim())}
       <div className="table-wrapper">
         <table>
           <thead>

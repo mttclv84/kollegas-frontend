@@ -3,6 +3,7 @@ import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
+import DisattivatiTrovati from '../components/ui/DisattivatiTrovati'
 import DataTable from '../components/ui/DataTable'
 import Modal from '../components/ui/Modal'
 import { PasswordTemporaneaModal } from './RichiesteResetPassword'
@@ -100,7 +101,7 @@ function NegoziGestiti({ stores, valore, onChange }) {
   )
 }
 
-function DocsModal({ targetUser, onClose, canUpload }) {
+function DocsModal({ targetUser, onClose, canUpload, mioEmail, soloPropri }) {
   const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -182,11 +183,13 @@ function DocsModal({ targetUser, onClose, canUpload }) {
             <tbody>
               {docs.map(d => (
                 <tr key={d.id}>
-                  <td>📄 {d.nome_file}</td>
+                  <td>📄 {d.nome_file}
+                    {d.caricato_da && <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 2 }}>caricato da {d.caricato_da}</div>}
+                  </td>
                   <td>{fmtDate(d.created_at)}</td>
                   <td style={{ textAlign: 'right', display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                     <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleView(d.id)} title="Visualizza">👁️</button>
-                    {canUpload && (
+                    {canUpload && (!soloPropri || d.caricato_da === mioEmail) && (
                       <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleDelete(d.id)} title="Elimina">🗑️</button>
                     )}
                   </td>
@@ -666,6 +669,7 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
           <DataTable
             columns={columns}
             data={utentiFiltrati}
+            extraRicerca={mostraDisattivati ? undefined : (t) => <DisattivatiTrovati testo={t} />}
             actions={u => {
               // HO modifica e disattiva solo i profili Base.
               const protetto = can(['ho']) && !LIVELLI_GESTITI_DA_HO.includes(u.livello_accesso)
@@ -857,7 +861,8 @@ export default function GestioneAccount({ mostraDisattivati = false }) {
       )}
 
       {docsUser && (
-        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc', 'pcbp'].includes(user?.livello_accesso)} />
+        <DocsModal targetUser={docsUser} onClose={() => setDocsUser(null)} canUpload={['store', 'pc', 'pcbp', 'ho'].includes(user?.livello_accesso)}
+          mioEmail={user?.email} soloPropri={user?.livello_accesso === 'ho'} />
       )}
     </div>
   )
