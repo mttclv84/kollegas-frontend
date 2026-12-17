@@ -98,10 +98,55 @@ function Intestazione({ titolo = 'Negozio' }) {
   )
 }
 
+// Previsione (17/12/2026): con − e + si tolgono o si aggiungono "teste"; qui si vede cosa resta da
+// rimettere da qualche parte. Per ruolo: da dove sono state tolte, dove sono state aggiunte, il saldo.
+export function previsione(negozi, base, dopo) {
+  const perRuolo = {}
+  for (const r of RUOLI) {
+    const via = [], dentro = []
+    for (const n of negozi) {
+      const d = (dopo[n.id]?.operativo[r] || 0) - (base[n.id]?.operativo[r] || 0)
+      if (d < 0) via.push({ n, q: -d })
+      if (d > 0) dentro.push({ n, q: d })
+    }
+    if (via.length || dentro.length) {
+      perRuolo[r] = { via, dentro, saldo: dentro.reduce((t, x) => t + x.q, 0) - via.reduce((t, x) => t + x.q, 0) }
+    }
+  }
+  const aperti = Object.values(perRuolo).reduce((t, x) => t + Math.abs(x.saldo), 0)
+  return { perRuolo, aperti }
+}
+
+const sigla = (n) => n.codice || n.nome
+const etich = (n) => [n.codice, n.nome.replace(/^Primark\s+/i, '').slice(0, 3)].filter(Boolean).join(' ')
+
+function Previsione({ prev }) {
+  const voci = Object.entries(prev.perRuolo)
+  if (!voci.length) return <p style={{ fontSize: 12, color: '#6B7280', margin: '0 0 8px' }}>Nessun numero cambiato con − e + in questa Area.</p>
+  return (
+    <div style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px', display: 'grid', gap: 5, fontSize: 12.5 }}>
+      {voci.map(([r, x]) => (
+        <div key={r} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <b style={{ minWidth: 34 }}>{NOMI[r]}</b>
+          {x.saldo < 0 && <span style={{ color: '#B91C1C', fontWeight: 700 }}>
+            {-x.saldo} {NOMI[r]} da piazzare (da {x.via.map(v => sigla(v.n)).join(', ')})</span>}
+          {x.saldo > 0 && <span style={{ color: '#1D4ED8', fontWeight: 700 }}>
+            {x.saldo} {NOMI[r]} da trovare (per {x.dentro.map(v => sigla(v.n)).join(', ')})</span>}
+          {x.saldo === 0 && <span style={{ color: '#15803D', fontWeight: 700 }}>✓ in pari</span>}
+          <span style={{ color: '#6B7280', fontSize: 11.5 }}>
+            {x.via.length > 0 && <>tolti: {x.via.map(v => `${etich(v.n)} −${v.q}`).join(' · ')}</>}
+            {x.via.length > 0 && x.dentro.length > 0 && '  →  '}
+            {x.dentro.length > 0 && <>aggiunti: {x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(' · ')}</>}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Le persone in attesa di destinazione: si trascinano su un negozio (o si sceglie dal menu).
-function InAttesa({ persone, mosse, negozio, negozi, onAssegna }) {
-  const dove = Object.fromEntries(mosse.map(m => [m.utente, m.negozio_a]))
-  if (!persone.length) return <p style={{ fontSize: 12.5, color: '#6B7280', margin: 0 }}>Nessuna persona in attesa di destinazione.</p>
+function InAttesa({ persone, dove, negozio, negozi, onAssegna }) {
+  if (!persone.length) return <p style={{ fontSize: 12.5, color: '#6B7280', margin: 0 }}>Nessun GWU RA-TM con feedback positivo in attesa di destinazione.</p>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       {persone.map(p => {
@@ -125,7 +170,8 @@ function InAttesa({ persone, mosse, negozio, negozi, onAssegna }) {
               </select>
               {a && <button className="btn btn-ghost btn-sm" style={{ padding: '0 4px' }} onClick={() => onAssegna(p, null)} title="Togli">✕</button>}
             </div>
-            {a && <div style={{ fontSize: 11, fontWeight: 700, color: '#92400E' }}>→ {negozio[a]?.nome}</div>}
+            {a && <div style={{ fontSize: 11, fontWeight: 700, color: '#92400E' }}>→ {negozio[a]?.nome}
+              {a === p.proposta && p.proposta_da && <span style={{ fontWeight: 400, color: '#6B7280' }}> · proposta da {p.proposta_da}</span>}</div>}
           </div>
         )
       })}
@@ -190,12 +236,16 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const [vediAttesa, setVediAttesa] = useState(false)
   const [vediSposta, setVediSposta] = useState(false)
   const [sopra, setSopra] = useState(null) // negozio su cui si sta trascinando
+  const [dest, setDest] = useState({}) // destinazioni dei GWU in attesa: { utente: negozioId }
+  const [vediPrev, setVediPrev] = useState({}) // Aree con la Previsione aperta
 
   const caricaSalvate = () => api.get('/matrix/simulazioni/').then(({ data }) => setSalvate(data)).catch(() => {})
   useEffect(() => { caricaSalvate() }, [])
 
   const inAttesa = useMemo(() => dati.in_attesa || [], [dati])
   const idAttesa = useMemo(() => new Set(inAttesa.map(p => p.utente)), [inAttesa])
+  // Le destinazioni già proposte (da Matrix o da Destinazioni GWU) partono già piazzate.
+  useEffect(() => { setDest(Object.fromEntries(inAttesa.filter(p => p.proposta).map(p => [p.utente, p.proposta]))) }, [inAttesa])
   const negozio = useMemo(() => Object.fromEntries(dati.negozi.map(n => [n.id, n])), [dati])
   const programmati = useMemo(() => dati.spostamenti.map(s => ({ utente: s.utente, negozio_a: s.negozio_a_id, ruolo_a: s.ruolo_a_chiave })), [dati])
   const base = useMemo(() => {
@@ -209,19 +259,22 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   }, [dati, programmati, considera, inAttesa])
   const persona = useMemo(() => Object.fromEntries(base.map(p => [p.id, p])), [base])
   const prima = useMemo(() => conta(dati.negozi, base), [dati, base])
-  const conPersone = useMemo(() => (mosse.length ? conta(dati.negozi, applicaMosse(base, mosse)) : prima), [dati, base, mosse, prima])
+  const mosseGwu = useMemo(() => inAttesa.filter(p => dest[p.utente]).map(p => (
+    { utente: p.utente, negozio_a: dest[p.utente], ruolo_a: p.ruolo_target === 'VM' ? 'VM' : 'TM', gwu: true })), [inAttesa, dest])
+  const tutte = useMemo(() => [...mosseGwu, ...mosse], [mosseGwu, mosse])
+  const conPersone = useMemo(() => (tutte.length ? conta(dati.negozi, applicaMosse(base, tutte)) : prima), [dati, base, tutte, prima])
   const dopo = useMemo(() => applicaRitocchi(conPersone, dati.negozi, ritocchi), [conPersone, dati, ritocchi])
 
   const cambiati = useMemo(() => {
     const s = new Set(Object.keys(ritocchi).map(Number))
-    for (const m of mosse) { s.add(Number(m.negozio_a)); if (persona[m.utente]) s.add(persona[m.utente].negozio) }
+    for (const m of tutte) { s.add(Number(m.negozio_a)); if (persona[m.utente]) s.add(persona[m.utente].negozio) }
     return s
-  }, [ritocchi, mosse, persona])
+  }, [ritocchi, tutte, persona])
   const arrivi = useMemo(() => {
     const per = {}
-    for (const m of mosse) (per[m.negozio_a] ||= []).push(m)
+    for (const m of tutte) (per[m.negozio_a] ||= []).push(m)
     return per
-  }, [mosse])
+  }, [tutte])
 
   // Il numero scritto nello schema diventa un ritocco rispetto ai conteggi con le persone spostate.
   const cambiaRuolo = (negId, ruolo, valore) => setRitocchi(rt => {
@@ -232,11 +285,23 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     if (Object.keys(riga).length) out[negId] = riga; else delete out[negId]
     return out
   })
-  const assegna = (p, negId) => setMosse(ms => {
-    const altre = ms.filter(m => m.utente !== p.utente)
-    if (!negId || negId === p.negozio) return altre
-    return [...altre, { utente: p.utente, negozio_a: negId, ruolo_a: p.ruolo_target === 'VM' ? 'VM' : 'TM', data_effettiva: '' }]
-  })
+  // Chi può (Admin, sezione GWU, Area Manager) propone davvero la destinazione: arriva subito in
+  // Destinazioni GWU. La conferma resta solo dell'Admin con "Salva e blocca".
+  const assegna = async (p, negId) => {
+    const prima_ = dest[p.utente]
+    setDest(d => { const o = { ...d }; if (negId) o[p.utente] = negId; else delete o[p.utente]; return o })
+    if (!dati.puo_proporre) return
+    try {
+      await api.post('/matrix/destinazione/', { utente: p.utente, negozio: negId || null })
+      toast.success(negId ? `${p.cognome}: proposta ${negozio[negId]?.nome} in Destinazioni GWU.` : `${p.cognome}: proposta tolta.`)
+    } catch (e) {
+      setDest(d => { const o = { ...d }; if (prima_) o[p.utente] = prima_; else delete o[p.utente]; return o })
+      toast.error(e.response?.data?.detail || 'Proposta non salvata.')
+    }
+  }
+  const togli = (m) => {
+    if (m.gwu) { const p = inAttesa.find(x => x.utente === m.utente); if (p) assegna(p, null) } else setMosse(ms => ms.filter(x => x.utente !== m.utente))
+  }
   const dropProps = (n) => ({
     onDragOver: e => { e.preventDefault(); if (sopra !== n.id) setSopra(n.id) },
     onDragLeave: () => setSopra(s => (s === n.id ? null : s)),
@@ -268,7 +333,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     const s = salvate.find(x => String(x.id) === String(id))
     if (!s) { setCorrente(null); setNomeSim(''); azzera(); return }
     setCorrente({ id: s.id, nome: s.nome }); setNomeSim(s.nome)
-    setMosse(s.mosse.map(m => ({ ...m, data_effettiva: m.data_effettiva || '' })))
+    setMosse(s.mosse.filter(m => !idAttesa.has(m.utente)).map(m => ({ ...m, data_effettiva: m.data_effettiva || '' })))
     setRitocchi(Object.fromEntries(Object.entries(s.ritocchi || {}).map(([k, v]) => [Number(k), v])))
   }
   const elimina = async () => {
@@ -290,7 +355,8 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   }
 
   const aree = perArea(dati.negozi)
-  const nAssegnati = mosse.filter(m => idAttesa.has(m.utente)).length
+  const nAssegnati = mosseGwu.length
+  const prevItalia = previsione(dati.negozi, conPersone, dopo)
   const qualcosa = mosse.length > 0 || Object.keys(ritocchi).length > 0
   return (
     <div style={{ display: 'grid', gap: 12 }}>
@@ -350,11 +416,21 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             ✅ Rendi effettivi ({effettivabili.length}) alla loro data
           </button></div>
         )}
-        {nAssegnati > 0 && (
-          <p style={{ fontSize: 11.5, color: '#92400E', margin: 0 }}>
-            Le destinazioni dei GWU RA-TM piazzati qui sono solo una prova: si confermano nella sezione GWU RA-TM → Destinazioni.
+        {prevItalia.aperti > 0 && (
+          <p style={{ fontSize: 12, margin: 0 }}>
+            🧮 <b>Saldo Italia:</b>{' '}
+            {Object.entries(prevItalia.perRuolo).filter(([, x]) => x.saldo).map(([r, x]) => (
+              <span key={r} style={{ color: x.saldo < 0 ? '#B91C1C' : '#1D4ED8', fontWeight: 700, marginRight: 8 }}>
+                {Math.abs(x.saldo)} {NOMI[r]} {x.saldo < 0 ? 'da piazzare' : 'da trovare'}
+              </span>
+            ))}
           </p>
         )}
+        <p style={{ fontSize: 11.5, color: '#92400E', margin: 0 }}>
+          {dati.puo_proporre
+            ? 'I GWU RA-TM piazzati qui arrivano subito come proposta in GWU RA-TM → Destinazioni. La conferma la fa solo l\'Admin con "Salva e blocca".'
+            : 'I GWU RA-TM piazzati qui restano una prova tua: le destinazioni vere si propongono in GWU RA-TM → Destinazioni.'}
+        </p>
       </div></div>
 
       {/* Resta in vista scorrendo le Aree, così si trascinano i nomi sui negozi. */}
@@ -364,18 +440,29 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             👥 In attesa di destinazione: trascina un nome su un negozio qui sotto, o scegli dal menu
             <button className="btn btn-ghost btn-sm" style={{ float: 'right', padding: '0 6px' }} onClick={() => setVediAttesa(false)}>✕</button>
           </div>
-          <InAttesa persone={inAttesa} mosse={mosse} negozio={negozio} negozi={dati.negozi} onAssegna={assegna} />
+          <InAttesa persone={inAttesa} dove={dest} negozio={negozio} negozi={dati.negozi} onAssegna={assegna} />
         </div>
       )}
 
       {aree.map(a => {
         const tPrima = totaleDi(a.negozi.map(n => prima[n.id]))
         const tDopo = totaleDi(a.negozi.map(n => dopo[n.id]))
+        const prev = previsione(a.negozi, conPersone, dopo)
+        const aperta = !!vediPrev[a.numero]
         return (
           <div key={a.numero} className="card"><div className="card-body">
-            <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#1F3864' }}>
-              {a.numero ? `Area ${a.numero}` : 'Senza area'}{a.manager && <span style={{ fontWeight: 400, fontSize: 13 }}> · {a.manager}</span>}
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 8px' }}>
+              <h3 style={{ margin: 0, fontSize: 15, color: '#1F3864' }}>
+                {a.numero ? `Area ${a.numero}` : 'Senza area'}{a.manager && <span style={{ fontWeight: 400, fontSize: 13 }}> · {a.manager}</span>}
+              </h3>
+              <button className={`btn btn-sm ${aperta ? 'btn-primary' : 'btn-secondary'}`}
+                style={prev.aperti && !aperta ? { background: '#FEF3C7', borderColor: '#F59E0B', color: '#92400E' } : undefined}
+                onClick={() => setVediPrev(v => ({ ...v, [a.numero]: !v[a.numero] }))}
+                title="Le persone tolte o aggiunte con − e + che vanno ancora rimesse da qualche parte">
+                🧮 Previsione{prev.aperti ? ` (${prev.aperti} da sistemare)` : ''}
+              </button>
+            </div>
+            {aperta && <Previsione prev={prev} />}
             <div className="table-wrapper"><table style={{ fontSize: 12 }}>
               <Intestazione />
               <tbody>
@@ -391,7 +478,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
                           return (
                             <span key={m.utente} style={{ fontSize: 10, background: '#FDE68A', borderRadius: 4, padding: '0 4px', display: 'inline-flex', gap: 3, alignItems: 'center' }}>
                               👤 {p ? p.cognome : `#${m.utente}`}
-                              <button type="button" onClick={() => setMosse(ms => ms.filter(x => x.utente !== m.utente))}
+                              <button type="button" onClick={() => togli(m)}
                                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, fontSize: 10 }} title="Togli">✕</button>
                             </span>
                           )

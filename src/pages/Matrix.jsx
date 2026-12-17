@@ -6,6 +6,7 @@ import { conta, fmtData } from '../utils/matrix'
 import AreeMatrix from './matrix/AreeMatrix'
 import ManagerMatrix from './matrix/ManagerMatrix'
 import GrandTotalMatrix from './matrix/GrandTotalMatrix'
+import AnalyticsAree from './matrix/AnalyticsAree'
 
 // Matrix (Area Riservata, 17/12/2026): riproduce i fogli RECAP e "aree" del file Mapping Manager.
 // Team Ideal = il cluster di ogni negozio; team al completo / operativo = le persone di oggi.
@@ -95,7 +96,7 @@ export default function Matrix() {
   const sola = !!user?.sola_lettura || !!user?.visualizzato_da
   const onIdeale = (id, ideale) => setDati(d => ({ ...d, negozi: d.negozi.map(n => (n.id === id ? { ...n, ideale } : n)) }))
   const onCompleanno = (id, compleanno) => setDati(d => ({ ...d, persone: d.persone.map(p => (p.id === id ? { ...p, compleanno } : p)) }))
-  const schede = [['recap', '📋 Grand Total'], ['aree', '🗺️ Aree e simulazioni'], ['manager', '👔 Manager'],
+  const schede = [['recap', '📋 Grand Total'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Aree e simulazioni'], ['manager', '👔 Manager'],
     ['spostamenti', `📅 Spostamenti programmati (${dati.spostamenti.length})`], ...(admin ? [['accessi', '🔐 Accessi']] : [])]
 
   return (
@@ -109,6 +110,7 @@ export default function Matrix() {
         {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
       </div>
       {tab === 'recap' && <GrandTotalMatrix dati={dati} conteggi={conteggi} admin={admin && !sola} onIdeale={onIdeale} />}
+      {tab === 'analytics' && <AnalyticsAree dati={dati} conteggi={conteggi} />}
       {tab === 'aree' && <AreeMatrix dati={dati} admin={admin && !sola} onCambio={carica} />}
       {tab === 'manager' && <ManagerMatrix dati={dati} onCompleanno={onCompleanno} sola={sola} />}
       {tab === 'spostamenti' && <Spostamenti dati={dati} admin={admin && !sola} onCambio={carica} />}

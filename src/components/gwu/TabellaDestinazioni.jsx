@@ -141,6 +141,9 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
               {!solaLettura && g.puo_bloccare && (
                 <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
               )}
+              {!solaLettura && !admin && g.stato === 'aperto' && (
+                <span style={{ fontSize: 12, color: '#6B7280' }} title="Le destinazioni inserite sono proposte: le conferma l'Admin">⏳ La conferma la fa l'Admin</span>
+              )}
               {!solaLettura && g.puo_sbloccare && (
                 <button className="btn btn-sm btn-secondary" onClick={() => sblocca(g)}
                   title={g.stato === 'richiesta' ? `Richiesta di ${g.richiesta_da}: ${g.motivo || 'senza motivo'}` : "Sblocca subito l'edizione"}>🔓 Sblocca</button>
