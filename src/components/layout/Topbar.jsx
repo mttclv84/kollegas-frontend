@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/client'
 import { useAuth, PROFILI_MULTI_NEGOZIO, ETICHETTA_LIVELLO } from '../../context/AuthContext'
+import Campanella from './Campanella'
 import './Topbar.css'
 
 export default function Topbar({ onMenuToggle }) {
@@ -24,6 +25,7 @@ export default function Topbar({ onMenuToggle }) {
         <span className="topbar-title">POPSQUARE</span>
       </div>
       <div className="topbar-right">
+        {user && <Campanella />}
         {PROFILI_MULTI_NEGOZIO.includes(user?.livello_accesso) && (
           <label className="topbar-negozio" title="Negozio su cui stai lavorando">
             <span>Negozio</span>
