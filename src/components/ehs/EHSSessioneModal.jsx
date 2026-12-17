@@ -90,6 +90,9 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const isStoreLato = isStoreProprietario || isAdmin
   const isMioFornitore = isFornitore && sessione?.fornitore === user.id
   const cancellazioneOk = sessione?.cancellazione_consentita !== false
+  // Annullare l'aula: 5 giorni lavorativi di preavviso (17/12/2026); togliere un iscritto: 3 giorni.
+  const annullamentoOk = sessione?.annullamento_consentito !== false
+  const annullabileFino = sessione?.annullabile_fino ? new Date(sessione.annullabile_fino + 'T00:00:00').toLocaleDateString('it-IT') : null
   const puoAnnullare = sessione && !['COMPLETATA', 'ANNULLATA', 'RIFIUTATA'].includes(sessione.stato) && (
     isStoreProprietario || isAdmin || isMioFornitore
   )
@@ -323,10 +326,12 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
       .finally(() => setChiudendo(false))
   }
 
-  const avvisoLimite = sessione?.stato === 'CONFERMATA' && !cancellazioneOk && (
+  const avvisoLimite = sessione?.stato === 'CONFERMATA' && (!cancellazioneOk || !annullamentoOk) && (
     <div style={boxInfo('#FEF3C7', '#92400E')}>
-      Mancano meno di {GIORNI_LIMITE_CANCELLAZIONE} giorni alla formazione: iscrizioni e formazione non sono più
-      cancellabili. Per necessità contatta l'EHS Admin.
+      {!cancellazioneOk
+        ? <>Mancano meno di {GIORNI_LIMITE_CANCELLAZIONE} giorni alla formazione: iscrizioni e aula non sono più cancellabili.</>
+        : <>L'aula si poteva annullare fino al {annullabileFino} (5 giorni lavorativi prima). Le iscrizioni si tolgono fino a {GIORNI_LIMITE_CANCELLAZIONE} giorni prima.</>}
+      {' '}Per necessità contatta l'EHS Admin.
     </div>
   )
 
@@ -737,8 +742,9 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                     {statusMessage}
                   </span>
                 )}
-                <button className="btn btn-danger btn-sm" disabled={busy || !cancellazioneOk} onClick={handleAnnulla}
-                  title={!cancellazioneOk ? `Non annullabile a meno di ${GIORNI_LIMITE_CANCELLAZIONE} giorni dalla data` : undefined}>
+                <button className="btn btn-danger btn-sm" disabled={busy || !annullamentoOk} onClick={handleAnnulla}
+                  title={!annullamentoOk ? `Annullabile solo fino a 5 giorni lavorativi prima (${annullabileFino})`
+                    : annullabileFino ? `Annullabile fino al ${annullabileFino}` : undefined}>
                   {annullaLabel}
                 </button>
               </div>
