@@ -286,7 +286,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     return out
   })
   // Chi può (Admin, sezione GWU, Area Manager) propone davvero la destinazione: arriva subito in
-  // Destinazioni GWU. La conferma resta solo dell'Admin con "Salva e blocca".
+  // Destinazioni GWU. Lì gli Area Manager fanno "Salva e blocca"; la conferma definitiva è la COMUNICAZIONE dell'Admin.
   const assegna = async (p, negId) => {
     const prima_ = dest[p.utente]
     setDest(d => { const o = { ...d }; if (negId) o[p.utente] = negId; else delete o[p.utente]; return o })
@@ -428,7 +428,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
         )}
         <p style={{ fontSize: 11.5, color: '#92400E', margin: 0 }}>
           {dati.puo_proporre
-            ? 'I GWU RA-TM piazzati qui arrivano subito come proposta in GWU RA-TM → Destinazioni. La conferma la fa solo l\'Admin con "Salva e blocca".'
+            ? 'I GWU RA-TM piazzati qui arrivano subito come proposta in GWU RA-TM → Destinazioni. Gli Area Manager le chiudono con "Salva e blocca", l\'Admin dà la conferma definitiva con COMUNICAZIONE.'
             : 'I GWU RA-TM piazzati qui restano una prova tua: le destinazioni vere si propongono in GWU RA-TM → Destinazioni.'}
         </p>
       </div></div>

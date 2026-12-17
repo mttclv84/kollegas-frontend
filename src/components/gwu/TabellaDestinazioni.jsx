@@ -131,7 +131,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
               {!solaLettura && admin && (
                 <button className="btn btn-sm btn-secondary" onClick={() => comunicazione(g)}
-                  title={g.comunicazione ? 'Clicca per togliere la scritta' : 'Clicca per mostrare a tutti "Comunicazione inviata agli store"'}
+                  title={g.comunicazione ? 'Conferma data: le persone passano al negozio di destinazione alla scadenza del trasferimento. Clicca per togliere la conferma' : 'Conferma definitiva: mostra a tutti "Comunicazione inviata agli store" e fa partire il trasferimento alla sua scadenza'}
                   style={g.comunicazione ? { background: '#1E3A8A', color: '#fff', borderColor: '#1E3A8A' } : undefined}>
                   📣 COMUNICAZIONE
                 </button>
@@ -141,9 +141,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
               {!solaLettura && g.puo_bloccare && (
                 <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
               )}
-              {!solaLettura && !admin && g.stato === 'aperto' && (
-                <span style={{ fontSize: 12, color: '#6B7280' }} title="Le destinazioni inserite sono proposte: le conferma l'Admin">⏳ La conferma la fa l'Admin</span>
-              )}
+
               {!solaLettura && g.puo_sbloccare && (
                 <button className="btn btn-sm btn-secondary" onClick={() => sblocca(g)}
                   title={g.stato === 'richiesta' ? `Richiesta di ${g.richiesta_da}: ${g.motivo || 'senza motivo'}` : "Sblocca subito l'edizione"}>🔓 Sblocca</button>
