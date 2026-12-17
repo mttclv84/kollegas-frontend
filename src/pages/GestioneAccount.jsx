@@ -116,6 +116,15 @@ function DocsModal({ targetUser, onClose, canUpload, mioEmail, livello }) {
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [viewUrl, setViewUrl] = useState(null)
+  const [chiedi, setChiedi] = useState(null) // { id, nome, motivo }
+  const inviaRichiesta = async () => {
+    try {
+      await api.post(`/docs/${chiedi.id}/chiedi-eliminazione/`, { motivo: chiedi.motivo })
+      toast.success("Richiesta inviata all'Admin.")
+      setDocs(prev => prev.map(d => (d.id === chiedi.id ? { ...d, eliminazione_richiesta: true } : d)))
+      setChiedi(null)
+    } catch (e) { toast.error(e.response?.data?.detail || 'Richiesta non inviata.') }
+  }
 
   const fetchDocs = useCallback(async () => {
     setLoading(true)
@@ -202,9 +211,11 @@ function DocsModal({ targetUser, onClose, canUpload, mioEmail, livello }) {
                     {puoEliminare(d) === 'si' && (
                       <button className="btn btn-ghost btn-sm btn-icon" onClick={() => handleDelete(d.id)} title="Elimina">🗑️</button>
                     )}
-                    {puoEliminare(d) === 'admin' && (
-                      <span className="btn btn-ghost btn-sm btn-icon" style={{ cursor: 'help', opacity: .6 }}
-                        title="Sono passate più di 24 ore dal caricamento: per eliminarlo chiedi all'Admin">🔒</span>
+                    {puoEliminare(d) === 'admin' && (d.eliminazione_richiesta
+                      ? <span style={{ fontSize: 11.5, color: '#B45309', whiteSpace: 'nowrap' }}>⏳ Richiesta inviata all'Admin</span>
+                      : <button className="btn btn-ghost btn-sm" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}
+                          title="Sono passate più di 24 ore dal caricamento: l'eliminazione la decide l'Admin"
+                          onClick={() => setChiedi({ id: d.id, nome: d.nome_file, motivo: '' })}>🔒 Chiedi eliminazione</button>
                     )}
                   </td>
                 </tr>
@@ -213,6 +224,20 @@ function DocsModal({ targetUser, onClose, canUpload, mioEmail, livello }) {
           </table>
         )}
       </Modal>
+      {chiedi && (
+        <Modal title="Chiedi eliminazione all'Admin" onClose={() => setChiedi(null)}>
+          <p style={{ fontSize: 13, marginTop: 0 }}>Documento: <b>{chiedi.nome}</b></p>
+          <p style={{ fontSize: 12.5, color: '#6B7280' }}>
+            Sono passate più di 24 ore dal caricamento: l'eliminazione la decide l'Admin. Scrivi il motivo.
+          </p>
+          <textarea className="form-control" rows={3} autoFocus value={chiedi.motivo}
+            onChange={e => setChiedi({ ...chiedi, motivo: e.target.value })} placeholder="Es. caricato sulla persona sbagliata" />
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+            <button className="btn btn-secondary" onClick={() => setChiedi(null)}>Annulla</button>
+            <button className="btn btn-primary" disabled={!chiedi.motivo.trim()} onClick={inviaRichiesta}>Invia richiesta</button>
+          </div>
+        </Modal>
+      )}
       {viewUrl && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9000, background: 'rgba(0,0,0,0.88)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
           <button onClick={closeView} style={{ position: 'absolute', top: 16, right: 20, background: '#fff', border: 'none', borderRadius: 6, padding: '6px 14px', cursor: 'pointer', fontWeight: 600, fontSize: 14 }}>

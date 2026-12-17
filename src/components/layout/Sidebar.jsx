@@ -166,7 +166,11 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   useEffect(() => {
     if (!user || !can(['admin'])) return
     api.get('/richieste-reset-password/').then(({ data }) => setResetBadge(data.length)).catch(() => {})
-    api.get('/richieste-disattivazione-attivita/').then(({ data }) => setDisattivazioniBadge(data.length)).catch(() => {})
+    // Disattivazioni di attività + eliminazioni di documenti chieste dai negozi (17/12/2026).
+    Promise.all([
+      api.get('/richieste-disattivazione-attivita/').then(({ data }) => data.length).catch(() => 0),
+      api.get('/richieste-eliminazione-documenti/').then(({ data }) => data.length).catch(() => 0),
+    ]).then(([a, b]) => setDisattivazioniBadge(a + b))
   }, [user, location.pathname, giro])
 
   useEffect(() => {

@@ -219,6 +219,52 @@ function DisattivazioniDaApprovare() {
   )
 }
 
+// Documenti caricati da più di 24 ore: il negozio chiede all'Admin di eliminarli (17/12/2026).
+function EliminazioniDocumenti() {
+  const [richieste, setRichieste] = useState([])
+  const [busy, setBusy] = useState(null)
+  const carica = () => { api.get('/richieste-eliminazione-documenti/').then(({ data }) => setRichieste(data)).catch(() => {}) }
+  useEffect(carica, [])
+  const decidi = async (r, azione) => {
+    const domanda = azione === 'approva'
+      ? `Eliminare definitivamente "${r.documento}" di ${r.persona}? Non si potrà recuperare.`
+      : `Rifiutare la richiesta? Il documento "${r.documento}" resta.`
+    if (!window.confirm(domanda)) return
+    setBusy(r.id)
+    try {
+      await api.post(`/richieste-eliminazione-documenti/${r.id}/`, { azione })
+      toast.success(azione === 'approva' ? 'Documento eliminato.' : 'Richiesta rifiutata.')
+      carica()
+    } catch (err) { toast.error(err.response?.data?.detail || 'Errore.') } finally { setBusy(null) }
+  }
+  if (!richieste.length) return null
+  return (
+    <div className="card" style={{ marginBottom: 20, border: '1px solid #F59E0B' }}>
+      <div className="card-header">
+        Eliminazione documenti da approvare <span className="badge badge-neutral">{richieste.length}</span>
+      </div>
+      <div className="table-wrapper"><table>
+        <thead><tr><th>Documento</th><th>Persona</th><th>Motivo</th><th>Richiesta da</th><th>Data</th><th>Azioni</th></tr></thead>
+        <tbody>{richieste.map(r => (
+          <tr key={r.id}>
+            <td style={{ fontWeight: 600 }}>📄 {r.documento}</td>
+            <td>{r.persona}</td>
+            <td style={{ fontSize: 12.5 }}>{r.motivo}</td>
+            <td style={{ fontSize: 12 }}>{r.richiedente}</td>
+            <td style={{ whiteSpace: 'nowrap', color: '#6B7280', fontSize: 12 }}>{new Date(r.created_at).toLocaleDateString('it-IT')}</td>
+            <td><div style={{ display: 'flex', gap: 6 }}>
+              <button className="btn btn-sm" disabled={busy === r.id} onClick={() => decidi(r, 'approva')}
+                style={{ background: '#D1FAE5', color: '#065F46', border: '1px solid #6EE7B7', whiteSpace: 'nowrap' }}>✓ Elimina</button>
+              <button className="btn btn-sm" disabled={busy === r.id} onClick={() => decidi(r, 'rifiuta')}
+                style={{ background: '#FEE2E2', color: '#991B1B', border: '1px solid #FCA5A5', whiteSpace: 'nowrap' }}>✕ Rifiuta</button>
+            </div></td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </div>
+  )
+}
+
 // Richieste sulle mie formazioni gestite da un'altra persona del gruppo (o dall'Admin): restano qui
 // con chi le ha gestite e i dettagli, finché l'autore non clicca "Visto".
 function GestiteDaAltri() {
@@ -345,6 +391,7 @@ export default function RichiesteModifica({ ambito = 'altro' }) {
 
       {isEHS && <FornitoriDaValidare />}
       {isEHS && <InserimentiDaApprovare />}
+      {!isEHS && can(['admin']) && <EliminazioniDocumenti />}
       {!isEHS && can(['admin']) && <DisattivazioniDaApprovare />}
       {!isEHS && can(['admin']) && <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Cancellazioni di iscritti</h3>}
       {isEHS && <h3 style={{ margin: '0 0 12px', fontSize: 15 }}>Cancellazioni di iscritti a formazioni EHS</h3>}
