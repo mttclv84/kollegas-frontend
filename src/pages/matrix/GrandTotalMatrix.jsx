@@ -53,9 +53,9 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
     <thead><tr>
       <th style={{ ...stickyTh, background: sfondo, color: colore }}>Ruolo</th>
       {negozi.map(n => (
-        <th key={n.id} style={{ ...thNum, background: sfondo, color: colore }} title={n.nome}>
-          <div>{n.codice || ''}</div>
-          <div style={{ fontWeight: 400, fontSize: 8.5, maxWidth: 34, overflow: 'hidden', textOverflow: 'clip' }}>{(n.nome || '').replace(/^Primark\s+/i, '').slice(0, 3)}</div>
+        <th key={n.id} style={{ ...thNum, background: sfondo, color: colore, textAlign: 'center', verticalAlign: 'middle' }} title={n.nome}>
+          <div style={{ textAlign: 'center', lineHeight: 1.15 }}>{n.codice || ''}</div>
+          <div style={{ textAlign: 'center', lineHeight: 1.15, fontWeight: 400, fontSize: 9.5 }}>{(n.nome || '').replace(/^Primark\s+/i, '').slice(0, 3)}</div>
         </th>
       ))}
       <th style={{ ...thNum, background: sfondo, color: colore }}>TOTAL</th>
