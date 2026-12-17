@@ -14,10 +14,12 @@ const LIVELLI = [['admin', 'Admin'], ['admin_ehs', 'Admin EHS'], ['ho', 'HO'], [
 function ScegliPersona({ scelta, onScegli }) {
   const [q, setQ] = useState('')
   const [righe, setRighe] = useState([])
+  const [errore, setErrore] = useState('')
   useEffect(() => {
-    if (q.trim().length < 2) { setRighe([]); return undefined }
+    if (q.trim().length < 2) { setRighe([]); setErrore(''); return undefined }
     const t = setTimeout(() => api.get('/avvisi/persone/', { params: { q: q.trim() } })
-      .then(({ data }) => setRighe(data)).catch(() => setRighe([])), 250)
+      .then(({ data }) => { setRighe(data); setErrore('') })
+      .catch(e => { setRighe([]); setErrore(e.response?.data?.detail || `Ricerca non disponibile (${e.response?.status || 'rete'}): riprova tra poco.`) }), 250)
     return () => clearTimeout(t)
   }, [q])
   if (scelta) {
@@ -41,7 +43,8 @@ function ScegliPersona({ scelta, onScegli }) {
           ))}
         </div>
       )}
-      {q.trim().length >= 2 && !righe.length && <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 3 }}>Nessuno trovato.</div>}
+      {errore && <div style={{ fontSize: 11.5, color: '#B91C1C', marginTop: 3 }}>{errore}</div>}
+      {q.trim().length >= 2 && !righe.length && !errore && <div style={{ fontSize: 11.5, color: '#9CA3AF', marginTop: 3 }}>Nessuno trovato.</div>}
     </div>
   )
 }
