@@ -460,7 +460,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                   </span>
                 </strong>
               </div>
-              {isMioFornitore && ['CONFERMATA', 'COMPLETATA'].includes(sessione.stato) && sessione.partecipanti_count > 0 && (
+              {(isMioFornitore || can(['admin', 'admin_ehs'])) && ['CONFERMATA', 'COMPLETATA'].includes(sessione.stato) && sessione.partecipanti_count > 0 && (
                 <div className="detail-row"><span>Attestati</span><DatiAttestatoFornitore sessioneId={sessione.id} /></div>
               )}
             </div>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 
-// Fornitore (17/12/2026): i dati per gli attestati della sua aula. Li vede solo lui; ogni apertura
+// Dati per gli attestati dell'aula (17/12/2026): li vedono solo il fornitore, l'Admin e l'Admin EHS; ogni apertura
 // resta nell'Audit Log. Si cancellano quando completa la sezione Attestati (o dopo 45 giorni).
 const fmt = (iso) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('it-IT') : '')
 
@@ -30,8 +30,8 @@ export default function DatiAttestatoFornitore({ sessioneId }) {
               <button className="btn btn-ghost btn-sm" onClick={() => setDati(null)}>✕</button>
             </div>
             <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 10px' }}>
-              Li vedi solo tu. Vengono cancellati quando segni gli Attestati come caricati ("Ho caricato tutto"), o comunque
-              45 giorni dopo la chiusura; quelli degli assenti alla chiusura dell'aula. Se ti servono, salvali prima.
+              Li vedono solo il fornitore dell'aula, l'Admin e l'Admin EHS. Vengono cancellati quando gli Attestati sono segnati
+              come caricati ("Ho caricato tutto"), o comunque 45 giorni dopo la chiusura; quelli degli assenti alla chiusura dell'aula.
             </p>
             <div className="table-wrapper"><table>
               <thead><tr><th>Persona</th><th>Codice fiscale</th><th>Data di nascita</th><th>Luogo di nascita</th></tr></thead>

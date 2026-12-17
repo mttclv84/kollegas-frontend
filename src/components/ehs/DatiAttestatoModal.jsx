@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // Dati per l'attestato EHS (17/12/2026): codice fiscale, data e luogo di nascita.
-// Servono per completare l'iscrizione; li vede solo il fornitore dell'aula e vengono cancellati
+// Servono per completare l'iscrizione; li vedono solo il fornitore dell'aula, l'Admin e l'Admin EHS; vengono cancellati
 // quando gli attestati sono caricati (o al massimo 45 giorni dopo la chiusura dell'aula).
 export default function DatiAttestatoModal({ persona, titolo = "Dati per l'attestato", onConferma, onClose }) {
   const [dati, setDati] = useState({ codice_fiscale: '', data_nascita: '', luogo_nascita: '' })
@@ -22,7 +22,7 @@ export default function DatiAttestatoModal({ persona, titolo = "Dati per l'attes
         <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>🪪 {titolo}</h2>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>{persona.cognome} {persona.nome}</div>
         <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 14px' }}>
-          Per completare l'iscrizione servono questi dati, necessari per l'attestato. Li vede <b>solo il fornitore</b> dell'aula
+          Per completare l'iscrizione servono questi dati, necessari per l'attestato. Li vedono <b>solo il fornitore</b> dell'aula, l'Admin e l'Admin EHS,
           e vengono <b>cancellati</b> quando gli attestati sono caricati (al massimo 45 giorni dopo l'aula).
         </p>
         <div style={{ display: 'grid', gap: 10 }}>
