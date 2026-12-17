@@ -2,6 +2,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { RUOLI, fmtPct, fmtSegno, somma } from '../../utils/matrix'
+import './GrandTotalMatrix.css'
 
 // Grand Total (foglio RECAP del file Mapping Manager): ruoli in riga, negozi in colonna, totale Italia.
 // La base è sempre il Team operativo; i filtri aggiungono in piccolo, nella stessa cella,
@@ -35,8 +36,8 @@ function valore(c, schema, ruolo) {
 function Chip({ f, v }) {
   return (
     <span title={f.t} style={{
-      display: 'inline-flex', gap: 2, alignItems: 'baseline', fontSize: 10, lineHeight: 1.3,
-      border: `1px solid ${f.colore}55`, borderRadius: 4, padding: '0 3px', whiteSpace: 'nowrap', background: '#fff',
+      display: 'inline-flex', gap: 1, alignItems: 'baseline', fontSize: 9, lineHeight: 1.2,
+      border: `1px solid ${f.colore}55`, borderRadius: 3, padding: '0 2px', whiteSpace: 'nowrap', background: '#fff',
     }}>
       <span style={{ color: f.colore, fontWeight: 700 }}>{f.sigla}</span>
       <span style={{ color: f.segno ? coloreVal(v) : '#374151', fontWeight: f.segno && v ? 700 : 500 }}>
@@ -48,10 +49,10 @@ function Chip({ f, v }) {
 
 function Cella({ c, ruolo, attivi, forte }) {
   return (
-    <td style={{ ...tdNum, padding: '4px 4px', verticalAlign: 'top', fontWeight: forte ? 700 : 400 }}>
-      <div style={{ fontSize: 14 }}>{valore(c, 'operativo', ruolo)}</div>
+    <td style={{ ...tdNum, verticalAlign: 'top', fontWeight: forte ? 700 : 400 }}>
+      <div style={{ fontSize: 12 }}>{valore(c, 'operativo', ruolo)}</div>
       {attivi.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, marginTop: 2 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, marginTop: 1 }}>
           {attivi.map(f => <Chip key={f.k} f={f} v={valore(c, f.k, ruolo)} />)}
         </div>
       )}
@@ -66,13 +67,13 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
     <thead><tr>
       <th style={{ ...stickyTh, background: sfondo, color: colore }}>Ruolo</th>
       {negozi.map(n => (
-        <th key={n.id} style={{ ...thNum, background: sfondo, color: colore, padding: '4px 4px' }} title={n.nome}>
+        <th key={n.id} style={{ ...thNum, background: sfondo, color: colore }} title={n.nome}>
           <div>{n.codice || ''}</div>
-          <div style={{ fontWeight: 400, fontSize: 10, maxWidth: 64, overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.nome}</div>
+          <div style={{ fontWeight: 400, fontSize: 8.5, maxWidth: 34, overflow: 'hidden', textOverflow: 'clip' }}>{(n.nome || '').replace(/^Primark\s+/i, '').slice(0, 6)}</div>
         </th>
       ))}
       <th style={{ ...thNum, background: sfondo, color: colore }}>TOTAL</th>
-      <th style={{ ...thNum, background: sfondo, color: colore }} title="Peso di DM e TeM sul totale DM + TeM">% DM/TeM</th>
+      <th style={{ ...thNum, background: sfondo, color: colore }} title="Peso di DM e TeM sul totale DM + TeM">%</th>
     </tr></thead>
   )
 }
@@ -81,7 +82,7 @@ function TeamOperativo({ negozi, conteggi, attivi }) {
   const t = conteggi.totale
   const dmTm = t.operativo.DM + t.operativo.TM
   return (
-    <div className="table-wrapper"><table style={{ fontSize: 13 }}>
+    <div className="table-wrapper"><table className="gt-compatta">
       <IntestazioneNegozi negozi={negozi} sfondo="#1F3864" colore="#fff" />
       <tbody>
         {['RETAIL', ...RUOLI].map(r => {
@@ -92,15 +93,15 @@ function TeamOperativo({ negozi, conteggi, attivi }) {
               <td style={{ ...stickyTh, background: bg || '#fff', fontWeight: 700, color: '#1F3864' }}>{retail ? 'RETAIL' : NOMI[r]}</td>
               {negozi.map(n => <Cella key={n.id} c={conteggi[n.id]} ruolo={r} attivi={attivi} forte={retail} />)}
               <Cella c={t} ruolo={r} attivi={attivi} forte />
-              <td style={{ ...tdNum, color: '#6B7280', fontSize: 12 }}>
+              <td style={{ ...tdNum, color: '#6B7280', fontSize: 10 }}>
                 {(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t.operativo[r] / dmTm) : ''}
               </td>
             </tr>
           )
         })}
-        {[['gwu', 'GWU RA-TM in training'], ['longAbsence', 'Long absence']].map(([k, t2]) => (
-          <tr key={k} style={{ color: '#6B7280', fontSize: 12 }}>
-            <td style={{ ...stickyTh, background: '#fff', fontStyle: 'italic', whiteSpace: 'nowrap' }}>{t2}</td>
+        {[['gwu', 'GWU', 'GWU RA-TM in training'], ['longAbsence', 'Long abs.', 'Long absence']].map(([k, t2, spiega]) => (
+          <tr key={k} style={{ color: '#6B7280', fontSize: 10.5 }}>
+            <td style={{ ...stickyTh, background: '#fff', fontStyle: 'italic', whiteSpace: 'nowrap' }} title={spiega}>{t2}</td>
             {negozi.map(n => <td key={n.id} style={tdNum}>{conteggi[n.id][k] || ''}</td>)}
             <td style={{ ...tdNum, fontWeight: 700 }}>{t[k]}</td>
             <td />
@@ -130,7 +131,7 @@ function CellaIdeale({ negozio, ruolo, valore: v, modifica, onSalvato }) {
     <td style={tdNum}>
       <input autoFocus type="number" min="0" max="99" value={testo} onChange={e => setTesto(e.target.value)}
         onBlur={salva} onKeyDown={e => { if (e.key === 'Enter') salva(); if (e.key === 'Escape') setTesto(null) }}
-        style={{ width: 40, textAlign: 'center', fontSize: 12 }} />
+        style={{ width: 30, textAlign: 'center', fontSize: 11, padding: 0 }} />
     </td>
   )
 }
@@ -140,7 +141,7 @@ function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
   const t = conteggi.totale.ideale
   const dmTm = t.DM + t.TM
   return (
-    <div style={{ marginTop: 22, opacity: modifica ? 1 : 0.75 }}>
+    <div style={{ marginTop: 14, opacity: modifica ? 1 : 0.75 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
         <h3 style={{ margin: 0, fontSize: 14, color: '#6B7280' }}>Team Ideal <span style={{ fontWeight: 400, fontSize: 12 }}>· solo lettura, è il riferimento delle vacancies</span></h3>
         {admin && (
@@ -149,7 +150,7 @@ function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
           </button>
         )}
       </div>
-      <div className="table-wrapper"><table style={{ fontSize: 12.5, color: '#9CA3AF', background: '#FAFAFA' }}>
+      <div className="table-wrapper"><table className="gt-compatta" style={{ color: '#9CA3AF', background: '#FAFAFA' }}>
         <IntestazioneNegozi negozi={negozi} sfondo="#E5E7EB" colore="#6B7280" />
         <tbody>
           {['RETAIL', ...RUOLI].map(r => (
@@ -160,7 +161,7 @@ function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
                   valore={r === 'RETAIL' ? somma(n.ideale) : n.ideale[r]} onSalvato={onIdeale} />
               ))}
               <td style={{ ...tdNum, fontWeight: 700 }}>{r === 'RETAIL' ? somma(t) : t[r]}</td>
-              <td style={{ ...tdNum, fontSize: 11.5 }}>{(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t[r] / dmTm) : ''}</td>
+              <td style={{ ...tdNum, fontSize: 10 }}>{(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t[r] / dmTm) : ''}</td>
             </tr>
           ))}
         </tbody>

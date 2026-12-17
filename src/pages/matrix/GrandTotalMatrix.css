@@ -1,0 +1,7 @@
+/* Grand Total compatto: 25 negozi + totali devono stare in una schermata senza scorrere. */
+table.gt-compatta { font-size: 11px; width: 100%; table-layout: auto; }
+table.gt-compatta th,
+table.gt-compatta td { padding: 2px 2px !important; white-space: nowrap; }
+table.gt-compatta thead th { font-size: 10px; padding: 3px 2px !important; }
+table.gt-compatta td:first-child,
+table.gt-compatta th:first-child { padding-left: 6px !important; padding-right: 4px !important; }
