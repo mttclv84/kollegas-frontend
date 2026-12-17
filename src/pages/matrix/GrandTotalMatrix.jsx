@@ -5,33 +5,13 @@ import { RUOLI, fmtPct, fmtSegno, somma } from '../../utils/matrix'
 import './GrandTotalMatrix.css'
 
 // Grand Total (foglio RECAP del file Mapping Manager): ruoli in riga, negozi in colonna, totale Italia.
-// La base è sempre il Team operativo; un filtro alla volta colora appena le celle
-// e scrive sotto ogni numero la differenza in piccolo. Sotto, il Team Ideal in grigio, solo da leggere.
+// Tre schemi uno sotto l'altro, con le stesse colonne: Team operativo e Team al completo
+// (ognuno con il suo tasto Vacancies) e il Team Ideal in grigio, solo da leggere.
 
 export const thNum = { textAlign: 'center', whiteSpace: 'nowrap' }
 export const tdNum = { textAlign: 'center' }
 
 const NOMI = { SM: 'SM', AM: 'AM', DM: 'DM', TM: 'TeM', VM: 'VM' }
-
-// Il numero al centro è sempre il team operativo. Un filtro colora appena lo sfondo delle celle
-// e scrive sotto il numero, in piccolo, la differenza (nota spiega rispetto a cosa).
-const FILTRI = [
-  { k: 'completo', t: 'Team al completo', colore: '#7C3AED',
-    nota: 'quante persone in più ha il team al completo (le lunghe assenze)',
-    sotto: (c, r) => {
-      const d = valore(c, 'completo', r) - valore(c, 'operativo', r)
-      return { testo: d ? `+${d}` : '=', colore: d ? '#7C3AED' : '#9CA3AF' }
-    } },
-  { k: 'vacCompleto', t: 'Vacancies team al completo', colore: '#EA580C',
-    nota: 'team al completo meno Team Ideal',
-    sotto: (c, r) => vac(valore(c, 'vacCompleto', r)) },
-  { k: 'vacOperativo', t: 'Vacancies team operativo', colore: '#0F766E',
-    nota: 'team operativo meno Team Ideal',
-    sotto: (c, r) => vac(valore(c, 'vacOperativo', r)) },
-  { k: 'genere', t: 'Uomini / Donne', colore: '#4B5563',
-    nota: 'uomini / donne del team al completo',
-    sotto: (c, r) => ({ testo: valore(c, 'genere', r), colore: '#4B5563' }) },
-]
 
 const coloreVal = (v) => (v < 0 ? '#B91C1C' : v > 0 ? '#1D4ED8' : '#9CA3AF')
 const vac = (v) => ({ testo: v === 0 ? '=' : fmtSegno(v), colore: coloreVal(v) })
@@ -48,12 +28,12 @@ function valore(c, schema, ruolo) {
 }
 
 // Altezza fissa: il numero sta sempre al centro e la riga sotto è già riservata,
-// così accendere o spegnere un filtro non sposta niente.
-function Cella({ c, ruolo, filtro, forte }) {
-  const sotto = filtro?.sotto(c, ruolo)
+// così accendere o spegnere le vacancies non sposta niente.
+function Cella({ c, ruolo, schema, conVac, colore, forte }) {
+  const sotto = conVac ? vac(valore(c, schema === 'operativo' ? 'vacOperativo' : 'vacCompleto', ruolo)) : null
   return (
-    <td title={filtro?.t} style={{ ...tdNum, fontWeight: forte ? 700 : 400, background: filtro ? `${filtro.colore}14` : undefined }}>
-      <div className="gt-num">{valore(c, 'operativo', ruolo)}</div>
+    <td style={{ ...tdNum, fontWeight: forte ? 700 : 400, background: conVac ? `${colore}14` : undefined }}>
+      <div className="gt-num">{valore(c, schema, ruolo)}</div>
       <div className="gt-sotto" style={{ color: sotto?.colore }}>{sotto?.testo ?? ''}</div>
     </td>
   )
@@ -75,7 +55,7 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
       {negozi.map(n => (
         <th key={n.id} style={{ ...thNum, background: sfondo, color: colore }} title={n.nome}>
           <div>{n.codice || ''}</div>
-          <div style={{ fontWeight: 400, fontSize: 8.5, maxWidth: 34, overflow: 'hidden', textOverflow: 'clip' }}>{(n.nome || '').replace(/^Primark\s+/i, '').slice(0, 6)}</div>
+          <div style={{ fontWeight: 400, fontSize: 8.5, maxWidth: 34, overflow: 'hidden', textOverflow: 'clip' }}>{(n.nome || '').replace(/^Primark\s+/i, '').slice(0, 3)}</div>
         </th>
       ))}
       <th style={{ ...thNum, background: sfondo, color: colore }}>TOTAL</th>
@@ -85,37 +65,53 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
   )
 }
 
-function TeamOperativo({ negozi, conteggi, filtro }) {
+// Uno schema (team operativo o team al completo) con il suo tasto Vacancies:
+// acceso, ogni cella si colora appena e sotto il numero compare la differenza con il Team Ideal.
+function TeamSchema({ titolo, spiega, schema, colore, negozi, conteggi, righeInfo }) {
+  const [conVac, setConVac] = useState(false)
   const t = conteggi.totale
-  const dmTm = t.operativo.DM + t.operativo.TM
+  const dmTm = t[schema].DM + t[schema].TM
   return (
-    <div className="table-wrapper"><table className="gt-compatta">
-      <IntestazioneNegozi negozi={negozi} sfondo="#1F3864" colore="#fff" />
-      <tbody>
-        {['RETAIL', ...RUOLI].map(r => {
-          const retail = r === 'RETAIL'
-          const bg = retail ? '#EEF2F8' : undefined
-          return (
-            <tr key={r} style={{ background: bg }}>
-              <td style={{ ...stickyTh, background: bg || '#fff', fontWeight: 700, color: '#1F3864' }}>{retail ? 'RETAIL' : NOMI[r]}</td>
-              {negozi.map(n => <Cella key={n.id} c={conteggi[n.id]} ruolo={r} filtro={filtro} forte={retail} />)}
-              <Cella c={t} ruolo={r} filtro={filtro} forte />
-              <td style={{ ...tdNum, color: '#6B7280', fontSize: 10 }}>
-                {(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t.operativo[r] / dmTm) : ''}
-              </td>
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
+        <h3 style={{ margin: 0, fontSize: 14.5, color: '#1F3864' }}>{titolo}</h3>
+        <span style={{ fontSize: 12, color: '#6B7280' }}>{spiega}</span>
+        <button className="btn btn-sm" onClick={() => setConVac(v => !v)} style={{
+          marginLeft: 'auto', border: `1px solid ${colore}`, fontWeight: 600,
+          background: conVac ? colore : '#fff', color: conVac ? '#fff' : colore,
+        }}>{conVac ? '✓ Vacancies' : 'Vedi vacancies'}</button>
+      </div>
+      <div className="table-wrapper"><table className="gt-compatta">
+        <IntestazioneNegozi negozi={negozi} sfondo="#1F3864" colore="#fff" />
+        <tbody>
+          {['RETAIL', ...RUOLI].map(r => {
+            const retail = r === 'RETAIL'
+            const bg = retail ? '#EEF2F8' : undefined
+            return (
+              <tr key={r} style={{ background: bg }}>
+                <td style={{ ...stickyTh, background: bg || '#fff', fontWeight: 700, color: '#1F3864' }}>{retail ? 'RETAIL' : NOMI[r]}</td>
+                {negozi.map(n => <Cella key={n.id} c={conteggi[n.id]} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte={retail} />)}
+                <Cella c={t} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte />
+                <td style={{ ...tdNum, color: '#6B7280', fontSize: 10 }}>
+                  {(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t[schema][r] / dmTm) : ''}
+                </td>
+              </tr>
+            )
+          })}
+          {righeInfo.map(([k, t2, spiegaRiga]) => (
+            <tr key={k} className="gt-info" style={{ color: '#6B7280', fontSize: 10.5 }}>
+              <td style={{ ...stickyTh, background: '#fff', fontStyle: 'italic', whiteSpace: 'nowrap' }} title={spiegaRiga}>{t2}</td>
+              {negozi.map(n => <td key={n.id} style={tdNum}>{conteggi[n.id][k] || ''}</td>)}
+              <td style={{ ...tdNum, fontWeight: 700 }}>{t[k]}</td>
+              <td />
             </tr>
-          )
-        })}
-        {[['gwu', 'GWU', 'GWU RA-TM in training'], ['longAbsence', 'Long abs.', 'Long absence']].map(([k, t2, spiega]) => (
-          <tr key={k} className="gt-info" style={{ color: '#6B7280', fontSize: 10.5 }}>
-            <td style={{ ...stickyTh, background: '#fff', fontStyle: 'italic', whiteSpace: 'nowrap' }} title={spiega}>{t2}</td>
-            {negozi.map(n => <td key={n.id} style={tdNum}>{conteggi[n.id][k] || ''}</td>)}
-            <td style={{ ...tdNum, fontWeight: 700 }}>{t[k]}</td>
-            <td />
-          </tr>
-        ))}
-      </tbody>
-    </table></div>
+          ))}
+        </tbody>
+      </table></div>
+      <div style={{ fontSize: 11, color: conVac ? colore : 'transparent', marginTop: 2, minHeight: 14 }}>
+        Sotto i numeri: {schema === 'operativo' ? 'team operativo' : 'team al completo'} meno Team Ideal. Rosso = posto scoperto, blu = persona in più.
+      </div>
+    </div>
   )
 }
 
@@ -178,31 +174,13 @@ function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
 }
 
 export default function GrandTotalMatrix({ dati, conteggi, admin, onIdeale }) {
-  const [attivo, setAttivo] = useState(null)
   const negozi = [...dati.negozi].sort((a, b) => String(a.codice || '').localeCompare(String(b.codice || ''), 'it', { numeric: true }))
-  const filtro = FILTRI.find(f => f.k === attivo) || null
   return (
     <div>
-      <h3 style={{ margin: '0 0 4px', fontSize: 15, color: '#1F3864' }}>Team operativo</h3>
-      <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 8px' }}>
-        Le persone di oggi senza le lunghe assenze: è la base. Clicca un filtro: le celle si colorano appena e sotto ogni numero compare la differenza;
-        riclicca per toglierlo. Nella differenza il rosso è un posto scoperto, il blu una persona in più.
-      </p>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
-        {FILTRI.map(f => {
-          const on = attivo === f.k
-          return (
-            <button key={f.k} onClick={() => setAttivo(a => (a === f.k ? null : f.k))} className="btn btn-sm"
-              style={{ border: `1px solid ${f.colore}`, background: on ? f.colore : '#fff', color: on ? '#fff' : f.colore, fontWeight: 600 }}>
-              {f.t}
-            </button>
-          )
-        })}
-      </div>
-      <p style={{ fontSize: 11.5, margin: '0 0 8px', minHeight: 16, color: filtro?.colore || '#9CA3AF' }}>
-        {filtro ? `Sotto i numeri: ${filtro.nota}.` : 'Nessun filtro acceso.'}
-      </p>
-      <TeamOperativo negozi={negozi} conteggi={conteggi} filtro={filtro} />
+      <TeamSchema titolo="Team operativo" spiega="le persone di oggi senza le lunghe assenze" schema="operativo" colore="#0F766E"
+        negozi={negozi} conteggi={conteggi} righeInfo={[['gwu', 'GWU', 'GWU RA-TM in training']]} />
+      <TeamSchema titolo="Team al completo" spiega="le persone di oggi, comprese le lunghe assenze" schema="completo" colore="#EA580C"
+        negozi={negozi} conteggi={conteggi} righeInfo={[['longAbsence', 'Long abs.', 'Long absence (incluse in questo schema)']]} />
       <TeamIdeal negozi={negozi} conteggi={conteggi} admin={admin} onIdeale={onIdeale} />
     </div>
   )

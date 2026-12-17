@@ -98,7 +98,7 @@ export default function Campanella() {
         title={n ? `${n} ${n === 1 ? 'avviso nuovo' : 'avvisi nuovi'}` : 'Avvisi'} aria-label="Avvisi">
         <span className="campanella-icona">🔔</span>
         <span className={`campanella-banner${n ? ' lampeggia' : ''}`}>
-          {n ? `${n} novità da vedere` : 'Nessuna novità'}
+          {n ? `${n} ${n === 1 ? 'notifica' : 'notifiche'} da vedere` : 'Nessuna notifica'}
         </span>
       </button>
       {aperta && (
