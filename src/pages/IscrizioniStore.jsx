@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import BadgeTMT from '../components/ui/BadgeTMT'
 import api from '../api/client'
+import { oltrePreavvisoEhs } from '../utils/preavvisoEhs'
 import toast from 'react-hot-toast'
 import RichiestaModal from '../components/ui/RichiestaModal'
 import BadgeLA from '../components/ui/BadgeLA'
@@ -187,8 +188,8 @@ export default function IscrizioniStore() {
                   {items.map(i => {
                     const days = daysUntil(i.evento_data)
                     const isPast = days < 0
-                    // Soglia oltre la quale serve la richiesta di cancellazione: 3 giorni EHS, 12 per le altre.
-                    const within20 = days >= 0 && days < (i.attivita_tipologia === 'ehs' ? 3 : 12)
+                    // Soglia oltre la quale serve la richiesta di cancellazione: 5 giorni lavorativi EHS, 12 per le altre.
+                    const within20 = days >= 0 && (i.attivita_tipologia === 'ehs' ? oltrePreavvisoEhs(i.evento_data) : days < 12)
                     const hasPending = Boolean(i.richiesta_pendente_id)
 
                     let action = null

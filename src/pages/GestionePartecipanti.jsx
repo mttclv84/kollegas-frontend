@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import BadgeTMT from '../components/ui/BadgeTMT'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import api from '../api/client'
+import { oltrePreavvisoEhs } from '../utils/preavvisoEhs'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 import RichiestaModal from '../components/ui/RichiestaModal'
@@ -129,10 +130,9 @@ export default function GestionePartecipanti() {
     ? Math.ceil((new Date(evento.data) - new Date().setHours(0, 0, 0, 0)) / 86400000)
     : 99
   const isPastEvent = daysUntilEvent < 0
-  // Lo store cancella direttamente un iscritto fino a 3 giorni prima (EHS) o 12 giorni prima
-  // (altre formazioni); dopo serve una richiesta di cancellazione.
-  const giorniBlocco = evento?.is_ehs ? 3 : 12
-  const isWithin20Days = daysUntilEvent >= 0 && daysUntilEvent < giorniBlocco
+  // Lo store cancella direttamente un iscritto fino a 5 giorni lavorativi prima (EHS) o 12 giorni
+  // prima (altre formazioni); dopo serve una richiesta di cancellazione.
+  const isWithin20Days = daysUntilEvent >= 0 && (evento?.is_ehs ? oltrePreavvisoEhs(evento.data) : daysUntilEvent < 12)
   // Da una formazione EHS si torna al calendario EHS, dagli altri eventi al calendario principale.
   const paginaRitorno = evento?.is_ehs ? '/ehs' : '/'
   // Iscrizioni aperte a tutti gli store fino a esaurimento posti (0 = senza limite).

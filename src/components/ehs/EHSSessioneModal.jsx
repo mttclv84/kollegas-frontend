@@ -22,8 +22,8 @@ const STATO_LABELS = {
   RIFIUTATA: 'Richiesta eccezionale rifiutata',
 }
 
-// Allineato a ehs.services.GIORNI_LIMITE_CANCELLAZIONE (backend).
-const GIORNI_LIMITE_CANCELLAZIONE = 3
+// Allineato a ehs.services.GIORNI_LIMITE_CANCELLAZIONE (backend): giorni lavorativi.
+const GIORNI_LIMITE_CANCELLAZIONE = 5
 const PARTECIPANTI_MINIMI = 3
 
 const partecipanteLabel = (p) => `${p.utente_nome}${p.utente_store_nome ? ` (${p.utente_store_nome})` : ''}`
@@ -90,7 +90,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const isStoreLato = isStoreProprietario || isAdmin
   const isMioFornitore = isFornitore && sessione?.fornitore === user.id
   const cancellazioneOk = sessione?.cancellazione_consentita !== false
-  // Annullare l'aula: 5 giorni lavorativi di preavviso (17/12/2026); togliere un iscritto: 3 giorni.
+  // Annullare l'aula e togliere un iscritto: 5 giorni lavorativi di preavviso (17/12/2026).
   const annullamentoOk = sessione?.annullamento_consentito !== false
   const annullabileFino = sessione?.annullabile_fino ? new Date(sessione.annullabile_fino + 'T00:00:00').toLocaleDateString('it-IT') : null
   const puoAnnullare = sessione && !['COMPLETATA', 'ANNULLATA', 'RIFIUTATA'].includes(sessione.stato) && (
@@ -328,9 +328,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
 
   const avvisoLimite = sessione?.stato === 'CONFERMATA' && (!cancellazioneOk || !annullamentoOk) && (
     <div style={boxInfo('#FEF3C7', '#92400E')}>
-      {!cancellazioneOk
-        ? <>Mancano meno di {GIORNI_LIMITE_CANCELLAZIONE} giorni alla formazione: iscrizioni e aula non sono più cancellabili.</>
-        : <>L'aula si poteva annullare fino al {annullabileFino} (5 giorni lavorativi prima). Le iscrizioni si tolgono fino a {GIORNI_LIMITE_CANCELLAZIONE} giorni prima.</>}
+      Iscrizioni e aula si potevano cancellare fino al {annullabileFino} ({GIORNI_LIMITE_CANCELLAZIONE} giorni lavorativi prima).
       {' '}Per necessità contatta l'EHS Admin.
     </div>
   )
