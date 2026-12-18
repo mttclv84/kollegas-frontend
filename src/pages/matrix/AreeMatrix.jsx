@@ -342,7 +342,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     setRitocchi(Object.fromEntries(Object.entries(s.ritocchi || {}).map(([k, v]) => [Number(k), v])))
   }
   const elimina = async () => {
-    if (!corrente || !window.confirm(`Eliminare la simulazione "${corrente.nome}"?`)) return
+    if (!corrente || !window.confirm(`Eliminare la simulazione "${corrente.nome}"? Non si può recuperare.`)) return
     await api.delete(`/matrix/simulazioni/${corrente.id}/`).catch(() => {})
     apri(null); caricaSalvate()
   }
@@ -370,7 +370,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           <b style={{ fontSize: 14 }}>🧪 Simulazione</b>
           <select className="form-control" style={{ maxWidth: 220 }} value={corrente?.id || ''} onChange={e => apri(e.target.value)}>
             <option value="">Nuova simulazione</option>
-            {salvate.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore}</option>)}
+            {salvate.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore} · si cancella il {new Date(new Date(s.aggiornata_il).getTime() + 30 * 864e5).toLocaleDateString('it-IT')}</option>)}
           </select>
           <input className="form-control" style={{ maxWidth: 200 }} placeholder="Nome della simulazione" value={nomeSim} onChange={e => setNomeSim(e.target.value)} />
           <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>

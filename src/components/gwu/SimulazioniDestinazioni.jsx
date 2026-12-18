@@ -10,6 +10,7 @@ import SimGuidata from './SimGuidata'
 
 const dataOra = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const ATTUALI = 'attuali'
+const scade = (iso) => new Date(new Date(iso).getTime() + 30 * 864e5).toLocaleDateString('it-IT')
 const h4 = { margin: '12px 0 6px', fontSize: 13.5, color: '#1F3864' }
 
 export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onApplicata }) {
@@ -27,6 +28,14 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
     } catch (e) { toast.error(e.response?.data?.detail || 'Simulazioni non disponibili.'); setLista([]) }
   }
   const sim = lista?.find(s => String(s.id) === scelta)
+  const elimina = async () => {
+    if (!window.confirm(`Eliminare la simulazione "${sim.nome}"? Non si può recuperare.`)) return
+    try {
+      await api.delete(`/matrix/simulazioni/${sim.id}/`)
+      setLista(l => l.filter(x => x.id !== sim.id)); setScelta(ATTUALI)
+      toast.success('Simulazione eliminata.')
+    } catch (e) { toast.error(e.response?.data?.detail || 'Eliminazione non riuscita.') }
+  }
   const [attuali, setAttuali] = useState(null) // simulazione guidata sui numeri di oggi
 
   // Senza una simulazione salvata la Sim.guidata lavora sui numeri attuali: la necessità di ogni
@@ -61,10 +70,14 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
           {lista === null && <div className="loading-center"><div className="spinner" /></div>}
           {lista && (
             <div style={{ fontSize: 13 }}>
-              <select className="form-control" style={{ maxWidth: 380 }} value={scelta} onChange={e => setScelta(e.target.value)}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <select className="form-control" style={{ maxWidth: 420 }} value={scelta} onChange={e => setScelta(e.target.value)}>
                 <option value={ATTUALI}>🎲 Sim.guidata sui numeri attuali</option>
                 {lista.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore} · salvata il {dataOra(s.aggiornata_il)}</option>)}
               </select>
+              {sim && <button className="btn btn-ghost btn-sm" title="Elimina questa simulazione" onClick={elimina}>🗑️</button>}
+              </div>
+              {sim && <p style={{ fontSize: 11.5, color: '#9CA3AF', margin: '4px 0 0' }}>Si cancella da sola il {scade(sim.aggiornata_il)} (30 giorni dall'ultimo salvataggio).</p>}
               {!lista.length && <p style={{ color: '#6B7280', fontSize: 12, margin: '6px 0 0' }}>Non hai simulazioni salvate (si fanno in Matrix → Simulazioni, con 💾 Salva).</p>}
 
               {scelta === ATTUALI && (
