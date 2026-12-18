@@ -82,7 +82,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                   {(() => {
                     // Solo TeM: un GWU RA-TM copre solo il ruolo di Team Manager. Dal più alto al più basso, senza zeri.
                     const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta).sort((a, b) => b.delta - a.delta)
-                    if (!richiesta.length) return <p style={{ color: '#6B7280', margin: 0 }}>Nessuna richiesta di TeM in questa simulazione.</p>
+                    if (!richiesta.length) return <p style={{ color: '#6B7280', margin: 0 }}>Nessuna proposta di TeM in questa simulazione.</p>
                     return (
                       <table style={{ fontSize: 12.5, width: 'auto' }}>
                         <tbody>{richiesta.map((x, i) => (
