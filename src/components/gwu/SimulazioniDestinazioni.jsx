@@ -78,7 +78,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                     </table></div>
                   ) : <p style={{ color: '#6B7280', margin: 0 }}>In questa simulazione nessuna persona di questa edizione ha una destinazione.</p>}
 
-                  <h4 style={h4}>📋 Richiesta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></h4>
+                  <h4 style={h4}>📋 Proposta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></h4>
                   {(() => {
                     // Solo TeM: un GWU RA-TM copre solo il ruolo di Team Manager. Dal più alto al più basso, senza zeri.
                     const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta).sort((a, b) => b.delta - a.delta)
