@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 import { cognomiArea, perArea } from '../../utils/matrix'
 
-// Riequilibrio guidato (18/12/2026): solo numeri, tra i TeM già di ruolo (niente GWU).
+// Riequilibrio guidato (18/12/2026): solo numeri, tra i TeM (o i DM) già di ruolo (niente GWU).
 // I negozi con TeM in più rispetto al Team Ideal "donano", quelli con TeM in meno "ricevono".
 // Start propone gli spostamenti uno alla volta (prima chi è più scoperto: criterio misto tra % e posti
 // mancanti), prima dentro la stessa Area, poi nella stessa zona
@@ -23,12 +23,12 @@ function vicinanza(a, b) {
   return 2
 }
 
-export function proponiSpostamenti(negozi, tm) {
-  const diff = Object.fromEntries(negozi.map(n => [n.id, (tm[n.id] || 0) - (n.ideale.TM || 0)]))
+export function proponiSpostamenti(negozi, tm, ruolo = 'TM') {
+  const diff = Object.fromEntries(negozi.map(n => [n.id, (tm[n.id] || 0) - (n.ideale[ruolo] || 0)]))
   const mosse = []
   // Criterio misto: metà peso alla % scoperta, metà ai posti mancanti (rispetto al negozio che ne ha di più).
   const maxMancanti = Math.max(1, ...negozi.map(n => -diff[n.id]))
-  const priorita = (n) => 0.5 * (-diff[n.id] / (n.ideale.TM || 1)) + 0.5 * (-diff[n.id] / maxMancanti)
+  const priorita = (n) => 0.5 * (-diff[n.id] / (n.ideale[ruolo] || 1)) + 0.5 * (-diff[n.id] / maxMancanti)
   for (let giro = 0; giro < 500; giro++) {
     // Il ricevente con priorità più alta, poi il donatore più vicino e più carico.
     const riceventi = negozi.filter(n => diff[n.id] < 0).sort((a, b) => priorita(b) - priorita(a))
@@ -71,18 +71,19 @@ function Lampo({ cop }) {
   )
 }
 
-function stato(negozi, tm) {
+function stato(negozi, tm, ruolo) {
   let sotto = 0, aPosto = 0, sopra = 0, scoperti = 0
   for (const n of negozi) {
-    const d = (tm[n.id] || 0) - (n.ideale.TM || 0)
+    const d = (tm[n.id] || 0) - (n.ideale[ruolo] || 0)
     if (d < 0) { sotto += 1; scoperti -= d } else if (d > 0) sopra += 1; else aPosto += 1
   }
   return { sotto, aPosto, sopra, scoperti }
 }
 
-export default function Riequilibrio({ dati, base, onClose, onMetti }) {
+export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMetti }) {
+  const sigla = ruolo === 'TM' ? 'TeM' : ruolo
   const negozi = dati.negozi
-  const iniziali = useMemo(() => Object.fromEntries(negozi.map(n => [n.id, base[n.id]?.operativo.TM || 0])), [negozi, base])
+  const iniziali = useMemo(() => Object.fromEntries(negozi.map(n => [n.id, base[n.id]?.operativo[ruolo] || 0])), [negozi, base])
   const [tm, setTm] = useState(iniziali)
   const [mosse, setMosse] = useState([])
   const [volo, setVolo] = useState(null)
@@ -90,13 +91,13 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
   const aree = useMemo(() => perArea(negozi), [negozi])
 
   const cop = (lista, valori) => {
-    const ideale = lista.reduce((t, n) => t + (n.ideale.TM || 0), 0)
+    const ideale = lista.reduce((t, n) => t + (n.ideale[ruolo] || 0), 0)
     return ideale ? lista.reduce((t, n) => t + (valori[n.id] || 0), 0) / ideale : null
   }
 
   const start = async () => {
-    const proposte = proponiSpostamenti(negozi, tm)
-    if (!proposte.length) { toast('Nessuno spostamento utile: i TeM in più non sono vicini a chi ne ha bisogno.'); return }
+    const proposte = proponiSpostamenti(negozi, tm, ruolo)
+    if (!proposte.length) { toast(`Nessuno spostamento utile: i ${sigla} in più non sono vicini a chi ne ha bisogno.`); return }
     setAnimando(true)
     for (const m of proposte) {
       const da = document.querySelector(`[data-riq="${m.da}"]`), a = document.querySelector(`[data-riq="${m.a}"]`)
@@ -118,7 +119,7 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
       await attesa(250)
     }
     setAnimando(false)
-    toast.success(`${proposte.length} spostamenti di TeM proposti.`)
+    toast.success(`${proposte.length} spostamenti di ${sigla} proposti.`)
   }
 
   const metti = () => {
@@ -133,7 +134,7 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
   }
 
   const nome = Object.fromEntries(negozi.map(n => [n.id, n]))
-  const s0 = stato(negozi, iniziali), s1 = stato(negozi, tm)
+  const s0 = stato(negozi, iniziali, ruolo), s1 = stato(negozi, tm, ruolo)
   const Numero = ({ t, a, b, buono }) => (
     <div style={{ border: '1px solid #E5E7EB', borderRadius: 8, padding: '6px 10px', background: '#fff' }}>
       <div style={{ fontSize: 11, color: '#6B7280' }}>{t}</div>
@@ -145,8 +146,8 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
     <div style={{ position: 'fixed', inset: 0, zIndex: 3000, background: 'rgba(15,23,42,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => !animando && onClose()}>
       <div onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, width: '96vw', height: '94vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', borderBottom: '1px solid #E5E7EB', flexWrap: 'wrap' }}>
-          <b style={{ fontSize: 15, color: '#1F3864' }}>🧭 Riequilibrio guidato dei TeM</b>
-          <span style={{ fontSize: 12, color: '#6B7280' }}>solo numeri, TeM già di ruolo · prima nella stessa Area, poi nella stessa zona</span>
+          <b style={{ fontSize: 15, color: '#1F3864' }}>🧭 Riequilibrio guidato dei {sigla}</b>
+          <span style={{ fontSize: 12, color: '#6B7280' }}>solo numeri, {sigla} già di ruolo · prima nella stessa Area, poi nella stessa zona</span>
           <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} disabled={animando || mosse.length > 0} onClick={start}>▶ Start</button>
           <button className="btn btn-secondary btn-sm" disabled={animando || !mosse.length} onClick={() => { setTm(iniziali); setMosse([]) }}>↺ Azzera</button>
           <button className="btn btn-primary btn-sm" disabled={animando || !mosse.length} onClick={metti}>➕ Metti nella simulazione ({mosse.length})</button>
@@ -163,8 +164,8 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
                   {a.negozi.map(n => {
-                    const d = (tm[n.id] || 0) - (n.ideale.TM || 0)
-                    const c = n.ideale.TM ? (tm[n.id] || 0) / n.ideale.TM : null
+                    const d = (tm[n.id] || 0) - (n.ideale[ruolo] || 0)
+                    const c = n.ideale[ruolo] ? (tm[n.id] || 0) / n.ideale[ruolo] : null
                     return (
                       <div key={n.id} data-riq={n.id} style={{
                         position: 'relative', border: '1px solid #E5E7EB', borderRadius: 8, padding: '5px 7px', fontSize: 12,
@@ -178,7 +179,7 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
                           </span>
                         </div>
                         <div style={{ fontSize: 10.5, color: '#6B7280' }}>
-                          TeM {tm[n.id] || 0}/{n.ideale.TM || 0} · <b style={{ color: coloreCop(c) }}>{pct(c)}</b>{n.zona ? ` · ${ZONA[n.zona]}` : ' · zona ?'}
+                          {sigla} {tm[n.id] || 0}/{n.ideale[ruolo] || 0} · <b style={{ color: coloreCop(c) }}>{pct(c)}</b>{n.zona ? ` · ${ZONA[n.zona]}` : ' · zona ?'}
                         </div>
                       </div>
                     )
@@ -192,7 +193,7 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
             {!mosse.length && <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>Premi Start.</p>}
             {mosse.map((m, i) => (
               <div key={i} style={{ fontSize: 12, padding: '3px 0', borderBottom: '1px dotted #E5E7EB' }}>
-                <span style={{ color: '#9CA3AF' }}>{i + 1}.</span> 1 TeM <b>{nome[m.da]?.codice}</b> {breve(nome[m.da]?.nome).slice(0, 10)} → <b>{nome[m.a]?.codice}</b> {breve(nome[m.a]?.nome).slice(0, 10)}
+                <span style={{ color: '#9CA3AF' }}>{i + 1}.</span> 1 {sigla} <b>{nome[m.da]?.codice}</b> {breve(nome[m.da]?.nome).slice(0, 10)} → <b>{nome[m.a]?.codice}</b> {breve(nome[m.a]?.nome).slice(0, 10)}
               </div>
             ))}
           </div>
@@ -201,10 +202,10 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
         {/* Stato dell'arte: la distribuzione prima e dopo (il totale dei TeM non cambia). */}
         <div style={{ borderTop: '1px solid #E5E7EB', padding: '8px 16px', background: '#FAFAFA', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <b style={{ fontSize: 12, color: '#1F3864', marginRight: 4 }}>📊 Stato dell'arte</b>
-          <Numero t="Negozi con TeM mancanti" a={s0.sotto} b={s1.sotto} buono={(b, a) => b < a} />
+          <Numero t={`Negozi con ${sigla} mancanti`} a={s0.sotto} b={s1.sotto} buono={(b, a) => b < a} />
           <Numero t="Negozi a posto" a={s0.aPosto} b={s1.aPosto} buono={(b, a) => b > a} />
-          <Numero t="Negozi con TeM in più" a={s0.sopra} b={s1.sopra} buono={(b, a) => b < a} />
-          <Numero t="Posti TeM scoperti" a={s0.scoperti} b={s1.scoperti} buono={(b, a) => b < a} />
+          <Numero t={`Negozi con ${sigla} in più`} a={s0.sopra} b={s1.sopra} buono={(b, a) => b < a} />
+          <Numero t={`Posti ${sigla} scoperti`} a={s0.scoperti} b={s1.scoperti} buono={(b, a) => b < a} />
         </div>
 
         <style>{'@keyframes riq-lampo { 0% { opacity: 0; transform: translateY(6px) scale(.8) } 15% { opacity: 1; transform: translateY(0) scale(1.1) } 25% { transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-6px) } }'}</style>
@@ -214,7 +215,7 @@ export default function Riequilibrio({ dati, base, onClose, onMetti }) {
             transform: `translate(${volo.partito ? volo.x1 : volo.x}px, ${volo.partito ? volo.y1 : volo.y}px)`,
             transition: 'transform .55s cubic-bezier(.4,.1,.2,1)',
           }}>
-            <div style={{ border: '2px solid #F59E0B', borderRadius: 7, background: '#FFFBEB', padding: '3px 8px', fontSize: 12, fontWeight: 800, boxShadow: '0 8px 20px rgba(0,0,0,.25)' }}>1 TeM</div>
+            <div style={{ border: '2px solid #F59E0B', borderRadius: 7, background: '#FFFBEB', padding: '3px 8px', fontSize: 12, fontWeight: 800, boxShadow: '0 8px 20px rgba(0,0,0,.25)' }}>1 {sigla}</div>
           </div>
         )}
       </div>
