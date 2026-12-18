@@ -179,7 +179,8 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
           {g.stato === 'richiesta' && g.motivo && (
             <div style={{ fontSize: 11.5, color: '#92400E', padding: '4px 12px', background: '#FFFBEB' }}>Motivo: {g.motivo}</div>
           )}
-          <div className="table-wrapper">
+          {/* Tabelle sempre estese: niente scorrimento interno (decisione del 18/12/2026). */}
+          <div className="table-wrapper" style={{ maxHeight: 'none', overflow: 'visible' }}>
             <table className="tabella-gwu">
               <thead>
                 <tr>
