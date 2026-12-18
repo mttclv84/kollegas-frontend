@@ -84,8 +84,9 @@ export default function ConfigStore() {
                   <label className="form-label" style={{ marginBottom: 0 }}>Area territoriale</label>
                   <select className="form-control" value={cluster.area_territoriale || ''} onChange={e => setT('area_territoriale', e.target.value)}>
                     <option value="">— non indicata —</option>
-                    <option value="nord">Area Nord</option>
-                    <option value="centro_sud">Area Centro-Sud</option>
+                    <option value="nord">Nord</option>
+                    <option value="centro">Centro</option>
+                    <option value="sud">Sud</option>
                   </select>
                 </div>
                 <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 180px', alignItems: 'center', gap: 16 }}>

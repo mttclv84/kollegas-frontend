@@ -14,7 +14,9 @@ import { preferenzaTesto } from '../../utils/gwu'
 
 const FLUSSI = ['alto', 'medio', 'basso']
 const LETTERA = { alto: 'A', medio: 'M', basso: 'B' }
-const AREA = { nord: 'Nord', centro_sud: 'C-Sud' }
+const AREA = { nord: 'Nord', centro: 'Centro', sud: 'Sud' }
+// Le persone scelgono Nord o Centro-Sud; i negozi sono Nord, Centro o Sud.
+const ZONE = { nord: ['nord'], centro_sud: ['centro', 'sud'], centro: ['centro'], sud: ['sud'] }
 const breve = (nome) => (nome || '').replace(/^Primark\s+/i, '')
 
 // Quote per negozio con il metodo dei resti più alti: k posti divisi in proporzione al bisogno.
@@ -36,7 +38,7 @@ function puntiArea(p, n) {
   const pref = p.preferenza_territoriale
   if (!pref || pref === 'nazionale') return 0
   if (!n.area_territoriale) return 1
-  if (n.area_territoriale === pref) return 0
+  if ((ZONE[pref] || [pref]).includes(n.area_territoriale)) return 0
   return p.preferenza_flessibile ? 3 : null // null = non compatibile
 }
 function puntiFlusso(p, n) {
