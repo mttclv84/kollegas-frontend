@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
-import { RUOLI, fmtPct, fmtSegno, somma } from '../../utils/matrix'
+import { RUOLI, fmtSegno, somma } from '../../utils/matrix'
 import './GrandTotalMatrix.css'
 
 // Grand Total (foglio RECAP del file Mapping Manager): ruoli in riga, negozi in colonna, totale Italia.
@@ -59,7 +59,7 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
         </th>
       ))}
       <th style={{ ...thNum, background: sfondo, color: colore }}>TOTAL</th>
-      <th style={{ ...thNum, background: sfondo, color: colore }} title="Peso di DM e TeM sul totale DM + TeM">%</th>
+      <th style={{ ...thNum, background: sfondo, color: colore }} title="Copertura del Team Ideal in tutta Italia: persone ÷ Team Ideal (100% = al completo)">%</th>
     </tr></thead>
     </>
   )
@@ -70,7 +70,12 @@ function IntestazioneNegozi({ negozi, sfondo, colore }) {
 function TeamSchema({ titolo, spiega, schema, colore, negozi, conteggi, righeInfo }) {
   const [conVac, setConVac] = useState(false)
   const t = conteggi.totale
-  const dmTm = t[schema].DM + t[schema].TM
+  // Copertura del Team Ideal sul totale Italia: persone ÷ ideale.
+  const copertura = (r) => {
+    const persone = r === 'RETAIL' ? somma(t[schema]) : t[schema][r]
+    const ideale = r === 'RETAIL' ? somma(t.ideale) : t.ideale[r]
+    return ideale ? Math.round((persone / ideale) * 100) : null
+  }
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -92,8 +97,8 @@ function TeamSchema({ titolo, spiega, schema, colore, negozi, conteggi, righeInf
                 <td style={{ ...stickyTh, background: bg || '#fff', fontWeight: 700, color: '#1F3864' }}>{retail ? 'RETAIL' : NOMI[r]}</td>
                 {negozi.map(n => <Cella key={n.id} c={conteggi[n.id]} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte={retail} />)}
                 <Cella c={t} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte />
-                <td style={{ ...tdNum, color: '#6B7280', fontSize: 10 }}>
-                  {(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t[schema][r] / dmTm) : ''}
+                <td style={{ ...tdNum, fontSize: 10.5, fontWeight: 700, color: (c => (c === null ? '#9CA3AF' : c < 100 ? '#B91C1C' : c > 100 ? '#1D4ED8' : '#15803D'))(copertura(r)) }}>
+                  {copertura(r) === null ? '' : `${copertura(r)}%`}
                 </td>
               </tr>
             )
@@ -142,7 +147,6 @@ function CellaIdeale({ negozio, ruolo, valore: v, modifica, onSalvato }) {
 function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
   const [modifica, setModifica] = useState(false)
   const t = conteggi.totale.ideale
-  const dmTm = t.DM + t.TM
   return (
     <div style={{ marginTop: 14, opacity: modifica ? 1 : 0.75 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
@@ -164,7 +168,7 @@ function TeamIdeal({ negozi, conteggi, admin, onIdeale }) {
                   valore={r === 'RETAIL' ? somma(n.ideale) : n.ideale[r]} onSalvato={onIdeale} />
               ))}
               <td style={{ ...tdNum, fontWeight: 700 }}>{r === 'RETAIL' ? somma(t) : t[r]}</td>
-              <td style={{ ...tdNum, fontSize: 10 }}>{(r === 'DM' || r === 'TM') && dmTm ? fmtPct(t[r] / dmTm) : ''}</td>
+              <td style={{ ...tdNum, fontSize: 10 }}>100%</td>
             </tr>
           ))}
         </tbody>
