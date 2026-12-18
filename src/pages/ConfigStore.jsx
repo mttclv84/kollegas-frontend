@@ -44,6 +44,7 @@ export default function ConfigStore() {
   }
 
   const setC = (k, v) => setCluster(c => ({ ...c, [k]: parseInt(v) || 0 }))
+  const setT = (k, v) => setCluster(c => ({ ...c, [k]: v }))
 
   return (
     <div>
@@ -76,6 +77,26 @@ export default function ConfigStore() {
                     />
                   </div>
                 ))}
+                <p style={{ fontSize: 'var(--font-size-sm)', color: '#6B7280', margin: '16px 0 10px' }}>
+                  Per la simulazione guidata delle destinazioni GWU.
+                </p>
+                <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 180px', alignItems: 'center', gap: 16 }}>
+                  <label className="form-label" style={{ marginBottom: 0 }}>Area territoriale</label>
+                  <select className="form-control" value={cluster.area_territoriale || ''} onChange={e => setT('area_territoriale', e.target.value)}>
+                    <option value="">— non indicata —</option>
+                    <option value="nord">Area Nord</option>
+                    <option value="centro_sud">Area Centro-Sud</option>
+                  </select>
+                </div>
+                <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 180px', alignItems: 'center', gap: 16 }}>
+                  <label className="form-label" style={{ marginBottom: 0 }}>Livello di flusso</label>
+                  <select className="form-control" value={cluster.flusso || ''} onChange={e => setT('flusso', e.target.value)}>
+                    <option value="">— non indicato —</option>
+                    <option value="alto">Alto flusso</option>
+                    <option value="medio">Medio flusso</option>
+                    <option value="basso">Basso flusso</option>
+                  </select>
+                </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 12, borderTop: '1px solid var(--color-border)', marginTop: 8 }}>
                 <button type="submit" className="btn btn-primary" disabled={saving}>

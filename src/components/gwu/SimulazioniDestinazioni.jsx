@@ -2,6 +2,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import Modal from '../ui/Modal'
+import SimGuidata from './SimGuidata'
 
 // Destinazioni GWU (18/12/2026): si apre una delle proprie simulazioni di Matrix e si vede cosa
 // era stato scelto (nomi e numeri). "Applica", persona per persona, dà al GWU RA-TM della simulazione
@@ -15,6 +16,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
   const [lista, setLista] = useState(null)
   const [scelta, setScelta] = useState('')
   const [occupato, setOccupato] = useState(null)
+  const [guidata, setGuidata] = useState(false)
 
   const apri = async () => {
     setAperto(true); setLista(null)
@@ -78,7 +80,14 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                     </table></div>
                   ) : <p style={{ color: '#6B7280', margin: 0 }}>In questa simulazione nessuna persona di questa edizione ha una destinazione.</p>}
 
-                  <h4 style={h4}>📋 Proposta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></h4>
+                  <h4 style={{ ...h4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>📋 Proposta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></span>
+                    {!solaLettura && (
+                      <button className="btn btn-secondary btn-sm" style={{ marginLeft: 'auto' }}
+                        disabled={!sim.numeri.some(x => x.ruolo === 'TM' && x.delta > 0)}
+                        title="Distribuisce le persone di questa edizione sui negozi che chiedono TeM" onClick={() => setGuidata(true)}>🧭 Sim.guidata</button>
+                    )}
+                  </h4>
                   {(() => {
                     // Solo TeM: un GWU RA-TM copre solo il ruolo di Team Manager. Dal più alto al più basso, senza zeri.
                     const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta).sort((a, b) => b.delta - a.delta)
@@ -104,6 +113,10 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
             </div>
           )}
         </Modal>
+      )}
+      {guidata && sim && edizione && (
+        <SimGuidata edizione={edizione} sim={sim} onClose={() => setGuidata(false)}
+          onApplicata={() => { setAperto(false); onApplicata?.() }} />
       )}
     </>
   )
