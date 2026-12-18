@@ -7,7 +7,6 @@ import Modal from '../ui/Modal'
 // era stato scelto (nomi e numeri). "Applica", persona per persona, dà al GWU RA-TM della simulazione
 // quel negozio come destinazione; chi non era nella simulazione resta in attesa.
 
-const NOMI = { SM: 'SM', AM: 'AM', DM: 'DM', TM: 'TeM', VM: 'VM' }
 const dataOra = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const h4 = { margin: '12px 0 6px', fontSize: 13.5, color: '#1F3864' }
 
@@ -79,17 +78,26 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                     </table></div>
                   ) : <p style={{ color: '#6B7280', margin: 0 }}>In questa simulazione nessuna persona di questa edizione ha una destinazione.</p>}
 
-                  <h4 style={h4}>🔢 Numeri cambiati con − e +</h4>
-                  {sim.numeri.length ? (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {sim.numeri.map((x, i) => (
-                        <span key={i} style={{ border: '1px solid #E5E7EB', borderRadius: 6, padding: '2px 8px', fontSize: 12 }}>
-                          {x.codice} {x.negozio.replace(/^Primark\s+/i, '')} · {NOMI[x.ruolo] || x.ruolo}{' '}
-                          <b style={{ color: x.delta < 0 ? '#B91C1C' : '#1D4ED8' }}>{x.delta > 0 ? `+${x.delta}` : x.delta}</b>
-                        </span>
-                      ))}
-                    </div>
-                  ) : <p style={{ color: '#6B7280', margin: 0 }}>Nessun numero cambiato.</p>}
+                  <h4 style={h4}>📋 Richiesta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></h4>
+                  {(() => {
+                    // Solo TeM: un GWU RA-TM copre solo il ruolo di Team Manager. Dal più alto al più basso, senza zeri.
+                    const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta).sort((a, b) => b.delta - a.delta)
+                    if (!richiesta.length) return <p style={{ color: '#6B7280', margin: 0 }}>Nessuna richiesta di TeM in questa simulazione.</p>
+                    return (
+                      <table style={{ fontSize: 12.5, width: 'auto' }}>
+                        <tbody>{richiesta.map((x, i) => (
+                          <tr key={i}>
+                            <td style={{ padding: '2px 10px 2px 0', color: '#9CA3AF', textAlign: 'right' }}>{i + 1}.</td>
+                            <td style={{ padding: '2px 12px 2px 0' }}><b>{x.codice}</b> {x.negozio.replace(/^Primark\s+/i, '')}</td>
+                            <td style={{ padding: '2px 8px 2px 0', fontWeight: 800, textAlign: 'right', color: x.delta > 0 ? '#1D4ED8' : '#B91C1C' }}>
+                              {x.delta > 0 ? `+${x.delta}` : x.delta} TeM
+                            </td>
+                            <td style={{ padding: '2px 0', fontSize: 11.5, color: '#6B7280' }}>{x.delta > 0 ? 'chiede persone' : 'possono partire'}</td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    )
+                  })()}
 
                 </>
               )}
