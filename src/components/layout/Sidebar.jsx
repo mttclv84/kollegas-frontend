@@ -58,6 +58,8 @@ const NAV_ITEMS = [
       { to: '/gwu/analytics', label: 'Analytics GWU', icon: '📊', gwu: 'analytics' },
       // Matrix (17/12/2026): Team Ideal, team attuali, vacancies, simulazioni. Admin, Area e chi sblocca l'Admin.
       { to: '/matrix', label: 'Matrix', icon: '🧩', gwu: 'matrix' },
+      // Mapping previsionale (18/12/2026): il Mapping a una data futura. Admin e chi sblocca l'Admin.
+      { to: '/mapping-previsionale', label: 'Mapping previsionale', icon: '🔮', gwu: 'mapping_prev' },
     ],
   },
   { divider: true },
@@ -128,6 +130,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
     if (voce?.gwu === 'bp') return !!accessoGwu?.valutazioni
     if (voce?.gwu === 'analytics') return !!accessoGwu?.analytics
     if (voce?.gwu === 'matrix') return !!accessoGwu?.matrix
+    if (voce?.gwu === 'mapping_prev') return !!accessoGwu?.mapping_previsionale
     return puo(roles)
   }
   const location = useLocation()

@@ -125,6 +125,7 @@ export const router = createBrowserRouter([
       { path: 'gwu/analytics', element: <PinGate><AnalyticsGWU /></PinGate> },
       // Matrix (17/12/2026): la pagina controlla l'accesso (Admin, Area e chi sblocca l'Admin).
       { path: 'matrix', element: <PinGate><Matrix /></PinGate> },
+      { path: 'mapping-previsionale', element: <PinGate><Mapping previsionale /></PinGate> },
       { path: 'iscrizioni-store', element: <ProtectedRoute roles={['store']}><IscrizioniStore /></ProtectedRoute> },
     ],
   },

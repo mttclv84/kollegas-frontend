@@ -97,10 +97,13 @@ function CambiaFoto({ user, onFoto }) {
   )
 }
 
-function Avatar({ user, onEditComment, onFoto }) {
+const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '')
+
+function Avatar({ user, onEditComment, onFoto, previsto }) {
   const { can, user: io } = useAuth()
-  const modifica = can(PUO_MODIFICARE_COMMENTO)
+  const modifica = can(PUO_MODIFICARE_COMMENTO) && !previsto
   const cambiaFoto = modifica && !io?.sola_lettura
+  const cambi = user.cambi_previsti || []
   return (
     <div className={`mapping-card ${user.long_absence ? 'long-absence' : ''}`}>
       <div className="mapping-avatar">
@@ -112,7 +115,13 @@ function Avatar({ user, onEditComment, onFoto }) {
         {cambiaFoto && <CambiaFoto user={user} onFoto={onFoto} />}
       </div>
       <div className="mapping-name">{user.cognome} {user.nome}<BadgeTMT userId={user.id} /></div>
-      <button
+      {cambi.length > 0 && (
+        <div title={cambi.map(c => `${dataBreve(c.data)}: ${c.testo}`).join('\n')}
+          style={{ fontSize: 10.5, fontWeight: 700, color: '#9A3412', background: '#FFEDD5', borderRadius: 6, padding: '1px 6px', marginTop: 2 }}>
+          {user.arriva ? '➜ arriva' : '🔄 cambia'} dal {dataBreve(cambi[cambi.length - 1].data)}
+        </div>
+      )}
+      {!previsto && <button
         className="comment-bubble-btn"
         onClick={() => onEditComment(user)}
         title={modifica ? (user.commento_mapping ? 'Modifica commento' : 'Aggiungi commento') : (user.commento_mapping ? 'Leggi commento' : 'Nessun commento')}
@@ -123,7 +132,7 @@ function Avatar({ user, onEditComment, onFoto }) {
         }}
       >
         💬
-      </button>
+      </button>}
     </div>
   )
 }
@@ -139,7 +148,7 @@ function VacancyCard() {
   )
 }
 
-function RuoloGruppo({ ruolo, utenti, cluster, onEditComment, onFoto }) {
+function RuoloGruppo({ ruolo, utenti, cluster, onEditComment, onFoto, previsto }) {
   const cfg = RUOLO_CONFIG[ruolo] || { header: '#6B7280', badge: '#374151', order: 99 }
   const target = cluster?.[ruolo] ?? 0
   const attivi = utenti.filter(u => !u.long_absence).length
@@ -152,7 +161,7 @@ function RuoloGruppo({ ruolo, utenti, cluster, onEditComment, onFoto }) {
         <span className="group-count">{utenti.length}{target > 0 ? `/${target}` : ''}</span>
       </div>
       <div className="mapping-cards-row">
-        {utenti.map(u => <Avatar key={u.id} user={u} onEditComment={onEditComment} onFoto={onFoto} />)}
+        {utenti.map(u => <Avatar key={u.id} user={u} onEditComment={onEditComment} onFoto={onFoto} previsto={previsto} />)}
         {Array.from({ length: vacancies }).map((_, i) => <VacancyCard key={`vac-${i}`} />)}
         {utenti.length === 0 && vacancies === 0 && (
           <div className="mapping-empty">Nessun collaboratore</div>
@@ -170,8 +179,42 @@ const CLUSTER_KEYS = {
   'Visual Manager': 'visual_managers',
 }
 
-export default function Mapping() {
+// Mapping previsionale (18/12/2026): come sarà il Mapping a una data, con i cambi già decisi
+// (spostamenti comunicati, nomine e trasferimenti GWU). Solo Admin e chi ha l'accesso; sola lettura.
+function AccessiPrevisionale() {
+  const [cerca, setCerca] = useState('')
+  const [righe, setRighe] = useState([])
+  const carica = useCallback(() => {
+    api.get('/matrix/accessi-previsionale/', { params: cerca.trim().length >= 2 ? { q: cerca.trim() } : {} })
+      .then(({ data }) => setRighe(data)).catch(() => setRighe([]))
+  }, [cerca])
+  useEffect(() => { const t = setTimeout(carica, 250); return () => clearTimeout(t) }, [carica])
+  const cambia = async (r) => {
+    try { await api.post('/matrix/accessi-previsionale/', { utente: r.id, accesso: !r.accesso }); carica() }
+    catch { toast.error('Operazione non riuscita.') }
+  }
+  return (
+    <div className="card" style={{ marginTop: 20 }}><div className="card-body">
+      <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>🔐 Chi vede il Mapping previsionale</h3>
+      <p style={{ fontSize: 12.5, color: '#6B7280', marginTop: 0 }}>L'Admin lo vede sempre. Cerca il nome per sbloccarlo ad altre persone.</p>
+      <input className="form-control" style={{ maxWidth: 280, marginBottom: 10 }} placeholder="🔍 Cerca una persona…" value={cerca} onChange={e => setCerca(e.target.value)} />
+      <div className="table-wrapper"><table>
+        <thead><tr><th>Persona</th><th>Email</th><th>Livello</th><th>Accesso</th></tr></thead>
+        <tbody>{righe.map(r => (
+          <tr key={r.id}><td>{r.nome}</td><td style={{ fontSize: 12.5 }}>{r.email}</td><td>{r.livello}</td>
+            <td><button className={`btn btn-sm ${r.accesso ? 'btn-primary' : 'btn-secondary'}`} onClick={() => cambia(r)}>{r.accesso ? '🔓 Sbloccato' : '🔒 Bloccato'}</button></td></tr>
+        ))}</tbody>
+      </table></div>
+      {!righe.length && <p style={{ color: '#6B7280' }}>{cerca ? 'Nessuno trovato.' : 'Nessun accesso aggiuntivo.'}</p>}
+    </div></div>
+  )
+}
+
+const oggiIso = () => new Date().toLocaleDateString('sv-SE')
+
+export default function Mapping({ previsionale = false }) {
   const { user, can } = useAuth()
+  const [data, setData] = useState(oggiIso())
   const [stores, setStores] = useState([])
   const [storeId, setStoreId] = useState('')
   const [mapping, setMapping] = useState(null)
@@ -244,10 +287,13 @@ export default function Mapping() {
   useEffect(() => {
     if (!storeId) return
     setLoading(true)
-    api.get(`/stores/${storeId}/mapping/`)
-      .then(({ data }) => setMapping(data))
+    const richiesta = previsionale
+      ? api.get(`/matrix/mapping-previsionale/${storeId}/`, { params: { data } })
+      : api.get(`/stores/${storeId}/mapping/`)
+    richiesta.then(({ data: d }) => setMapping(d))
+      .catch(e => toast.error(e.response?.data?.detail || 'Mapping non disponibile.'))
       .finally(() => setLoading(false))
-  }, [storeId])
+  }, [storeId, previsionale, data])
 
   const byRuolo = {}
   if (mapping?.collaboratori) {
@@ -274,7 +320,14 @@ export default function Mapping() {
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20, flexWrap: 'wrap' }}>
-        <h1 className="page-title" style={{ marginBottom: 0 }}>Mapping</h1>
+        <h1 className="page-title" style={{ marginBottom: 0 }}>{previsionale ? '🔮 Mapping previsionale' : 'Mapping'}</h1>
+        {previsionale && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label className="form-label" style={{ marginBottom: 0 }}>Al giorno:</label>
+            <input type="date" className="form-control" style={{ width: 160 }} min={oggiIso()} value={data}
+              onChange={e => e.target.value && setData(e.target.value)} />
+          </div>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <label className="form-label" style={{ marginBottom: 0 }}>Store:</label>
           <select className="form-control" style={{ minWidth: 200 }} value={storeId} disabled={ospite}
@@ -330,6 +383,7 @@ export default function Mapping() {
               ruolo={ruolo}
               utenti={byRuolo[ruolo]}
               cluster={clusterByRuolo}
+              previsto={previsionale}
               onEditComment={openCommentEdit}
               onFoto={(id, foto) => setMapping(prev => ({ ...prev, collaboratori: prev.collaboratori.map(c => (c.id === id ? { ...c, foto } : c)) }))}
             />
@@ -342,6 +396,18 @@ export default function Mapping() {
           )}
         </div>
       )}
+
+      {previsionale && mapping?.usciti?.length > 0 && !loading && (
+        <div className="card" style={{ marginTop: 16 }}><div className="card-body">
+          <h3 style={{ margin: '0 0 8px', fontSize: 14.5 }}>⬅️ Escono dal negozio entro questa data ({mapping.usciti.length})</h3>
+          {mapping.usciti.map(u => (
+            <div key={u.id} style={{ fontSize: 13, padding: '2px 0' }}>
+              <b>{u.nome}</b> <span style={{ color: '#6B7280' }}>· {u.cambi.map(c => `${dataBreve(c.data)} ${c.testo}`).join(' · ')}</span>
+            </div>
+          ))}
+        </div></div>
+      )}
+      {previsionale && user?.livello_accesso === 'admin' && !user?.visualizzato_da && <AccessiPrevisionale />}
 
       <CommentoEditPopup
         data={commentEdit}
