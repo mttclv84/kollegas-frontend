@@ -5,7 +5,8 @@ import { cognomiArea, perArea } from '../../utils/matrix'
 
 // Riequilibrio guidato (18/12/2026): solo numeri, tra i TeM già di ruolo (niente GWU).
 // I negozi con TeM in più rispetto al Team Ideal "donano", quelli con TeM in meno "ricevono".
-// Start propone gli spostamenti uno alla volta, prima dentro la stessa Area, poi nella stessa zona
+// Start propone gli spostamenti uno alla volta (prima chi è più scoperto: criterio misto tra % e posti
+// mancanti), prima dentro la stessa Area, poi nella stessa zona
 // (Nord / Centro / Sud, da Gestione cluster); mai tra zone diverse. Il totale dei TeM non cambia:
 // migliora la distribuzione. "Metti nella simulazione" li trasforma in −1 / +1 sui negozi.
 
@@ -25,10 +26,12 @@ function vicinanza(a, b) {
 export function proponiSpostamenti(negozi, tm) {
   const diff = Object.fromEntries(negozi.map(n => [n.id, (tm[n.id] || 0) - (n.ideale.TM || 0)]))
   const mosse = []
+  // Criterio misto: metà peso alla % scoperta, metà ai posti mancanti (rispetto al negozio che ne ha di più).
+  const maxMancanti = Math.max(1, ...negozi.map(n => -diff[n.id]))
+  const priorita = (n) => 0.5 * (-diff[n.id] / (n.ideale.TM || 1)) + 0.5 * (-diff[n.id] / maxMancanti)
   for (let giro = 0; giro < 500; giro++) {
-    // Il ricevente più scoperto (in proporzione al suo Team Ideal), poi il donatore più vicino e più carico.
-    const riceventi = negozi.filter(n => diff[n.id] < 0)
-      .sort((a, b) => diff[a.id] / (a.ideale.TM || 1) - diff[b.id] / (b.ideale.TM || 1))
+    // Il ricevente con priorità più alta, poi il donatore più vicino e più carico.
+    const riceventi = negozi.filter(n => diff[n.id] < 0).sort((a, b) => priorita(b) - priorita(a))
     let fatto = false
     for (const r of riceventi) {
       const d = negozi.filter(n => diff[n.id] > 0 && vicinanza(n, r) !== null)
