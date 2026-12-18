@@ -109,7 +109,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
         destinazione, poi <strong>Salva e blocca</strong>. Per modificare un'edizione bloccata chiedi lo sblocco all'Admin.
         Il trasferimento in Kollegas avviene in automatico alla scadenza.
       </p>
-      {gruppi.map((g, i) => (
+      {[...gruppi.filter(g => !g.comunicazione), ...gruppi.filter(g => g.comunicazione)].map((g) => { const i = gruppi.indexOf(g); return (
         <div key={g.chiave} className="card" style={{
           borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : (!admin && !g.aperto) ? '#6B7280' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
           ...(g.comunicazione ? { outline: '2px solid #93C5FD', outlineOffset: -2 }
@@ -228,7 +228,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             </table>
           </div>
         </div>
-      ))}
+      ) })}
     </div>
   )
 }

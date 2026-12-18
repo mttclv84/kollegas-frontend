@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { conta, fmtData } from '../utils/matrix'
 import AreeMatrix from './matrix/AreeMatrix'
 import GrandTotalMatrix from './matrix/GrandTotalMatrix'
+import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
 import AnalyticsAree from './matrix/AnalyticsAree'
 
 // Matrix (Area Riservata, 17/12/2026): riproduce i fogli RECAP e "aree" del file Mapping Manager.
@@ -16,32 +17,70 @@ const stileTab = (attiva) => ({
   borderColor: attiva ? '#1F3864' : '#E5E7EB', background: attiva ? '#1F3864' : '#fff', color: attiva ? '#fff' : '#374151',
 })
 
-function Spostamenti({ dati, admin, onCambio }) {
-  const annulla = async (s) => {
-    if (!window.confirm(`Annullare lo spostamento di ${s.nome} verso ${s.negozio_a}?`)) return
-    try { await api.delete(`/matrix/spostamenti/${s.id}/`); toast.success('Spostamento annullato.'); onCambio() }
-    catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') }
+// Spostamenti programmati (solo Admin, 18/12/2026): qui arrivano le proposte inviate dalle simulazioni
+// e le edizioni GWU. La COMUNICAZIONE dell'Admin "attiva" lo spostamento, che avviene da solo alla sua
+// data; fino al giorno prima non cambia nulla. Le comunicate scendono in fondo.
+function Spostamenti({ dati, onCambio }) {
+  const [occupato, setOccupato] = useState(null)
+  const righe = [...dati.proposte, ...dati.spostamenti]
+  const azione = async (s, fn, ok) => {
+    setOccupato(s.id)
+    try { await fn(); if (ok) toast.success(ok); onCambio() }
+    catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') } finally { setOccupato(null) }
   }
-  if (!dati.spostamenti.length) return <p style={{ color: '#6B7280' }}>Nessuno spostamento programmato.</p>
+  const comunica = (s) => {
+    const accesa = s.stato === 'programmato'
+    if (!accesa && !s.data_effettiva) { toast.error('Metti prima la data dello spostamento.'); return }
+    if (!window.confirm(accesa
+      ? `Togliere la COMUNICAZIONE a ${s.nome}? Lo spostamento torna una proposta e non avviene.`
+      : `COMUNICAZIONE per ${s.nome}: si sposta a ${s.negozio_a} il ${fmtData(s.data_effettiva)}. Fino al giorno prima resta dov'è. Confermi?`)) return
+    azione(s, () => api.post(`/matrix/spostamenti/${s.id}/comunicazione/`), accesa ? 'Comunicazione tolta.' : 'Comunicazione inviata: lo spostamento avverrà alla sua data.')
+  }
+  const data = (s, v) => azione(s, () => api.patch(`/matrix/spostamenti/${s.id}/`, { data_effettiva: v }))
+  const togli = (s) => {
+    if (!window.confirm(s.stato === 'proposto' ? `Rifiutare la proposta per ${s.nome}?` : `Annullare lo spostamento di ${s.nome} verso ${s.negozio_a}?`)) return
+    azione(s, () => api.delete(`/matrix/spostamenti/${s.id}/`), s.stato === 'proposto' ? 'Proposta rifiutata.' : 'Spostamento annullato.')
+  }
+  const ordinate = [...righe.filter(s => s.stato === 'proposto'), ...righe.filter(s => s.stato === 'programmato')]
   return (
-    <div>
-      <p style={{ fontSize: 12.5, color: '#6B7280', marginTop: 0 }}>
-        Ogni spostamento cambia negozio (e ruolo) nel mapping il giorno indicato. Fino al giorno prima la persona resta dov'è.
-      </p>
-      <div className="table-wrapper"><table>
-        <thead><tr><th>Dal</th><th>Persona</th><th>Da</th><th>A</th><th>Ruolo</th><th>Deciso da</th>{admin && <th />}</tr></thead>
-        <tbody>{dati.spostamenti.map(s => (
-          <tr key={s.id}>
-            <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{fmtData(s.data_effettiva)}</td>
-            <td>{s.nome}</td>
-            <td>{s.negozio_da || '—'}</td>
-            <td style={{ fontWeight: 600 }}>{s.negozio_a}</td>
-            <td style={{ fontSize: 12.5 }}>{s.ruolo_a && s.ruolo_a !== s.ruolo_da ? `${s.ruolo_da} → ${s.ruolo_a}` : s.ruolo_da}</td>
-            <td style={{ fontSize: 11.5, color: '#9CA3AF' }}>{s.creato_da}</td>
-            {admin && <td><button className="btn btn-ghost btn-sm" onClick={() => annulla(s)}>Annulla</button></td>}
-          </tr>
-        ))}</tbody>
-      </table></div>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <div className="card"><div className="card-body">
+        <h3 style={{ margin: '0 0 6px', fontSize: 15, color: '#1F3864' }}>🔀 Persone singole</h3>
+        <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 8px' }}>
+          Proposte inviate dalle simulazioni. Con 📣 COMUNICAZIONE lo spostamento si attiva e avviene da solo alla data indicata.
+        </p>
+        {!ordinate.length ? <p style={{ color: '#6B7280', margin: 0 }}>Nessuno spostamento proposto.</p> : (
+          <div className="table-wrapper"><table>
+            <thead><tr><th>Persona</th><th>Da</th><th>A</th><th>Ruolo</th><th>Data</th><th>Proposto da</th><th /></tr></thead>
+            <tbody>{ordinate.map(s => {
+              const accesa = s.stato === 'programmato'
+              return (
+                <tr key={s.id} style={accesa ? { background: '#EFF6FF' } : undefined}>
+                  <td style={{ fontWeight: 600 }}>{s.nome}</td>
+                  <td>{s.negozio_da || '—'}</td>
+                  <td style={{ fontWeight: 600 }}>{s.negozio_a}</td>
+                  <td style={{ fontSize: 12.5 }}>{s.ruolo_a && s.ruolo_a !== s.ruolo_da ? `${s.ruolo_da} → ${s.ruolo_a}` : s.ruolo_da}</td>
+                  <td>
+                    <input type="date" className="form-control" style={{ width: 140, padding: '2px 6px' }} value={s.data_effettiva || ''}
+                      disabled={occupato === s.id} onChange={e => e.target.value && data(s, e.target.value)} />
+                  </td>
+                  <td style={{ fontSize: 11.5, color: '#6B7280' }}>{s.creato_da}{s.simulazione && <div>🧪 {s.simulazione}</div>}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    <button className="btn btn-sm btn-secondary" disabled={occupato === s.id} onClick={() => comunica(s)}
+                      style={accesa ? { background: '#1E3A8A', color: '#fff', borderColor: '#1E3A8A' } : undefined}
+                      title={accesa ? 'Comunicata: avviene alla data. Clicca per toglierla' : 'Attiva lo spostamento alla sua data'}>📣 COMUNICAZIONE</button>
+                    <button className="btn btn-ghost btn-sm" disabled={occupato === s.id} onClick={() => togli(s)}>{accesa ? 'Annulla' : 'Rifiuta'}</button>
+                  </td>
+                </tr>
+              )
+            })}</tbody>
+          </table></div>
+        )}
+      </div></div>
+      <div className="card"><div className="card-body">
+        <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#1F3864' }}>🎓 Edizioni GWU RA-TM</h3>
+        <TabellaDestinazioni admin onCambio={onCambio} />
+      </div></div>
     </div>
   )
 }
@@ -96,7 +135,7 @@ export default function Matrix() {
   const onIdeale = (id, ideale) => setDati(d => ({ ...d, negozi: d.negozi.map(n => (n.id === id ? { ...n, ideale } : n)) }))
   const onCompleanno = (id, compleanno) => setDati(d => ({ ...d, persone: d.persone.map(p => (p.id === id ? { ...p, compleanno } : p)) }))
   const schede = [['recap', '📋 Grand Total'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Aree e simulazioni'],
-    ['spostamenti', `📅 Spostamenti programmati (${dati.spostamenti.length})`], ...(admin ? [['accessi', '🔐 Accessi']] : [])]
+    ...(admin ? [['spostamenti', `📅 Spostamenti programmati${dati.proposte.length ? ` (${dati.proposte.length} da vedere)` : ''}`], ['accessi', '🔐 Accessi']] : [])]
 
   return (
     <div>
@@ -111,7 +150,7 @@ export default function Matrix() {
       {tab === 'recap' && <GrandTotalMatrix dati={dati} conteggi={conteggi} admin={admin && !sola} onIdeale={onIdeale} />}
       {tab === 'analytics' && <AnalyticsAree dati={dati} conteggi={conteggi} onCompleanno={onCompleanno} sola={sola} />}
       {tab === 'aree' && <AreeMatrix dati={dati} admin={admin && !sola} onCambio={carica} />}
-      {tab === 'spostamenti' && <Spostamenti dati={dati} admin={admin && !sola} onCambio={carica} />}
+      {tab === 'spostamenti' && admin && <Spostamenti dati={dati} onCambio={carica} />}
       {tab === 'accessi' && admin && <Accessi />}
     </div>
   )

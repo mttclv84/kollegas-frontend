@@ -331,17 +331,17 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     await api.delete(`/matrix/simulazioni/${corrente.id}/`).catch(() => {})
     apri(null); caricaSalvate()
   }
-  // Solo gli spostamenti di persone precise; le destinazioni GWU si confermano nella loro sezione.
+  // Gli spostamenti di persone precise si inviano all'Admin come proposta (Spostamenti programmati):
+  // diventano veri solo con la sua COMUNICAZIONE. I GWU in attesa passano da Destinazioni GWU.
   const effettivabili = mosse.filter(m => !idAttesa.has(m.utente))
-  const rendiEffettiva = async () => {
-    if (effettivabili.some(m => !m.data_effettiva)) { toast.error('Ogni spostamento ha bisogno della data in cui diventa effettivo.'); return }
-    if (!window.confirm(`Rendere effettivi ${effettivabili.length} spostamenti? Ognuno cambia il mapping solo alla sua data: fino al giorno prima resta tutto com'è.`)) return
+  const invia = async () => {
+    if (!window.confirm(`Inviare all'Admin ${effettivabili.length} spostamenti? Non cambia nulla finché l'Admin non li conferma con COMUNICAZIONE.`)) return
     setOccupato(true)
     try {
-      const { data } = await api.post('/matrix/spostamenti/', { mosse: effettivabili, simulazione: corrente?.id })
-      toast.success(`${data.creati} spostamenti programmati${data.applicati_subito ? `, ${data.applicati_subito} già applicati (data di oggi)` : ''}.`)
-      setMosse(ms => ms.filter(m => idAttesa.has(m.utente))); onCambio()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') } finally { setOccupato(false) }
+      const { data } = await api.post('/matrix/proposte/', { mosse: effettivabili, simulazione: corrente?.id })
+      toast.success(`${data.inviati} spostamenti inviati all'Admin.`)
+      onCambio()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Invio non riuscito.') } finally { setOccupato(false) }
   }
 
   const aree = perArea(dati.negozi)
@@ -393,9 +393,10 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             })}</tbody>
           </table></div>
         )}
-        {effettivabili.length > 0 && admin && (
-          <div><button className="btn btn-primary btn-sm" disabled={occupato} onClick={rendiEffettiva}>
-            ✅ Rendi effettivi ({effettivabili.length}) alla loro data
+        {effettivabili.length > 0 && (
+          <div><button className="btn btn-primary btn-sm" disabled={occupato} onClick={invia}
+            title="Gli spostamenti arrivano all'Admin in Spostamenti programmati: diventano veri solo con la sua COMUNICAZIONE">
+            📤 Invia all'Admin ({effettivabili.length})
           </button></div>
         )}
       </div></div>
