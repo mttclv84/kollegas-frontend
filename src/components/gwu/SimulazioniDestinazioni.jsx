@@ -65,7 +65,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                 <option value={ATTUALI}>🎲 Sim.guidata sui numeri attuali</option>
                 {lista.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore} · salvata il {dataOra(s.aggiornata_il)}</option>)}
               </select>
-              {!lista.length && <p style={{ color: '#6B7280', fontSize: 12, margin: '6px 0 0' }}>Non hai simulazioni salvate (si fanno in Matrix → Aree e simulazioni, con 💾 Salva).</p>}
+              {!lista.length && <p style={{ color: '#6B7280', fontSize: 12, margin: '6px 0 0' }}>Non hai simulazioni salvate (si fanno in Matrix → Simulazioni, con 💾 Salva).</p>}
 
               {scelta === ATTUALI && (
                 <div style={{ marginTop: 12 }}>

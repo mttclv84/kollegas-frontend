@@ -134,7 +134,7 @@ export default function Matrix() {
   const sola = !!user?.sola_lettura || !!user?.visualizzato_da
   const onIdeale = (id, ideale) => setDati(d => ({ ...d, negozi: d.negozi.map(n => (n.id === id ? { ...n, ideale } : n)) }))
   const onCompleanno = (id, compleanno) => setDati(d => ({ ...d, persone: d.persone.map(p => (p.id === id ? { ...p, compleanno } : p)) }))
-  const schede = [['recap', '📋 Grand Total'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Aree e simulazioni'],
+  const schede = [['recap', '📋 Grand Total'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Simulazioni'],
     ...(admin ? [['spostamenti', `📅 Spostamenti programmati${dati.proposte.length ? ` (${dati.proposte.length} da vedere)` : ''}`], ['accessi', '🔐 Accessi']] : [])]
 
   return (

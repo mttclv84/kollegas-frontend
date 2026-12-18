@@ -216,7 +216,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                           : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
                       <td title={etichettaFlusso(r.store_consigliato) || undefined} style={{ textAlign: 'center', fontWeight: 700 }}>
                         {/* Il flusso suggerito lo cambia solo l'Admin, sempre. */}
-                        {admin && !solaLettura && !negativo ? (
+                        {admin && !solaLettura && !negativo && g.stato === 'aperto' ? (
                           <select className="form-control" style={{ fontSize: 11, padding: '1px 2px', height: 'auto', width: 46, fontWeight: 700 }}
                             value={r.store_consigliato || ''} disabled={salvando === r.id}
                             onChange={e => salvaPersona(r, { store_consigliato: e.target.value }, `Flusso suggerito di ${r.cognome} aggiornato.`)}>
