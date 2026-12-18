@@ -79,7 +79,7 @@ export function perArea(negozi) {
   const gruppi = new Map()
   for (const n of negozi) {
     const k = n.area ? n.area.numero : 0
-    if (!gruppi.has(k)) gruppi.set(k, { numero: k, manager: n.area?.manager || '', negozi: [] })
+    if (!gruppi.has(k)) gruppi.set(k, { numero: k, manager: n.area?.manager || '', bp: n.area?.bp || '', negozi: [] })
     gruppi.get(k).negozi.push(n)
   }
   return [...gruppi.values()].sort((a, b) => (a.numero || 99) - (b.numero || 99))
@@ -107,3 +107,6 @@ export function applicaRitocchi(conteggi, negozi, ritocchi) {
   out.totale = totaleDi(negozi.map(n => out[n.id]))
   return out
 }
+
+// "Simone Nucifero" + "Mario Costa" → "Nucifero/Costa" (cognomi di Area Manager e Area BP).
+export const cognomiArea = (a) => [a.manager, a.bp].map(x => (x || '').trim().split(/\s+/).slice(1).join(' ') || (x || '').trim()).filter(Boolean).join('/')

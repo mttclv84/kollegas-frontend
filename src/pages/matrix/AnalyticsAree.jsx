@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { RUOLI, perArea, totaleDi } from '../../utils/matrix'
+import { RUOLI, cognomiArea, perArea, totaleDi } from '../../utils/matrix'
 import { tdNum, thNum } from './GrandTotalMatrix'
 import ManagerMatrix from './ManagerMatrix'
 
@@ -72,7 +72,7 @@ export default function AnalyticsAree({ dati, conteggi, onCompleanno, sola }) {
               <tr key={a.numero}>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <b>{a.numero ? `Area ${a.numero}` : 'Senza area'}</b>
-                  {a.manager && <div style={{ fontSize: 11, color: '#6B7280' }}>{a.manager}</div>}
+                  {cognomiArea(a) && <div style={{ fontSize: 11, color: '#6B7280' }}>{cognomiArea(a)}</div>}
                 </td>
                 {RUOLI.map(r => <Cella key={r} cop={copertura(a.t, schema, [r])} />)}
                 <Cella cop={tutti} forte />

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import {
-  RUOLI, applicaMosse, applicaRitocchi, conta, fmtData, fmtPct, fmtSegno, percentuale, perArea, somma, totaleDi,
+  RUOLI, applicaMosse, applicaRitocchi, cognomiArea, conta, fmtData, fmtPct, fmtSegno, percentuale, perArea, somma, totaleDi,
 } from '../../utils/matrix'
 import { tdNum, thNum } from './GrandTotalMatrix'
 
@@ -120,26 +120,31 @@ export function previsione(negozi, base, dopo) {
 const sigla = (n) => n.codice || n.nome
 const etich = (n) => [n.codice, n.nome.replace(/^Primark\s+/i, '').slice(0, 3)].filter(Boolean).join(' ')
 
-function Previsione({ prev }) {
-  const voci = Object.entries(prev.perRuolo)
-  if (!voci.length) return <p style={{ fontSize: 12, color: '#6B7280', margin: '0 0 8px' }}>Nessun numero cambiato con − e + in questa Area.</p>
+function VociPrevisione({ prev, dettaglio }) {
+  const voci = Object.entries(prev.perRuolo).filter(([, x]) => dettaglio || x.saldo)
+  if (!voci.length) return <span style={{ color: '#D1D5DB' }}>—</span>
+  return voci.map(([r, x]) => {
+    const info = [x.via.length && `tolti: ${x.via.map(v => `${etich(v.n)} −${v.q}`).join(', ')}`,
+      x.dentro.length && `aggiunti: ${x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(', ')}`].filter(Boolean).join(' · ')
+    return (
+      <div key={r} title={info || undefined} style={{ whiteSpace: 'nowrap' }}>
+        {x.saldo < 0 && <span style={{ color: '#B91C1C', fontWeight: 700 }}>{-x.saldo} {NOMI[r]} da piazzare{dettaglio && ` (da ${x.via.map(v => sigla(v.n)).join(', ')})`}</span>}
+        {x.saldo > 0 && <span style={{ color: '#1D4ED8', fontWeight: 700 }}>{x.saldo} {NOMI[r]} da trovare{dettaglio && ` (per ${x.dentro.map(v => sigla(v.n)).join(', ')})`}</span>}
+        {x.saldo === 0 && <span style={{ color: '#15803D', fontWeight: 700 }}>{NOMI[r]} ✓ in pari</span>}
+      </div>
+    )
+  })
+}
+
+// Riquadro accanto al nome dell'Area: vuoto finché non si cambiano i numeri con − e +;
+// poi mostra cosa resta da sistemare nell'Area e in tutta Italia.
+function RiquadroPrevisione({ prevArea, prevItalia }) {
   return (
-    <div style={{ background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: 8, padding: '8px 10px', margin: '0 0 8px', display: 'grid', gap: 5, fontSize: 12.5 }}>
-      {voci.map(([r, x]) => (
-        <div key={r} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <b style={{ minWidth: 34 }}>{NOMI[r]}</b>
-          {x.saldo < 0 && <span style={{ color: '#B91C1C', fontWeight: 700 }}>
-            {-x.saldo} {NOMI[r]} da piazzare (da {x.via.map(v => sigla(v.n)).join(', ')})</span>}
-          {x.saldo > 0 && <span style={{ color: '#1D4ED8', fontWeight: 700 }}>
-            {x.saldo} {NOMI[r]} da trovare (per {x.dentro.map(v => sigla(v.n)).join(', ')})</span>}
-          {x.saldo === 0 && <span style={{ color: '#15803D', fontWeight: 700 }}>✓ in pari</span>}
-          <span style={{ color: '#6B7280', fontSize: 11.5 }}>
-            {x.via.length > 0 && <>tolti: {x.via.map(v => `${etich(v.n)} −${v.q}`).join(' · ')}</>}
-            {x.via.length > 0 && x.dentro.length > 0 && '  →  '}
-            {x.dentro.length > 0 && <>aggiunti: {x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(' · ')}</>}
-          </span>
-        </div>
-      ))}
+    <div style={{ marginLeft: 'auto', border: '1px dashed #CBD5E1', borderRadius: 8, padding: '4px 10px', minWidth: 300, minHeight: 34, background: '#F8FAFC', fontSize: 11.5, display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr', gap: '2px 8px', alignItems: 'start' }}>
+      <span style={{ fontWeight: 700, color: '#6B7280' }}>🧮 Area</span>
+      <div><VociPrevisione prev={prevArea} dettaglio /></div>
+      <span style={{ fontWeight: 700, color: '#6B7280' }}>Italia</span>
+      <div><VociPrevisione prev={prevItalia} /></div>
     </div>
   )
 }
@@ -237,7 +242,6 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const [vediSposta, setVediSposta] = useState(false)
   const [sopra, setSopra] = useState(null) // negozio su cui si sta trascinando
   const [dest, setDest] = useState({}) // destinazioni dei GWU in attesa: { utente: negozioId }
-  const [vediPrev, setVediPrev] = useState({}) // Aree con la Previsione aperta
 
   const caricaSalvate = () => api.get('/matrix/simulazioni/').then(({ data }) => setSalvate(data)).catch(() => {})
   useEffect(() => { caricaSalvate() }, [])
@@ -408,16 +412,6 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             ✅ Rendi effettivi ({effettivabili.length}) alla loro data
           </button></div>
         )}
-        {prevItalia.aperti > 0 && (
-          <p style={{ fontSize: 12, margin: 0 }}>
-            🧮 <b>Saldo Italia:</b>{' '}
-            {Object.entries(prevItalia.perRuolo).filter(([, x]) => x.saldo).map(([r, x]) => (
-              <span key={r} style={{ color: x.saldo < 0 ? '#B91C1C' : '#1D4ED8', fontWeight: 700, marginRight: 8 }}>
-                {Math.abs(x.saldo)} {NOMI[r]} {x.saldo < 0 ? 'da piazzare' : 'da trovare'}
-              </span>
-            ))}
-          </p>
-        )}
       </div></div>
 
       {/* Resta in vista scorrendo le Aree, così si trascinano i nomi sui negozi. */}
@@ -435,21 +429,14 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
         const tPrima = totaleDi(a.negozi.map(n => prima[n.id]))
         const tDopo = totaleDi(a.negozi.map(n => dopo[n.id]))
         const prev = previsione(a.negozi, conPersone, dopo)
-        const aperta = !!vediPrev[a.numero]
         return (
           <div key={a.numero} className="card"><div className="card-body">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 8px' }}>
               <h3 style={{ margin: 0, fontSize: 15, color: '#1F3864' }}>
-                {a.numero ? `Area ${a.numero}` : 'Senza area'}{a.manager && <span style={{ fontWeight: 400, fontSize: 13 }}> · {a.manager}</span>}
+                {a.numero ? `Area ${a.numero}` : 'Senza area'}{cognomiArea(a) && <span style={{ fontWeight: 400, fontSize: 13 }}> · {cognomiArea(a)}</span>}
               </h3>
-              <button className={`btn btn-sm ${aperta ? 'btn-primary' : 'btn-secondary'}`}
-                style={prev.aperti && !aperta ? { background: '#FEF3C7', borderColor: '#F59E0B', color: '#92400E' } : undefined}
-                onClick={() => setVediPrev(v => ({ ...v, [a.numero]: !v[a.numero] }))}
-                title="Le persone tolte o aggiunte con − e + che vanno ancora rimesse da qualche parte">
-                🧮 Previsione{prev.aperti ? ` (${prev.aperti} da sistemare)` : ''}
-              </button>
+              <RiquadroPrevisione prevArea={prev} prevItalia={prevItalia} />
             </div>
-            {aperta && <Previsione prev={prev} />}
             <div className="table-wrapper"><table style={{ fontSize: 12 }}>
               <Intestazione />
               <tbody>
