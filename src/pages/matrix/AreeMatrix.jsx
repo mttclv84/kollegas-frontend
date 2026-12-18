@@ -5,6 +5,7 @@ import {
   RUOLI, applicaMosse, applicaRitocchi, cognomiArea, conta, fmtData, fmtPct, fmtSegno, percentuale, perArea, somma, totaleDi,
 } from '../../utils/matrix'
 import { tdNum, thNum } from './GrandTotalMatrix'
+import Riequilibrio from './Riequilibrio'
 
 // Foglio "aree" (17/12/2026, rifatto): per ogni Area, a sinistra i numeri di oggi e subito accanto
 // lo spazio della simulazione. Si cambiano i numeri direttamente con − e +, oppure si trascinano
@@ -251,6 +252,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const [corrente, setCorrente] = useState(null) // { id, nome }
   const [nomeSim, setNomeSim] = useState('')
   const [occupato, setOccupato] = useState(false)
+  const [vediRiq, setVediRiq] = useState(false)
   const [vediAttesa, setVediAttesa] = useState(false)
   const [vediSposta, setVediSposta] = useState(false)
   const [sopra, setSopra] = useState(null) // negozio su cui si sta trascinando
@@ -374,6 +376,8 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>
           {corrente && <button className="btn btn-ghost btn-sm" onClick={elimina} title="Elimina la simulazione">🗑️</button>}
           {qualcosa && <button className="btn btn-ghost btn-sm" onClick={azzera}>↺ Azzera</button>}
+          <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq(true)}
+            title="Suggerisce spostamenti di TeM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato</button>
           <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'stretch' }}>
             {/* Per ora disattivato (decisione del 18/12/2026). */}
             <button className="btn btn-sm btn-secondary" disabled title="Per ora non disponibile" onClick={() => setVediAttesa(v => !v)}>
@@ -426,6 +430,20 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
         </div>
       )}
 
+      {vediRiq && (
+        <Riequilibrio dati={dati} base={dopo} onClose={() => setVediRiq(false)}
+          onMetti={(delta) => setRitocchi(rt => {
+            // Gli spostamenti proposti diventano −1 / +1 sui TeM dei negozi, sopra a quello che c'è già.
+            const out = { ...rt }
+            for (const [id, d] of Object.entries(delta)) {
+              const riga = { ...(out[id] || {}) }
+              const v = (riga.TM || 0) + d
+              if (v) riga.TM = v; else delete riga.TM
+              if (Object.keys(riga).length) out[id] = riga; else delete out[id]
+            }
+            return out
+          })} />
+      )}
       {aree.map(a => {
         const tPrima = totaleDi(a.negozi.map(n => prima[n.id]))
         const tDopo = totaleDi(a.negozi.map(n => dopo[n.id]))

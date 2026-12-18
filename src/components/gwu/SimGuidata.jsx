@@ -305,9 +305,6 @@ export default function SimGuidata({ edizione, sim, onClose, onApplicata }) {
               {aree.map(([k, lista]) => (
                 <Variazione key={k} titolo={k ? `Area ${k}` : 'Senza area'} prima={copertura(lista)} dopo={copertura(lista, arrivi)} />
               ))}
-              <div style={{ marginLeft: 'auto', paddingLeft: 16, borderLeft: '2px solid #CBD5E1' }}>
-                <Variazione titolo="🇮🇹 ITALIA · controllo" forte prima={copertura(tutti)} dopo={copertura(tutti, arrivi)} />
-              </div>
             </div>
           </div>
         )}
