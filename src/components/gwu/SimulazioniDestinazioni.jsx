@@ -23,7 +23,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
     setAperto(true); setLista(null)
     try {
       const { data } = await api.get('/gwu/destinazioni/simulazioni/', { params: { chiave: edizione?.chiave } })
-      setLista(data); setScelta(data[0] ? String(data[0].id) : ATTUALI)
+      setLista(data); setScelta(ATTUALI) // la prima scelta è sempre la Sim.guidata sui numeri attuali
     } catch (e) { toast.error(e.response?.data?.detail || 'Simulazioni non disponibili.'); setLista([]) }
   }
   const sim = lista?.find(s => String(s.id) === scelta)
@@ -62,8 +62,8 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
           {lista && (
             <div style={{ fontSize: 13 }}>
               <select className="form-control" style={{ maxWidth: 380 }} value={scelta} onChange={e => setScelta(e.target.value)}>
-                {lista.map(s => <option key={s.id} value={s.id}>{s.nome} · salvata il {dataOra(s.aggiornata_il)}</option>)}
                 <option value={ATTUALI}>🎲 Sim.guidata sui numeri attuali</option>
+                {lista.map(s => <option key={s.id} value={s.id}>{s.nome} · salvata il {dataOra(s.aggiornata_il)}</option>)}
               </select>
               {!lista.length && <p style={{ color: '#6B7280', fontSize: 12, margin: '6px 0 0' }}>Non hai simulazioni salvate (si fanno in Matrix → Aree e simulazioni, con 💾 Salva).</p>}
 
