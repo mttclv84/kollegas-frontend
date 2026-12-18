@@ -370,7 +370,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           <b style={{ fontSize: 14 }}>🧪 Simulazione</b>
           <select className="form-control" style={{ maxWidth: 220 }} value={corrente?.id || ''} onChange={e => apri(e.target.value)}>
             <option value="">Nuova simulazione</option>
-            {salvate.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
+            {salvate.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore}</option>)}
           </select>
           <input className="form-control" style={{ maxWidth: 200 }} placeholder="Nome della simulazione" value={nomeSim} onChange={e => setNomeSim(e.target.value)} />
           <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>
