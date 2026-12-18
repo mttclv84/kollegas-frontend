@@ -228,7 +228,7 @@ function SpostaPersona({ base, negozi, negozio, onAggiungi }) {
 export default function AreeMatrix({ dati, admin, onCambio }) {
   const [mosse, setMosse] = useState([])
   const [ritocchi, setRitocchi] = useState({})
-  const [considera, setConsidera] = useState(true)
+  const considera = true // si parte sempre dagli spostamenti già programmati
   const [salvate, setSalvate] = useState([])
   const [corrente, setCorrente] = useState(null) // { id, nome }
   const [nomeSim, setNomeSim] = useState('')
@@ -371,22 +371,14 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>
           {corrente && <button className="btn btn-ghost btn-sm" onClick={elimina} title="Elimina la simulazione">🗑️</button>}
           {qualcosa && <button className="btn btn-ghost btn-sm" onClick={azzera}>↺ Azzera</button>}
-          <button className={`btn btn-sm ${vediAttesa ? 'btn-primary' : 'btn-secondary'}`} style={{ marginLeft: 'auto' }} onClick={() => setVediAttesa(v => !v)}>
-            👥 In attesa di destinazione ({inAttesa.length}){nAssegnati ? ` · ${nAssegnati} piazzati` : ''}
-          </button>
-        </div>
-        <p style={{ fontSize: 12, color: '#6B7280', margin: 0 }}>
-          Nella parte gialla di ogni Area cambia i numeri con − e +, oppure trascina sui negozi le persone in attesa:
-          vacancies, % ed effetto si aggiornano subito. ▲ verde = la % migliora, ▼ rosso = peggiora. La simulazione non cambia nulla in Kollegas.
-        </p>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
-          <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <input type="checkbox" checked={considera} onChange={e => setConsidera(e.target.checked)} />
-            Parti dagli spostamenti già programmati ({dati.spostamenti.length})
-          </label>
-          <button className="btn btn-ghost btn-sm" onClick={() => setVediSposta(v => !v)}>
-            {vediSposta ? '▾' : '▸'} Sposta una persona precisa{admin ? ' (per renderlo effettivo)' : ''}
-          </button>
+          <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'stretch' }}>
+            <button className={`btn btn-sm ${vediAttesa ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediAttesa(v => !v)}>
+              👥 In attesa di destinazione ({inAttesa.length}){nAssegnati ? ` · ${nAssegnati} piazzati` : ''}
+            </button>
+            <button className={`btn btn-sm ${vediSposta ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediSposta(v => !v)}>
+              {vediSposta ? '▾' : '▸'} Sposta una persona precisa
+            </button>
+          </div>
         </div>
         {vediSposta && (
           <SpostaPersona base={base} negozi={dati.negozi} negozio={negozio}
@@ -426,11 +418,6 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             ))}
           </p>
         )}
-        <p style={{ fontSize: 11.5, color: '#92400E', margin: 0 }}>
-          {dati.puo_proporre
-            ? 'I GWU RA-TM piazzati qui arrivano subito come proposta in GWU RA-TM → Destinazioni. Gli Area Manager le chiudono con "Salva e blocca", l\'Admin dà la conferma definitiva con COMUNICAZIONE.'
-            : 'I GWU RA-TM piazzati qui restano una prova tua: le destinazioni vere si propongono in GWU RA-TM → Destinazioni.'}
-        </p>
       </div></div>
 
       {/* Resta in vista scorrendo le Aree, così si trascinano i nomi sui negozi. */}
