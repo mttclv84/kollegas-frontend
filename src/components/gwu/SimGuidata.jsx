@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
@@ -96,6 +96,28 @@ function Persona({ p, piccola }) {
 const pct = (x) => (x === null ? '—' : `${Math.round(x * 100)}%`)
 const coloreCop = (x) => (x === null ? '#9CA3AF' : x < 0.95 ? '#B91C1C' : x > 1.05 ? '#1D4ED8' : '#15803D')
 const attesa = (ms) => new Promise(r => setTimeout(r, ms))
+
+// Per 2 secondi, quando la copertura del negozio cambia, mostra di quanti punti è migliorata.
+function Lampo({ valore }) {
+  const prima = useRef(valore)
+  const [testo, setTesto] = useState(null)
+  useEffect(() => {
+    const diff = valore - prima.current
+    prima.current = valore
+    if (!diff) return undefined
+    setTesto(`${diff > 0 ? '+' : ''}${diff} pt`)
+    const t = setTimeout(() => setTesto(null), 2000)
+    return () => clearTimeout(t)
+  }, [valore])
+  if (!testo) return null
+  return (
+    <span style={{
+      position: 'absolute', top: -10, right: 6, background: testo.startsWith('+') ? '#16A34A' : '#DC2626', color: '#fff',
+      fontSize: 12, fontWeight: 800, borderRadius: 10, padding: '1px 8px', boxShadow: '0 4px 10px rgba(0,0,0,.2)',
+      animation: 'simg-lampo 2s ease forwards', pointerEvents: 'none',
+    }}>{testo}</span>
+  )
+}
 
 // Copertura TeM di un gruppo di negozi: TeM operativi (+ GWU in arrivo) / TeM ideali.
 function copertura(negozi, arrivi) {
@@ -248,9 +270,10 @@ export default function SimGuidata({ edizione, sim, onClose, onApplicata }) {
                 const prima = copertura([n]), dopo = copertura([n], arrivi)
                 return (
                   <div key={n.id} data-negozio={n.id} {...drop(n.id)} style={{
-                    border: `1px ${sopra === n.id ? 'dashed #F59E0B' : 'solid #E5E7EB'}`, borderRadius: 8, padding: 6, minHeight: 64,
+                    position: 'relative', border: `1px ${sopra === n.id ? 'dashed #F59E0B' : 'solid #E5E7EB'}`, borderRadius: 8, padding: 6, minHeight: 64,
                     background: chiede ? (resta ? '#EFF6FF' : '#ECFDF5') : '#fff', transition: 'background .4s',
                   }}>
+                    <Lampo valore={dopo === null ? 0 : Math.round(dopo * 100)} />
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
                       <b>{n.codice}</b>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={n.nome}>{breve(n.nome)}</span>
@@ -282,11 +305,14 @@ export default function SimGuidata({ edizione, sim, onClose, onApplicata }) {
               {aree.map(([k, lista]) => (
                 <Variazione key={k} titolo={k ? `Area ${k}` : 'Senza area'} prima={copertura(lista)} dopo={copertura(lista, arrivi)} />
               ))}
-              <Variazione titolo="ITALIA" forte prima={copertura(tutti)} dopo={copertura(tutti, arrivi)} />
+              <div style={{ marginLeft: 'auto', paddingLeft: 16, borderLeft: '2px solid #CBD5E1' }}>
+                <Variazione titolo="🇮🇹 ITALIA · controllo" forte prima={copertura(tutti)} dopo={copertura(tutti, arrivi)} />
+              </div>
             </div>
           </div>
         )}
 
+        <style>{`@keyframes simg-lampo { 0% { opacity: 0; transform: translateY(6px) scale(.8) } 15% { opacity: 1; transform: translateY(0) scale(1.1) } 25% { transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0; transform: translateY(-6px) } }`}</style>
         {volo && (
           <div style={{
             position: 'fixed', left: 0, top: 0, zIndex: 3100, pointerEvents: 'none',
