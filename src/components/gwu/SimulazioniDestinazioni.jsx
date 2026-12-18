@@ -11,7 +11,7 @@ const NOMI = { SM: 'SM', AM: 'AM', DM: 'DM', TM: 'TeM', VM: 'VM' }
 const dataOra = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
 const h4 = { margin: '12px 0 6px', fontSize: 13.5, color: '#1F3864' }
 
-export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
+export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onApplicata }) {
   const [aperto, setAperto] = useState(false)
   const [lista, setLista] = useState(null)
   const [scelta, setScelta] = useState('')
@@ -20,7 +20,7 @@ export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
   const apri = async () => {
     setAperto(true); setLista(null)
     try {
-      const { data } = await api.get('/gwu/destinazioni/simulazioni/')
+      const { data } = await api.get('/gwu/destinazioni/simulazioni/', { params: { chiave: edizione?.chiave } })
       setLista(data); setScelta(data[0] ? String(data[0].id) : '')
     } catch (e) { toast.error(e.response?.data?.detail || 'Simulazioni non disponibili.'); setLista([]) }
   }
@@ -31,7 +31,7 @@ export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
     if (!window.confirm(`Applicare le scelte di "${sim.nome}"? ${applicabili} GWU RA-TM riceveranno il negozio scelto nella simulazione; gli altri restano in attesa.`)) return
     setOccupato(true)
     try {
-      const { data } = await api.post(`/gwu/destinazioni/simulazioni/${sim.id}/applica/`)
+      const { data } = await api.post(`/gwu/destinazioni/simulazioni/${sim.id}/applica/`, { chiave: edizione?.chiave })
       toast.success(`${data.applicate.length} destinazioni applicate${data.saltate.length ? `, ${data.saltate.length} saltate` : ''}.`)
       setAperto(false); onApplicata?.()
     } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') } finally { setOccupato(false) }
@@ -39,9 +39,9 @@ export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
 
   return (
     <>
-      <button className="btn btn-secondary btn-sm" onClick={apri}>🧪 Apri una simulazione</button>
+      <button className="btn btn-secondary btn-sm" onClick={apri} title="Apri una tua simulazione salvata e applicane le scelte a questa edizione">🧪 Simulazione</button>
       {aperto && (
-        <Modal title="🧪 Simulazione di Matrix" size="lg" onClose={() => setAperto(false)}>
+        <Modal title={`🧪 Simulazione · edizione ${edizione ? `${edizione.edizione} ${edizione.provenienza}` : ''}`} size="lg" onClose={() => setAperto(false)}>
           {lista === null && <div className="loading-center"><div className="spinner" /></div>}
           {lista && !lista.length && (
             <p style={{ color: '#6B7280' }}>Non hai simulazioni salvate. Si fanno in Matrix → Aree e simulazioni, con 💾 Salva.</p>
@@ -54,7 +54,7 @@ export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
 
               {sim && (
                 <>
-                  <h4 style={h4}>👥 GWU RA-TM piazzati ({sim.gwu.length})</h4>
+                  <h4 style={h4}>👥 GWU RA-TM di questa edizione nella simulazione ({sim.gwu.length})</h4>
                   {sim.gwu.length ? (
                     <div className="table-wrapper"><table style={{ fontSize: 12.5 }}>
                       <thead><tr><th>Persona</th><th>Edizione</th><th>Da</th><th>Destinazione scelta</th><th>Destinazione di oggi</th><th /></tr></thead>
@@ -69,7 +69,7 @@ export default function SimulazioniDestinazioni({ solaLettura, onApplicata }) {
                         </tr>
                       ))}</tbody>
                     </table></div>
-                  ) : <p style={{ color: '#6B7280', margin: 0 }}>Nessun GWU RA-TM piazzato in questa simulazione.</p>}
+                  ) : <p style={{ color: '#6B7280', margin: 0 }}>In questa simulazione nessuna persona di questa edizione ha una destinazione.</p>}
 
                   <h4 style={h4}>🔢 Numeri cambiati con − e +</h4>
                   {sim.numeri.length ? (

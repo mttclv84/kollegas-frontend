@@ -209,7 +209,9 @@ function SpostaPersona({ base, negozi, negozio, onAggiungi }) {
   }, [base, cerca])
   const aggiungi = () => {
     if (!nuova.utente || !nuova.negozio_a) { toast.error('Scegli la persona e la destinazione.'); return }
-    onAggiungi({ ...nuova, negozio_a: Number(nuova.negozio_a), ruolo_a: nuova.ruolo_a || null })
+    // Un GWU RA-TM con "Stesso ruolo" arriva come TeM (come alla nomina).
+    const gwu = base.find(p => p.id === nuova.utente)?.ruolo === 'GWU'
+    onAggiungi({ ...nuova, negozio_a: Number(nuova.negozio_a), ruolo_a: nuova.ruolo_a || (gwu ? 'TM' : null) })
     setNuova(MOSSA_VUOTA); setCerca('')
   }
   return (
@@ -373,7 +375,8 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           {corrente && <button className="btn btn-ghost btn-sm" onClick={elimina} title="Elimina la simulazione">🗑️</button>}
           {qualcosa && <button className="btn btn-ghost btn-sm" onClick={azzera}>↺ Azzera</button>}
           <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'stretch' }}>
-            <button className={`btn btn-sm ${vediAttesa ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediAttesa(v => !v)}>
+            {/* Per ora disattivato (decisione del 18/12/2026). */}
+            <button className="btn btn-sm btn-secondary" disabled title="Per ora non disponibile" onClick={() => setVediAttesa(v => !v)}>
               👥 In attesa di destinazione ({inAttesa.length}){nAssegnati ? ` · ${nAssegnati} piazzati` : ''}
             </button>
             <button className={`btn btn-sm ${vediSposta ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediSposta(v => !v)}>

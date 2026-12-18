@@ -101,9 +101,6 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <SimulazioniDestinazioni solaLettura={solaLettura} onApplicata={() => { carica(); onCambio?.() }} />
-      </div>
       <p style={{ color: '#4B5563', fontSize: 12.5, margin: 0 }}>
         Ogni edizione compare 60 giorni prima della nomina in sola lettura e si apre 40 giorni prima: scegli il negozio di
         destinazione, poi <strong>Salva e blocca</strong>. Per modificare un'edizione bloccata chiedi lo sblocco all'Admin.
@@ -139,6 +136,10 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                   style={g.comunicazione ? { background: '#1E3A8A', color: '#fff', borderColor: '#1E3A8A' } : undefined}>
                   📣 COMUNICAZIONE
                 </button>
+              )}
+              {/* Simulazione: solo sulle edizioni aperte (finestra di valutazione) e non bloccate. */}
+              {g.aperto && g.stato === 'aperto' && (
+                <SimulazioniDestinazioni g={g} solaLettura={solaLettura || !g.modificabile} onApplicata={() => { carica(); onCambio?.() }} />
               )}
               {/* Un solo tasto: Salva e blocca; da bloccata diventa grigio "Richiedi sblocco".
                   L'Admin invece sblocca subito, senza richiesta. */}
