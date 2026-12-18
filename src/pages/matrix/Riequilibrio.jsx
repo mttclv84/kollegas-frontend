@@ -47,6 +47,39 @@ export function proponiSpostamenti(negozi, tm, ruolo = 'TM') {
   return mosse
 }
 
+// Forzatura (18/12/2026): continua finché la copertura % è la più uniforme possibile tra tutti i
+// negozi, anche togliendo a chi non ha persone in più. A ogni passo sposta 1 persona dove riduce di più
+// lo scarto dalla copertura media; a parità preferisce la stessa Area e poi la stessa zona.
+export function forzaEquilibrio(negozi, valori, ruolo = 'TM') {
+  const lista = negozi.filter(n => (n.ideale[ruolo] || 0) > 0)
+  const t = Object.fromEntries(lista.map(n => [n.id, valori[n.id] || 0]))
+  const totT = lista.reduce((x, n) => x + t[n.id], 0)
+  const totI = lista.reduce((x, n) => x + n.ideale[ruolo], 0)
+  if (!totI) return []
+  const media = totT / totI
+  const mosse = []
+  for (let giro = 0; giro < 1000; giro++) {
+    let migliore = null
+    for (const d of lista) {
+      if (t[d.id] <= 0) continue
+      const ed = t[d.id] - media * d.ideale[ruolo]
+      for (const rc of lista) {
+        if (rc.id === d.id) continue
+        const er = t[rc.id] - media * rc.ideale[ruolo]
+        // Variazione dello scarto quadratico (pesato sul Team Ideal) spostando 1 persona da d a rc.
+        const delta = (1 - 2 * ed) / d.ideale[ruolo] + (1 + 2 * er) / rc.ideale[ruolo]
+        const v = vicinanza(d, rc)
+        const punti = delta + (v === null ? 0.003 : v * 0.001)
+        if (delta < -1e-9 && (!migliore || punti < migliore.punti)) migliore = { da: d.id, a: rc.id, punti }
+      }
+    }
+    if (!migliore) break
+    mosse.push({ da: migliore.da, a: migliore.a, forzata: true })
+    t[migliore.da] -= 1; t[migliore.a] += 1
+  }
+  return mosse
+}
+
 // Per 2 secondi: di quanti punti è cambiata la copertura; verde se si è avvicinata al 100%.
 function Lampo({ cop }) {
   const prima = useRef(cop)
@@ -98,6 +131,16 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
   const start = async () => {
     const proposte = proponiSpostamenti(negozi, tm, ruolo)
     if (!proposte.length) { toast(`Nessuno spostamento utile: i ${sigla} in più non sono vicini a chi ne ha bisogno.`); return }
+    await anima(proposte)
+    toast.success(`${proposte.length} spostamenti di ${sigla} proposti.`)
+  }
+  const forza = async () => {
+    const proposte = forzaEquilibrio(negozi, tm, ruolo)
+    if (!proposte.length) { toast('La copertura è già la più equilibrata possibile.'); return }
+    await anima(proposte)
+    toast.success(`⚡ Forzatura: altri ${proposte.length} spostamenti di ${sigla}.`)
+  }
+  const anima = async (proposte) => {
     setAnimando(true)
     for (const m of proposte) {
       const da = document.querySelector(`[data-riq="${m.da}"]`), a = document.querySelector(`[data-riq="${m.a}"]`)
@@ -116,10 +159,9 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
         setTm(t => ({ ...t, [m.da]: t[m.da] - 1, [m.a]: t[m.a] + 1 }))
       }
       setMosse(ms => [...ms, m])
-      await attesa(250)
+      await attesa(proposte.length > 25 ? 60 : 250)
     }
     setAnimando(false)
-    toast.success(`${proposte.length} spostamenti di ${sigla} proposti.`)
   }
 
   const metti = () => {
@@ -149,6 +191,8 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
           <b style={{ fontSize: 15, color: '#1F3864' }}>🧭 Riequilibrio guidato dei {sigla}</b>
           <span style={{ fontSize: 12, color: '#6B7280' }}>solo numeri, {sigla} già di ruolo · prima nella stessa Area, poi nella stessa zona</span>
           <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} disabled={animando || mosse.length > 0} onClick={start}>▶ Start</button>
+          <button className="btn btn-sm" style={{ background: '#7C2D12', color: '#fff', borderColor: '#7C2D12' }} disabled={animando} onClick={forza}
+            title="Continua fino al miglior equilibrio percentuale tra tutti i negozi, anche togliendo persone a chi non ne ha in più">⚡ Forzatura</button>
           <button className="btn btn-secondary btn-sm" disabled={animando || !mosse.length} onClick={() => { setTm(iniziali); setMosse([]) }}>↺ Azzera</button>
           <button className="btn btn-primary btn-sm" disabled={animando || !mosse.length} onClick={metti}>➕ Metti nella simulazione ({mosse.length})</button>
           <button className="btn btn-ghost btn-sm" disabled={animando} onClick={onClose}>✕</button>
@@ -193,7 +237,7 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
             {!mosse.length && <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>Premi Start.</p>}
             {mosse.map((m, i) => (
               <div key={i} style={{ fontSize: 12, padding: '3px 0', borderBottom: '1px dotted #E5E7EB' }}>
-                <span style={{ color: '#9CA3AF' }}>{i + 1}.</span> 1 {sigla} <b>{nome[m.da]?.codice}</b> {breve(nome[m.da]?.nome).slice(0, 10)} → <b>{nome[m.a]?.codice}</b> {breve(nome[m.a]?.nome).slice(0, 10)}
+                <span style={{ color: '#9CA3AF' }}>{i + 1}.</span> {m.forzata && <span title="Da Forzatura">⚡</span>}1 {sigla} <b>{nome[m.da]?.codice}</b> {breve(nome[m.da]?.nome).slice(0, 10)} → <b>{nome[m.a]?.codice}</b> {breve(nome[m.a]?.nome).slice(0, 10)}
               </div>
             ))}
           </div>
