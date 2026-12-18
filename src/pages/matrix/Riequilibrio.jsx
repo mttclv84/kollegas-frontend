@@ -50,9 +50,10 @@ export function proponiSpostamenti(negozi, tm, ruolo = 'TM') {
 // Forzatura (18/12/2026): continua finché la copertura % è la più uniforme possibile tra tutti i
 // negozi, anche togliendo a chi non ha persone in più. A ogni passo sposta 1 persona dove riduce di più
 // lo scarto dalla copertura media; a parità preferisce la stessa Area, poi la stessa zona, poi una
-// zona confinante. Mai tra Nord e Sud.
+// zona confinante. Mai tra Nord e Sud; chi cede non scende mai sotto il 75% di copertura.
 // Forzatura: si può passare tra zone confinanti (Nord↔Centro, Centro↔Sud), mai tra Nord e Sud.
 const ORDINE_ZONE = { nord: 0, centro: 1, sud: 2 }
+const SOGLIA_FORZATURA = 0.75
 function vicinanzaForzata(a, b) {
   if (a.area && b.area && a.area.numero === b.area.numero) return 0
   if (a.zona && b.zona) {
@@ -73,7 +74,8 @@ export function forzaEquilibrio(negozi, valori, ruolo = 'TM') {
   for (let giro = 0; giro < 1000; giro++) {
     let migliore = null
     for (const d of lista) {
-      if (t[d.id] <= 0) continue
+      // Regola: un negozio non cede persone se così scende sotto il 75% di copertura.
+      if (t[d.id] <= 0 || (t[d.id] - 1) / d.ideale[ruolo] < SOGLIA_FORZATURA) continue
       const ed = t[d.id] - media * d.ideale[ruolo]
       for (const rc of lista) {
         if (rc.id === d.id) continue
@@ -205,7 +207,7 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
           <span style={{ fontSize: 12, color: '#6B7280' }}>solo numeri, {sigla} già di ruolo · prima nella stessa Area, poi nella stessa zona</span>
           <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} disabled={animando || mosse.length > 0} onClick={start}>▶ Start</button>
           <button className="btn btn-sm" style={{ background: '#7C2D12', color: '#fff', borderColor: '#7C2D12' }} disabled={animando} onClick={forza}
-            title="Continua fino al miglior equilibrio percentuale tra tutti i negozi, anche togliendo persone a chi non ne ha in più (mai tra Nord e Sud)">⚡ Forzatura</button>
+            title="Continua fino al miglior equilibrio percentuale tra tutti i negozi, anche togliendo persone a chi non ne ha in più (mai tra Nord e Sud, nessun negozio sotto il 75%)">⚡ Forzatura</button>
           <button className="btn btn-secondary btn-sm" disabled={animando || !mosse.length} onClick={() => { setTm(iniziali); setMosse([]) }}>↺ Azzera</button>
           <button className="btn btn-primary btn-sm" disabled={animando || !mosse.length} onClick={metti}>➕ Metti nella simulazione ({mosse.length})</button>
           <button className="btn btn-ghost btn-sm" disabled={animando} onClick={onClose}>✕</button>
@@ -249,7 +251,8 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
             <div style={{ fontSize: 12.5, fontWeight: 700, color: '#1F3864', marginBottom: 6 }}>🔀 Spostamenti proposti ({mosse.length})</div>
             {!mosse.length && <p style={{ fontSize: 12, color: '#9CA3AF', margin: 0 }}>Premi Start.</p>}
             {mosse.map((m, i) => (
-              <div key={i} style={{ fontSize: 12, padding: '3px 0', borderBottom: '1px dotted #E5E7EB' }}>
+              <div key={i} style={{ fontSize: 10.5, padding: '2px 0', borderBottom: '1px dotted #E5E7EB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                title={`1 ${sigla}: ${nome[m.da]?.nome} → ${nome[m.a]?.nome}${m.forzata ? ' (Forzatura)' : ''}`}>
                 <span style={{ color: '#9CA3AF' }}>{i + 1}.</span> {m.forzata && <span title="Da Forzatura">⚡</span>}1 {sigla} <b>{nome[m.da]?.codice}</b> {breve(nome[m.da]?.nome).slice(0, 10)} → <b>{nome[m.a]?.codice}</b> {breve(nome[m.a]?.nome).slice(0, 10)}
               </div>
             ))}
