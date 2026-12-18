@@ -381,10 +381,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
           <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq('DM')}
             title="Suggerisce spostamenti di DM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato DM</button>
           <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'stretch' }}>
-            {/* Per ora disattivato (decisione del 18/12/2026). */}
-            <button className="btn btn-sm btn-secondary" disabled title="Per ora non disponibile" onClick={() => setVediAttesa(v => !v)}>
-              👥 In attesa di destinazione ({inAttesa.length}){nAssegnati ? ` · ${nAssegnati} piazzati` : ''}
-            </button>
+            {/* "In attesa di destinazione" tolto (18/12/2026): i GWU si spostano con Sposta una persona precisa. */}
             <button className={`btn btn-sm ${vediSposta ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediSposta(v => !v)}>
               {vediSposta ? '▾' : '▸'} Sposta una persona precisa
             </button>
