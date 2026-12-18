@@ -150,7 +150,8 @@ function RiquadroPrevisione({ prevArea, prevItalia }) {
 }
 
 // Le persone in attesa di destinazione: si trascinano su un negozio (o si sceglie dal menu).
-function InAttesa({ persone, dove, negozio, negozi, onAssegna }) {
+function InAttesa({ persone, mosse, negozio, negozi, onAssegna }) {
+  const dove = Object.fromEntries(mosse.map(m => [m.utente, m.negozio_a]))
   if (!persone.length) return <p style={{ fontSize: 12.5, color: '#6B7280', margin: 0 }}>Nessun GWU RA-TM con feedback positivo in attesa di destinazione.</p>
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -175,8 +176,7 @@ function InAttesa({ persone, dove, negozio, negozi, onAssegna }) {
               </select>
               {a && <button className="btn btn-ghost btn-sm" style={{ padding: '0 4px' }} onClick={() => onAssegna(p, null)} title="Togli">✕</button>}
             </div>
-            {a && <div style={{ fontSize: 11, fontWeight: 700, color: '#92400E' }}>→ {negozio[a]?.nome}
-              {a === p.proposta && p.proposta_da && <span style={{ fontWeight: 400, color: '#6B7280' }}> · proposta da {p.proposta_da}</span>}</div>}
+            {a && <div style={{ fontSize: 11, fontWeight: 700, color: '#92400E' }}>→ {negozio[a]?.nome}</div>}
           </div>
         )
       })}
@@ -241,15 +241,12 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const [vediAttesa, setVediAttesa] = useState(false)
   const [vediSposta, setVediSposta] = useState(false)
   const [sopra, setSopra] = useState(null) // negozio su cui si sta trascinando
-  const [dest, setDest] = useState({}) // destinazioni dei GWU in attesa: { utente: negozioId }
 
   const caricaSalvate = () => api.get('/matrix/simulazioni/').then(({ data }) => setSalvate(data)).catch(() => {})
   useEffect(() => { caricaSalvate() }, [])
 
   const inAttesa = useMemo(() => dati.in_attesa || [], [dati])
   const idAttesa = useMemo(() => new Set(inAttesa.map(p => p.utente)), [inAttesa])
-  // Le destinazioni già proposte (da Matrix o da Destinazioni GWU) partono già piazzate.
-  useEffect(() => { setDest(Object.fromEntries(inAttesa.filter(p => p.proposta).map(p => [p.utente, p.proposta]))) }, [inAttesa])
   const negozio = useMemo(() => Object.fromEntries(dati.negozi.map(n => [n.id, n])), [dati])
   const programmati = useMemo(() => dati.spostamenti.map(s => ({ utente: s.utente, negozio_a: s.negozio_a_id, ruolo_a: s.ruolo_a_chiave })), [dati])
   const base = useMemo(() => {
@@ -263,9 +260,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   }, [dati, programmati, considera, inAttesa])
   const persona = useMemo(() => Object.fromEntries(base.map(p => [p.id, p])), [base])
   const prima = useMemo(() => conta(dati.negozi, base), [dati, base])
-  const mosseGwu = useMemo(() => inAttesa.filter(p => dest[p.utente]).map(p => (
-    { utente: p.utente, negozio_a: dest[p.utente], ruolo_a: p.ruolo_target === 'VM' ? 'VM' : 'TM', gwu: true })), [inAttesa, dest])
-  const tutte = useMemo(() => [...mosseGwu, ...mosse], [mosseGwu, mosse])
+  const tutte = mosse
   const conPersone = useMemo(() => (tutte.length ? conta(dati.negozi, applicaMosse(base, tutte)) : prima), [dati, base, tutte, prima])
   const dopo = useMemo(() => applicaRitocchi(conPersone, dati.negozi, ritocchi), [conPersone, dati, ritocchi])
 
@@ -289,23 +284,14 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     if (Object.keys(riga).length) out[negId] = riga; else delete out[negId]
     return out
   })
-  // Chi può (Admin, sezione GWU, Area Manager) propone davvero la destinazione: arriva subito in
-  // Destinazioni GWU. Lì gli Area Manager fanno "Salva e blocca"; la conferma definitiva è la COMUNICAZIONE dell'Admin.
-  const assegna = async (p, negId) => {
-    const prima_ = dest[p.utente]
-    setDest(d => { const o = { ...d }; if (negId) o[p.utente] = negId; else delete o[p.utente]; return o })
-    if (!dati.puo_proporre) return
-    try {
-      await api.post('/matrix/destinazione/', { utente: p.utente, negozio: negId || null })
-      toast.success(negId ? `${p.cognome}: proposta ${negozio[negId]?.nome} in Destinazioni GWU.` : `${p.cognome}: proposta tolta.`)
-    } catch (e) {
-      setDest(d => { const o = { ...d }; if (prima_) o[p.utente] = prima_; else delete o[p.utente]; return o })
-      toast.error(e.response?.data?.detail || 'Proposta non salvata.')
-    }
-  }
-  const togli = (m) => {
-    if (m.gwu) { const p = inAttesa.find(x => x.utente === m.utente); if (p) assegna(p, null) } else setMosse(ms => ms.filter(x => x.utente !== m.utente))
-  }
+  // La simulazione non cambia nulla: i GWU piazzati restano qui e si salvano con la simulazione.
+  // In Destinazioni GWU si può poi aprire la simulazione e applicarne le scelte.
+  const assegna = (p, negId) => setMosse(ms => {
+    const altre = ms.filter(m => m.utente !== p.utente)
+    if (!negId) return altre
+    return [...altre, { utente: p.utente, negozio_a: negId, ruolo_a: p.ruolo_target === 'VM' ? 'VM' : 'TM', data_effettiva: '' }]
+  })
+  const togli = (m) => setMosse(ms => ms.filter(x => x.utente !== m.utente))
   const dropProps = (n) => ({
     onDragOver: e => { e.preventDefault(); if (sopra !== n.id) setSopra(n.id) },
     onDragLeave: () => setSopra(s => (s === n.id ? null : s)),
@@ -337,7 +323,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
     const s = salvate.find(x => String(x.id) === String(id))
     if (!s) { setCorrente(null); setNomeSim(''); azzera(); return }
     setCorrente({ id: s.id, nome: s.nome }); setNomeSim(s.nome)
-    setMosse(s.mosse.filter(m => !idAttesa.has(m.utente)).map(m => ({ ...m, data_effettiva: m.data_effettiva || '' })))
+    setMosse(s.mosse.map(m => ({ ...m, data_effettiva: m.data_effettiva || '' })))
     setRitocchi(Object.fromEntries(Object.entries(s.ritocchi || {}).map(([k, v]) => [Number(k), v])))
   }
   const elimina = async () => {
@@ -359,7 +345,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   }
 
   const aree = perArea(dati.negozi)
-  const nAssegnati = mosseGwu.length
+  const nAssegnati = mosse.filter(m => idAttesa.has(m.utente)).length
   const prevItalia = previsione(dati.negozi, conPersone, dopo)
   const qualcosa = mosse.length > 0 || Object.keys(ritocchi).length > 0
   return (
@@ -421,7 +407,7 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
             👥 In attesa di destinazione: trascina un nome su un negozio qui sotto, o scegli dal menu
             <button className="btn btn-ghost btn-sm" style={{ float: 'right', padding: '0 6px' }} onClick={() => setVediAttesa(false)}>✕</button>
           </div>
-          <InAttesa persone={inAttesa} dove={dest} negozio={negozio} negozi={dati.negozi} onAssegna={assegna} />
+          <InAttesa persone={inAttesa} mosse={mosse} negozio={negozio} negozi={dati.negozi} onAssegna={assegna} />
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { dataIt, negozioBreve, preferenzaTesto, destinazioneInGrassetto } from '
 import { origineBreve } from '../../utils/regioni'
 import { NomeGWU, Provenienza, RuoloGWU, etichettaFlusso } from './NomeGWU'
 import '../../pages/PercorsiGWU.css'
+import SimulazioniDestinazioni from './SimulazioniDestinazioni'
 
 const FLUSSO_LETTERA = { alto: 'A', medio: 'M', basso: 'B' }
 const ESITO_CORTO = { interruzione: 'Inter perc', pdp: 'No sup pdp' }
@@ -100,6 +101,9 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <SimulazioniDestinazioni solaLettura={solaLettura} onApplicata={() => { carica(); onCambio?.() }} />
+      </div>
       <p style={{ color: '#4B5563', fontSize: 12.5, margin: 0 }}>
         Ogni edizione compare 60 giorni prima della nomina in sola lettura e si apre 40 giorni prima: scegli il negozio di
         destinazione, poi <strong>Salva e blocca</strong>. Per modificare un'edizione bloccata chiedi lo sblocco all'Admin.
