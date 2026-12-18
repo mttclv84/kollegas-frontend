@@ -29,10 +29,19 @@ function valore(c, schema, ruolo) {
 
 // Altezza fissa: il numero sta sempre al centro e la riga sotto è già riservata,
 // così accendere o spegnere le vacancies non sposta niente.
-function Cella({ c, ruolo, schema, conVac, colore, forte }) {
-  const sotto = conVac ? vac(valore(c, schema === 'operativo' ? 'vacOperativo' : 'vacCompleto', ruolo)) : null
+// Con le vacancies accese: più il numero è lontano da zero, più la cella si tinge (rosso se mancano
+// persone, blu se ce ne sono in più). Sempre leggero; il totale Italia resta con la tinta del tasto.
+function tinta(v, colore, totale) {
+  if (totale || !v) return `${colore}14`
+  const alfa = Math.abs(v) >= 3 ? '4D' : Math.abs(v) === 2 ? '33' : '1A'
+  return `${v < 0 ? '#DC2626' : '#2563EB'}${alfa}`
+}
+
+function Cella({ c, ruolo, schema, conVac, colore, forte, totale }) {
+  const v = conVac ? valore(c, schema === 'operativo' ? 'vacOperativo' : 'vacCompleto', ruolo) : null
+  const sotto = conVac ? vac(v) : null
   return (
-    <td style={{ ...tdNum, fontWeight: forte ? 700 : 400, background: conVac ? `${colore}14` : undefined }}>
+    <td style={{ ...tdNum, fontWeight: forte ? 700 : 400, background: conVac ? tinta(v, colore, totale) : undefined }}>
       <div className="gt-num">{valore(c, schema, ruolo)}</div>
       <div className="gt-sotto" style={{ color: sotto?.colore }}>{sotto?.testo ?? ''}</div>
     </td>
@@ -96,7 +105,7 @@ function TeamSchema({ titolo, spiega, schema, colore, negozi, conteggi, righeInf
               <tr key={r} style={{ background: bg }}>
                 <td style={{ ...stickyTh, background: bg || '#fff', fontWeight: 700, color: '#1F3864' }}>{retail ? 'RETAIL' : NOMI[r]}</td>
                 {negozi.map(n => <Cella key={n.id} c={conteggi[n.id]} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte={retail} />)}
-                <Cella c={t} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte />
+                <Cella c={t} ruolo={r} schema={schema} conVac={conVac} colore={colore} forte totale />
                 <td style={{ ...tdNum, fontSize: 10.5, fontWeight: 700, color: (c => (c === null ? '#9CA3AF' : c < 100 ? '#B91C1C' : c > 100 ? '#1D4ED8' : '#15803D'))(copertura(r)) }}>
                   {copertura(r) === null ? '' : `${copertura(r)}%`}
                 </td>
