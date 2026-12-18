@@ -208,7 +208,7 @@ function SpostaPersona({ base, negozi, negozio, onAggiungi }) {
     return base.filter(p => `${p.cognome} ${p.nome}`.toLowerCase().includes(t)).slice(0, 12)
   }, [base, cerca])
   const aggiungi = () => {
-    if (!nuova.utente || !nuova.negozio_a) { toast.error('Scegli la persona e il negozio di arrivo.'); return }
+    if (!nuova.utente || !nuova.negozio_a) { toast.error('Scegli la persona e la destinazione.'); return }
     onAggiungi({ ...nuova, negozio_a: Number(nuova.negozio_a), ruolo_a: nuova.ruolo_a || null })
     setNuova(MOSSA_VUOTA); setCerca('')
   }
@@ -227,7 +227,7 @@ function SpostaPersona({ base, negozi, negozio, onAggiungi }) {
         )}
       </div>
       <select className="form-control" style={{ width: 190 }} value={nuova.negozio_a} onChange={e => setNuova(n => ({ ...n, negozio_a: e.target.value }))}>
-        <option value="">Negozio di arrivo…</option>
+        <option value="">Destinazione…</option>
         {negozi.map(n => <option key={n.id} value={n.id}>{n.nome}</option>)}
       </select>
       <select className="form-control" style={{ width: 140 }} value={nuova.ruolo_a} onChange={e => setNuova(n => ({ ...n, ruolo_a: e.target.value }))}>
