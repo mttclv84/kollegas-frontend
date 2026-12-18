@@ -9,6 +9,7 @@ import SimGuidata from './SimGuidata'
 // quel negozio come destinazione; chi non era nella simulazione resta in attesa.
 
 const dataOra = (iso) => (iso ? new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
+const ATTUALI = 'attuali'
 const h4 = { margin: '12px 0 6px', fontSize: 13.5, color: '#1F3864' }
 
 export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onApplicata }) {
@@ -22,10 +23,22 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
     setAperto(true); setLista(null)
     try {
       const { data } = await api.get('/gwu/destinazioni/simulazioni/', { params: { chiave: edizione?.chiave } })
-      setLista(data); setScelta(data[0] ? String(data[0].id) : '')
+      setLista(data); setScelta(data[0] ? String(data[0].id) : ATTUALI)
     } catch (e) { toast.error(e.response?.data?.detail || 'Simulazioni non disponibili.'); setLista([]) }
   }
   const sim = lista?.find(s => String(s.id) === scelta)
+  const [attuali, setAttuali] = useState(null) // simulazione guidata sui numeri di oggi
+
+  // Senza una simulazione salvata la Sim.guidata lavora sui numeri attuali: la necessità di ogni
+  // negozio è il numero di TeM che manca rispetto al Team Ideal.
+  const apriAttuali = async () => {
+    try {
+      const { data } = await api.get('/gwu/destinazioni/negozi/')
+      const numeri = data.map(n => ({ negozio_id: n.id, negozio: n.nome, codice: n.codice, ruolo: 'TM', delta: (n.ideale_tm || 0) - (n.tm || 0) }))
+        .filter(x => x.delta)
+      setAttuali({ id: ATTUALI, nome: 'Numeri attuali', numeri })
+    } catch (e) { toast.error(e.response?.data?.detail || 'Numeri non disponibili.') }
+  }
 
   // "Applica" su una persona: riceve il negozio scelto nella simulazione; gli altri restano in attesa.
   const applica = async (g) => {
@@ -46,14 +59,22 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
       {aperto && (
         <Modal title={`🧪 Simulazione · edizione ${edizione ? `${edizione.edizione} ${edizione.provenienza}` : ''}`} size="lg" onClose={() => setAperto(false)}>
           {lista === null && <div className="loading-center"><div className="spinner" /></div>}
-          {lista && !lista.length && (
-            <p style={{ color: '#6B7280' }}>Non hai simulazioni salvate. Si fanno in Matrix → Aree e simulazioni, con 💾 Salva.</p>
-          )}
-          {lista && lista.length > 0 && (
+          {lista && (
             <div style={{ fontSize: 13 }}>
-              <select className="form-control" style={{ maxWidth: 360 }} value={scelta} onChange={e => setScelta(e.target.value)}>
+              <select className="form-control" style={{ maxWidth: 380 }} value={scelta} onChange={e => setScelta(e.target.value)}>
                 {lista.map(s => <option key={s.id} value={s.id}>{s.nome} · salvata il {dataOra(s.aggiornata_il)}</option>)}
+                <option value={ATTUALI}>🎲 Sim.guidata sui numeri attuali</option>
               </select>
+              {!lista.length && <p style={{ color: '#6B7280', fontSize: 12, margin: '6px 0 0' }}>Non hai simulazioni salvate (si fanno in Matrix → Aree e simulazioni, con 💾 Salva).</p>}
+
+              {scelta === ATTUALI && (
+                <div style={{ marginTop: 12 }}>
+                  <p style={{ margin: '0 0 10px', color: '#4B5563' }}>
+                    Nessuna simulazione: la Sim.guidata usa i numeri di oggi. La necessità di ogni negozio è quanti TeM mancano rispetto al Team Ideal.
+                  </p>
+                  {!solaLettura && <button className="btn btn-primary btn-sm" onClick={apriAttuali}>🧭 Sim.guidata</button>}
+                </div>
+              )}
 
               {sim && (
                 <>
@@ -116,6 +137,10 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
       )}
       {guidata && sim && edizione && (
         <SimGuidata edizione={edizione} sim={sim} onClose={() => setGuidata(false)}
+          onApplicata={() => { setAperto(false); onApplicata?.() }} />
+      )}
+      {attuali && edizione && (
+        <SimGuidata edizione={edizione} sim={attuali} onClose={() => setAttuali(null)}
           onApplicata={() => { setAperto(false); onApplicata?.() }} />
       )}
     </>
