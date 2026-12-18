@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/client'
 import { dataIt, negozioBreve, preferenzaTesto, destinazioneInGrassetto } from '../../utils/gwu'
@@ -48,16 +48,16 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
   }
 
   const salvaBlocca = async (g) => {
-    if (!window.confirm(`Salvare e bloccare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}? Poi nessuno potrà più modificarle finché l'Admin non la sblocca.`)) return
+    if (!window.confirm(`Salvare e bloccare le destinazioni dell'edizione ${g.edizione}? Poi nessuno potrà più modificarle finché l'Admin non la sblocca.`)) return
     try {
       await api.post('/gwu/destinazioni/blocca/', { chiave: g.chiave })
-      toast.success(`Edizione ${g.edizione} ${g.provenienza} salvata e bloccata.`)
+      toast.success(`Edizione ${g.edizione} salvata e bloccata.`)
       carica()
     } catch (e) { errore(e, 'Blocco non riuscito.') }
   }
 
   const chiediSblocco = async (g) => {
-    const motivo = window.prompt(`Perché vuoi modificare le destinazioni dell'edizione ${g.edizione} ${g.provenienza}?`)
+    const motivo = window.prompt(`Perché vuoi modificare le destinazioni dell'edizione ${g.edizione}?`)
     if (motivo === null) return
     try {
       await api.post('/gwu/destinazioni/sblocco/', { chiave: g.chiave, motivo })
@@ -67,10 +67,10 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
   }
 
   const sblocca = async (g) => {
-    if (!window.confirm(`Sbloccare l'edizione ${g.edizione} ${g.provenienza}? Le destinazioni tornano modificabili.`)) return
+    if (!window.confirm(`Sbloccare l'edizione ${g.edizione}? Le destinazioni tornano modificabili.`)) return
     try {
       await api.post('/gwu/destinazioni/sblocca/', { chiave: g.chiave })
-      toast.success(`Edizione ${g.edizione} ${g.provenienza} sbloccata.`)
+      toast.success(`Edizione ${g.edizione} sbloccata.`)
       carica()
       onCambio?.()
     } catch (e) { errore(e, 'Sblocco non riuscito.') }
@@ -124,9 +124,15 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: PASTELLI[i % PASTELLI.length] }}>
-            <strong style={{ fontSize: 14 }}>Edizione {g.edizione} · <Provenienza v={g.provenienza} /></strong>
+            {/* Un gruppo = una scadenza: dentro possono esserci più edizioni (es. 10.26 INT e 7.26 EST). */}
+            <strong style={{ fontSize: 14 }}>Nomina {dataBreve(g.data_nomina)}</strong>
+            {(g.edizioni || []).map(e => (
+              <span key={`${e.edizione}${e.provenienza}`} style={{ fontSize: 12, fontWeight: 700, background: '#fff', border: '1px solid #CBD5E1', borderRadius: 10, padding: '1px 8px' }}>
+                Ed. {e.edizione} · <Provenienza v={e.provenienza} />
+              </span>
+            ))}
             <span style={{ fontSize: 11.5, color: '#4B5563' }}>
-              nomina {dataBreve(g.data_nomina)} · destinazioni dal {dataBreve(g.aperto_dal)} · <strong style={{ color: '#111827' }}>trasferimento entro {dataBreve(g.scadenza_trasferimento)}</strong>
+              destinazioni dal {dataBreve(g.aperto_dal)} · <strong style={{ color: '#111827' }}>trasferimento entro {dataBreve(g.scadenza_trasferimento)}</strong>
             </span>
             <StatoBlocco g={g} />
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
@@ -182,13 +188,21 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                 </tr>
               </thead>
               <tbody>
-                {g.persone.map(r => {
+                {g.persone.map((r, k) => {
+                  // Più edizioni nello stesso gruppo: una riga di separazione all'inizio di ogni edizione.
+                  const nuovaEdizione = (g.edizioni || []).length > 1 && (k === 0 || g.persone[k - 1].edizione !== r.edizione || g.persone[k - 1].provenienza !== r.provenienza)
                   const modificabile = g.modificabile && r.da_destinare && !solaLettura
                   const negativo = r.esito_finale && r.esito_finale !== 'positivo'
                   return (
-                    <tr key={r.id}>
+                    <Fragment key={r.id}>
+                    {nuovaEdizione && (
+                      <tr><td colSpan={20} style={{ background: '#F3F4F6', fontSize: 11.5, fontWeight: 800, color: '#374151', padding: '3px 10px' }}>
+                        Edizione {r.edizione} · <Provenienza v={r.provenienza} /> ({g.persone.filter(x => x.edizione === r.edizione && x.provenienza === r.provenienza).length})
+                      </td></tr>
+                    )}
+                    <tr>
                       <NomeGWU r={r} />
-                      <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
+                      <td style={{ whiteSpace: 'nowrap' }}><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /> <span style={{ fontSize: 10.5, color: '#6B7280' }}>{r.edizione}</span></td>
                       <td title={r.store_partenza_nome} style={{ whiteSpace: 'nowrap' }}>{negozioBreve(r.store_partenza_nome)}</td>
                       {(() => { const o = origineBreve(r.citta_origine); return (
                         <td title={o.titolo} style={{ whiteSpace: 'nowrap' }}>{o.testo}</td>
@@ -233,6 +247,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                         )}
                       </td>
                     </tr>
+                    </Fragment>
                   )
                 })}
               </tbody>
