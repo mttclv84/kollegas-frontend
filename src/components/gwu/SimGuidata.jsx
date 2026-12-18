@@ -255,7 +255,7 @@ export default function SimGuidata({ edizione, sim, onClose, onApplicata }) {
                       <b>{n.codice}</b>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={n.nome}>{breve(n.nome)}</span>
                       {chiede && (resta
-                        ? <span style={{ marginLeft: 'auto', fontWeight: 800, color: '#1D4ED8', whiteSpace: 'nowrap' }}>chiede +{resta}</span>
+                        ? <span style={{ marginLeft: 'auto', fontWeight: 800, color: '#1D4ED8', whiteSpace: 'nowrap' }}>necessità +{resta}</span>
                         : <span style={{ marginLeft: 'auto', fontWeight: 800, color: '#15803D', whiteSpace: 'nowrap' }}>✓ coperto</span>)}
                     </div>
                     <div style={{ fontSize: 10, color: '#6B7280', marginBottom: 3 }}>

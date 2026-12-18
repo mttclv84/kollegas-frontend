@@ -81,7 +81,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                   ) : <p style={{ color: '#6B7280', margin: 0 }}>In questa simulazione nessuna persona di questa edizione ha una destinazione.</p>}
 
                   <h4 style={{ ...h4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span>📋 Proposta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· TeM chiesti (+) e disponibili (−) nella simulazione</span></span>
+                    <span>📋 Proposta <span style={{ fontWeight: 400, fontSize: 12, color: '#6B7280' }}>· negozi che nella simulazione hanno bisogno di TeM</span></span>
                     {!solaLettura && (
                       <button className="btn btn-secondary btn-sm" style={{ marginLeft: 'auto' }}
                         disabled={!sim.numeri.some(x => x.ruolo === 'TM' && x.delta > 0)}
@@ -90,7 +90,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                   </h4>
                   {(() => {
                     // Solo TeM: un GWU RA-TM copre solo il ruolo di Team Manager. Dal più alto al più basso, senza zeri.
-                    const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta).sort((a, b) => b.delta - a.delta)
+                    const richiesta = sim.numeri.filter(x => x.ruolo === 'TM' && x.delta > 0).sort((a, b) => b.delta - a.delta)
                     if (!richiesta.length) return <p style={{ color: '#6B7280', margin: 0 }}>Nessuna proposta di TeM in questa simulazione.</p>
                     return (
                       <table style={{ fontSize: 12.5, width: 'auto' }}>
@@ -101,7 +101,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                             <td style={{ padding: '2px 8px 2px 0', fontWeight: 800, textAlign: 'right', color: x.delta > 0 ? '#1D4ED8' : '#B91C1C' }}>
                               {x.delta > 0 ? `+${x.delta}` : x.delta} TeM
                             </td>
-                            <td style={{ padding: '2px 0', fontSize: 11.5, color: '#6B7280' }}>{x.delta > 0 ? 'chiede persone' : 'possono partire'}</td>
+                            <td style={{ padding: '2px 0', fontSize: 11.5, color: '#6B7280' }}>necessità</td>
                           </tr>
                         ))}</tbody>
                       </table>
