@@ -49,7 +49,19 @@ export function proponiSpostamenti(negozi, tm, ruolo = 'TM') {
 
 // Forzatura (18/12/2026): continua finché la copertura % è la più uniforme possibile tra tutti i
 // negozi, anche togliendo a chi non ha persone in più. A ogni passo sposta 1 persona dove riduce di più
-// lo scarto dalla copertura media; a parità preferisce la stessa Area e poi la stessa zona.
+// lo scarto dalla copertura media; a parità preferisce la stessa Area, poi la stessa zona, poi una
+// zona confinante. Mai tra Nord e Sud.
+// Forzatura: si può passare tra zone confinanti (Nord↔Centro, Centro↔Sud), mai tra Nord e Sud.
+const ORDINE_ZONE = { nord: 0, centro: 1, sud: 2 }
+function vicinanzaForzata(a, b) {
+  if (a.area && b.area && a.area.numero === b.area.numero) return 0
+  if (a.zona && b.zona) {
+    const salto = Math.abs(ORDINE_ZONE[a.zona] - ORDINE_ZONE[b.zona])
+    return salto === 0 ? 1 : salto === 1 ? 2 : null
+  }
+  return 3 // zona non indicata: possibile, ma per ultima
+}
+
 export function forzaEquilibrio(negozi, valori, ruolo = 'TM') {
   const lista = negozi.filter(n => (n.ideale[ruolo] || 0) > 0)
   const t = Object.fromEntries(lista.map(n => [n.id, valori[n.id] || 0]))
@@ -68,8 +80,9 @@ export function forzaEquilibrio(negozi, valori, ruolo = 'TM') {
         const er = t[rc.id] - media * rc.ideale[ruolo]
         // Variazione dello scarto quadratico (pesato sul Team Ideal) spostando 1 persona da d a rc.
         const delta = (1 - 2 * ed) / d.ideale[ruolo] + (1 + 2 * er) / rc.ideale[ruolo]
-        const v = vicinanza(d, rc)
-        const punti = delta + (v === null ? 0.003 : v * 0.001)
+        const v = vicinanzaForzata(d, rc)
+        if (v === null) continue
+        const punti = delta + v * 0.001
         if (delta < -1e-9 && (!migliore || punti < migliore.punti)) migliore = { da: d.id, a: rc.id, punti }
       }
     }
@@ -192,7 +205,7 @@ export default function Riequilibrio({ dati, base, ruolo = 'TM', onClose, onMett
           <span style={{ fontSize: 12, color: '#6B7280' }}>solo numeri, {sigla} già di ruolo · prima nella stessa Area, poi nella stessa zona</span>
           <button className="btn btn-primary btn-sm" style={{ marginLeft: 'auto' }} disabled={animando || mosse.length > 0} onClick={start}>▶ Start</button>
           <button className="btn btn-sm" style={{ background: '#7C2D12', color: '#fff', borderColor: '#7C2D12' }} disabled={animando} onClick={forza}
-            title="Continua fino al miglior equilibrio percentuale tra tutti i negozi, anche togliendo persone a chi non ne ha in più">⚡ Forzatura</button>
+            title="Continua fino al miglior equilibrio percentuale tra tutti i negozi, anche togliendo persone a chi non ne ha in più (mai tra Nord e Sud)">⚡ Forzatura</button>
           <button className="btn btn-secondary btn-sm" disabled={animando || !mosse.length} onClick={() => { setTm(iniziali); setMosse([]) }}>↺ Azzera</button>
           <button className="btn btn-primary btn-sm" disabled={animando || !mosse.length} onClick={metti}>➕ Metti nella simulazione ({mosse.length})</button>
           <button className="btn btn-ghost btn-sm" disabled={animando} onClick={onClose}>✕</button>
