@@ -117,34 +117,45 @@ export function previsione(negozi, base, dopo) {
   return { perRuolo, aperti }
 }
 
-const sigla = (n) => n.codice || n.nome
 const etich = (n) => [n.codice, n.nome.replace(/^Primark\s+/i, '').slice(0, 3)].filter(Boolean).join(' ')
 
-function VociPrevisione({ prev, dettaglio }) {
-  const voci = Object.entries(prev.perRuolo).filter(([, x]) => dettaglio || x.saldo)
-  if (!voci.length) return <span style={{ color: '#D1D5DB' }}>—</span>
-  return voci.map(([r, x]) => {
-    const info = [x.via.length && `tolti: ${x.via.map(v => `${etich(v.n)} −${v.q}`).join(', ')}`,
-      x.dentro.length && `aggiunti: ${x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(', ')}`].filter(Boolean).join(' · ')
-    return (
-      <div key={r} title={info || undefined} style={{ whiteSpace: 'nowrap' }}>
-        {x.saldo < 0 && <span style={{ color: '#B91C1C', fontWeight: 700 }}>{-x.saldo} {NOMI[r]} da piazzare{dettaglio && ` (da ${x.via.map(v => sigla(v.n)).join(', ')})`}</span>}
-        {x.saldo > 0 && <span style={{ color: '#1D4ED8', fontWeight: 700 }}>{x.saldo} {NOMI[r]} da trovare{dettaglio && ` (per ${x.dentro.map(v => sigla(v.n)).join(', ')})`}</span>}
-        {x.saldo === 0 && <span style={{ color: '#15803D', fontWeight: 700 }}>{NOMI[r]} ✓ in pari</span>}
-      </div>
-    )
-  })
+// Bilancio per ruolo (18/12/2026): righe fisse SM…VM, il ruolo al centro, a sinistra le persone
+// da coprire (aggiunte con + e non ancora trovate), a destra quelle disponibili (tolte con − e da piazzare).
+function Bilancio({ titolo, prev }) {
+  const cella = (q, colore) => (
+    <span style={{ minWidth: 22, textAlign: 'center', fontWeight: q ? 800 : 400, color: q ? colore : '#D1D5DB' }}>{q || '·'}</span>
+  )
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto', columnGap: 8, rowGap: 1, alignItems: 'center', justifyItems: 'center' }}>
+      <span style={{ gridColumn: '1 / 4', fontWeight: 700, color: '#1F3864', fontSize: 11.5 }}>{titolo}</span>
+      <span style={{ fontSize: 9.5, color: '#B91C1C' }}>da coprire</span>
+      <span />
+      <span style={{ fontSize: 9.5, color: '#1D4ED8' }}>disponibili</span>
+      {RUOLI.map(r => {
+        const x = prev.perRuolo[r]
+        const coprire = x ? x.dentro.reduce((t, v) => t + v.q, 0) : 0
+        const disp = x ? x.via.reduce((t, v) => t + v.q, 0) : 0
+        const info = x ? [x.dentro.length && `da coprire: ${x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(', ')}`,
+          x.via.length && `disponibili: ${x.via.map(v => `${etich(v.n)} −${v.q}`).join(', ')}`].filter(Boolean).join(' · ') : ''
+        return (
+          <div key={r} title={info || undefined} style={{ display: 'contents' }}>
+            {cella(coprire, '#B91C1C')}
+            <span style={{ fontWeight: 700, fontSize: 11, color: x && coprire === disp ? '#15803D' : '#374151' }}>{NOMI[r]}{x && coprire === disp ? ' ✓' : ''}</span>
+            {cella(disp, '#1D4ED8')}
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
-// Riquadro accanto al nome dell'Area: vuoto finché non si cambiano i numeri con − e +;
-// poi mostra cosa resta da sistemare nell'Area e in tutta Italia.
+// Riquadro accanto al nome dell'Area: il bilancio dell'Area e quello di tutta Italia.
 function RiquadroPrevisione({ prevArea, prevItalia }) {
   return (
-    <div style={{ marginLeft: 'auto', border: '1px dashed #CBD5E1', borderRadius: 8, padding: '4px 10px', minWidth: 300, minHeight: 34, background: '#F8FAFC', fontSize: 11.5, display: 'grid', gridTemplateColumns: 'auto 1fr auto 1fr', gap: '2px 8px', alignItems: 'start' }}>
-      <span style={{ fontWeight: 700, color: '#6B7280' }}>🧮 Area</span>
-      <div><VociPrevisione prev={prevArea} dettaglio /></div>
-      <span style={{ fontWeight: 700, color: '#6B7280' }}>Italia</span>
-      <div><VociPrevisione prev={prevItalia} /></div>
+    <div style={{ marginLeft: 'auto', border: '1px dashed #CBD5E1', borderRadius: 8, padding: '4px 12px', background: '#F8FAFC', fontSize: 12, display: 'flex', gap: 18 }}>
+      <Bilancio titolo="🧮 Area" prev={prevArea} />
+      <div style={{ borderLeft: '1px solid #E5E7EB' }} />
+      <Bilancio titolo="Italia" prev={prevItalia} />
     </div>
   )
 }
