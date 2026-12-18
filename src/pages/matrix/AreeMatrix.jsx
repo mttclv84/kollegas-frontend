@@ -254,7 +254,6 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const [occupato, setOccupato] = useState(false)
   const [vediRiq, setVediRiq] = useState(null) // 'TM' o 'DM'
   const [vediAttesa, setVediAttesa] = useState(false)
-  const [vediSposta, setVediSposta] = useState(false)
   const [sopra, setSopra] = useState(null) // negozio su cui si sta trascinando
 
   const caricaSalvate = () => api.get('/matrix/simulazioni/').then(({ data }) => setSalvate(data)).catch(() => {})
@@ -365,58 +364,61 @@ export default function AreeMatrix({ dati, admin, onCambio }) {
   const qualcosa = mosse.length > 0 || Object.keys(ritocchi).length > 0
   return (
     <div style={{ display: 'grid', gap: 12 }}>
-      <div className="card"><div className="card-body" style={{ display: 'grid', gap: 10 }}>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      {/* Metà sinistra: la simulazione e i riequilibri; metà destra: Sposta una persona precisa (18/12/2026). */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 12, alignItems: 'start' }}>
+        <div className="card" style={{ margin: 0 }}><div className="card-body" style={{ display: 'grid', gap: 10 }}>
           <b style={{ fontSize: 14 }}>🧪 Simulazione</b>
-          <select className="form-control" style={{ maxWidth: 220 }} value={corrente?.id || ''} onChange={e => apri(e.target.value)}>
-            <option value="">Nuova simulazione</option>
-            {salvate.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore} · si cancella il {new Date(new Date(s.aggiornata_il).getTime() + 30 * 864e5).toLocaleDateString('it-IT')}</option>)}
-          </select>
-          <input className="form-control" style={{ maxWidth: 200 }} placeholder="Nome della simulazione" value={nomeSim} onChange={e => setNomeSim(e.target.value)} />
-          <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>
-          {corrente && <button className="btn btn-ghost btn-sm" onClick={elimina} title="Elimina la simulazione">🗑️</button>}
-          {qualcosa && <button className="btn btn-ghost btn-sm" onClick={azzera}>↺ Azzera</button>}
-          <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq('TM')}
-            title="Suggerisce spostamenti di TeM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato TM</button>
-          <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq('DM')}
-            title="Suggerisce spostamenti di DM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato DM</button>
-          <div style={{ marginLeft: 'auto', display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'stretch' }}>
-            {/* "In attesa di destinazione" tolto (18/12/2026): i GWU si spostano con Sposta una persona precisa. */}
-            <button className={`btn btn-sm ${vediSposta ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setVediSposta(v => !v)}>
-              {vediSposta ? '▾' : '▸'} Sposta una persona precisa
-            </button>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <select className="form-control" style={{ flex: '1 1 220px' }} value={corrente?.id || ''} onChange={e => apri(e.target.value)}>
+              <option value="">Nuova simulazione</option>
+              {salvate.map(s => <option key={s.id} value={s.id}>{s.nome} · di {s.autore} · si cancella il {new Date(new Date(s.aggiornata_il).getTime() + 30 * 864e5).toLocaleDateString('it-IT')}</option>)}
+            </select>
+            <input className="form-control" style={{ flex: '1 1 180px' }} placeholder="Nome della simulazione" value={nomeSim} onChange={e => setNomeSim(e.target.value)} />
           </div>
-        </div>
-        {vediSposta && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button className="btn btn-secondary btn-sm" onClick={salva}>💾 Salva</button>
+            {corrente && <button className="btn btn-ghost btn-sm" onClick={elimina} title="Elimina la simulazione">🗑️</button>}
+            {qualcosa && <button className="btn btn-ghost btn-sm" onClick={azzera}>↺ Azzera</button>}
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', borderTop: '1px solid #E5E7EB', paddingTop: 10 }}>
+            <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq('TM')}
+              title="Suggerisce spostamenti di TeM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato TM</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setVediRiq('DM')}
+              title="Suggerisce spostamenti di DM già di ruolo tra negozi per equilibrare la copertura (solo numeri)">🧭 Riequilibrio guidato DM</button>
+          </div>
+        </div></div>
+
+        <div className="card" style={{ margin: 0 }}><div className="card-body" style={{ display: 'grid', gap: 10 }}>
+          <b style={{ fontSize: 14 }}>🔀 Sposta una persona precisa</b>
           <SpostaPersona base={base} negozi={dati.negozi} negozio={negozio}
             onAggiungi={m => setMosse(ms => [...ms.filter(x => x.utente !== m.utente), m])} />
-        )}
-        {effettivabili.length > 0 && (
-          <div className="table-wrapper"><table>
-            <thead><tr><th>Persona</th><th>Da</th><th>A</th><th>Ruolo</th><th>Dal</th><th /></tr></thead>
-            <tbody>{effettivabili.map(m => {
-              const p = persona[m.utente]
-              return (
-                <tr key={m.utente}>
-                  <td>{p ? `${p.cognome} ${p.nome}` : `#${m.utente}`}</td>
-                  <td>{negozio[p?.negozio]?.nome || '—'}</td>
-                  <td style={{ fontWeight: 600 }}>{negozio[m.negozio_a]?.nome}</td>
-                  <td>{m.ruolo_a ? `${p?.ruolo} → ${m.ruolo_a}` : p?.ruolo}</td>
-                  <td><input type="date" className="form-control" style={{ width: 140, padding: '2px 6px' }} value={m.data_effettiva || ''}
-                    onChange={e => setMosse(ms => ms.map(x => (x.utente === m.utente ? { ...x, data_effettiva: e.target.value } : x)))} /></td>
-                  <td><button className="btn btn-ghost btn-sm" onClick={() => setMosse(ms => ms.filter(x => x.utente !== m.utente))}>✕</button></td>
-                </tr>
-              )
-            })}</tbody>
-          </table></div>
-        )}
-        {effettivabili.length > 0 && (
-          <div><button className="btn btn-primary btn-sm" disabled={occupato} onClick={invia}
-            title="Gli spostamenti arrivano all'Admin in Spostamenti programmati: diventano veri solo con la sua COMUNICAZIONE">
-            📤 Invia all'Admin ({effettivabili.length})
-          </button></div>
-        )}
-      </div></div>
+          {effettivabili.length > 0 && (
+            <div className="table-wrapper"><table>
+              <thead><tr><th>Persona</th><th>Da</th><th>A</th><th>Ruolo</th><th>Dal</th><th /></tr></thead>
+              <tbody>{effettivabili.map(m => {
+                const p = persona[m.utente]
+                return (
+                  <tr key={m.utente}>
+                    <td>{p ? `${p.cognome} ${p.nome}` : `#${m.utente}`}</td>
+                    <td>{negozio[p?.negozio]?.nome || '—'}</td>
+                    <td style={{ fontWeight: 600 }}>{negozio[m.negozio_a]?.nome}</td>
+                    <td>{m.ruolo_a ? `${p?.ruolo} → ${m.ruolo_a}` : p?.ruolo}</td>
+                    <td><input type="date" className="form-control" style={{ width: 140, padding: '2px 6px' }} value={m.data_effettiva || ''}
+                      onChange={e => setMosse(ms => ms.map(x => (x.utente === m.utente ? { ...x, data_effettiva: e.target.value } : x)))} /></td>
+                    <td><button className="btn btn-ghost btn-sm" onClick={() => setMosse(ms => ms.filter(x => x.utente !== m.utente))}>✕</button></td>
+                  </tr>
+                )
+              })}</tbody>
+            </table></div>
+          )}
+          {effettivabili.length > 0 && (
+            <div><button className="btn btn-primary btn-sm" disabled={occupato} onClick={invia}
+              title="Gli spostamenti arrivano all'Admin in Spostamenti programmati: diventano veri solo con la sua COMUNICAZIONE">
+              📤 Invia all'Admin ({effettivabili.length})
+            </button></div>
+          )}
+        </div></div>
+      </div>
 
       {/* Resta in vista scorrendo le Aree, così si trascinano i nomi sui negozi. */}
       {vediAttesa && (
