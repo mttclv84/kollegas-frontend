@@ -128,14 +128,14 @@ function Bilancio({ titolo, prev }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'auto auto auto', columnGap: 8, rowGap: 1, alignItems: 'center', justifyItems: 'center' }}>
       <span style={{ gridColumn: '1 / 4', fontWeight: 700, color: '#1F3864', fontSize: 11.5 }}>{titolo}</span>
-      <span style={{ fontSize: 9.5, color: '#B91C1C' }}>da coprire</span>
+      <span style={{ fontSize: 9.5, color: '#B91C1C' }}>need</span>
       <span />
       <span style={{ fontSize: 9.5, color: '#1D4ED8' }}>disponibili</span>
       {RUOLI.map(r => {
         const x = prev.perRuolo[r]
         const coprire = x ? x.dentro.reduce((t, v) => t + v.q, 0) : 0
         const disp = x ? x.via.reduce((t, v) => t + v.q, 0) : 0
-        const info = x ? [x.dentro.length && `da coprire: ${x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(', ')}`,
+        const info = x ? [x.dentro.length && `need: ${x.dentro.map(v => `${etich(v.n)} +${v.q}`).join(', ')}`,
           x.via.length && `disponibili: ${x.via.map(v => `${etich(v.n)} −${v.q}`).join(', ')}`].filter(Boolean).join(' · ') : ''
         return (
           <div key={r} title={info || undefined} style={{ display: 'contents' }}>
