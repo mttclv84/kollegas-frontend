@@ -199,7 +199,17 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                         ? <span style={{ color: '#065F46', fontWeight: 700 }}>Positivo</span>
                         : negativo ? <span title={r.esito_testo} style={{ color: '#991B1B', fontWeight: 700 }}>{ESITO_CORTO[r.esito_finale] || r.esito_testo}</span>
                           : <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
-                      <td title={etichettaFlusso(r.store_consigliato) || undefined} style={{ textAlign: 'center', fontWeight: 700 }}>{FLUSSO_LETTERA[r.store_consigliato] || ''}</td>
+                      <td title={etichettaFlusso(r.store_consigliato) || undefined} style={{ textAlign: 'center', fontWeight: 700 }}>
+                        {/* Il flusso suggerito lo cambia solo l'Admin, sempre. */}
+                        {admin && !solaLettura && !negativo ? (
+                          <select className="form-control" style={{ fontSize: 11, padding: '1px 2px', height: 'auto', width: 46, fontWeight: 700 }}
+                            value={r.store_consigliato || ''} disabled={salvando === r.id}
+                            onChange={e => salvaPersona(r, { store_consigliato: e.target.value }, `Flusso suggerito di ${r.cognome} aggiornato.`)}>
+                            <option value="">–</option>
+                            {Object.entries(FLUSSO_LETTERA).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                          </select>
+                        ) : (FLUSSO_LETTERA[r.store_consigliato] || '')}
+                      </td>
                       <td>
                         {negativo ? (
                           <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
