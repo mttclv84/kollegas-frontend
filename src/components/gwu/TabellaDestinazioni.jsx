@@ -108,9 +108,9 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
       </p>
       {[...gruppi.filter(g => !g.comunicazione), ...gruppi.filter(g => g.comunicazione)].map((g) => { const i = gruppi.indexOf(g); return (
         <div key={g.chiave} className="card" style={{
-          borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : (!admin && !g.aperto) ? '#6B7280' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
+          borderLeft: `5px solid ${g.comunicazione ? '#1E3A8A' : !g.aperto ? '#9CA3AF' : BORDI[i % BORDI.length]}`, overflow: 'hidden', position: 'relative',
           ...(g.comunicazione ? { outline: '2px solid #93C5FD', outlineOffset: -2 }
-            : (!admin && !g.aperto) ? { outline: '2px solid #D1D5DB', outlineOffset: -2 } : {}),
+            : !g.aperto ? { outline: '2px solid #D1D5DB', outlineOffset: -2 } : {}),
         }}>
           {(g.comunicazione || (!admin && !g.aperto)) && (
             // Non blocca i clic.
@@ -123,7 +123,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
               📣 COMUNICAZIONE INVIATA AGLI STORE
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: PASTELLI[i % PASTELLI.length] }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 12px', background: !g.aperto && !g.comunicazione ? '#F3F4F6' : PASTELLI[i % PASTELLI.length] }}>
             {/* Un gruppo = una scadenza: dentro possono esserci più edizioni (es. 10.26 INT e 7.26 EST). */}
             <strong style={{ fontSize: 14 }}>Nomina {dataBreve(g.data_nomina)}</strong>
             {(g.edizioni || []).map(e => (
