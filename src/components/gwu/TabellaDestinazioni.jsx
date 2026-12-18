@@ -134,16 +134,16 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <StatoBlocco g={g} />
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
               {!solaLettura && admin && (
-                <button className="btn btn-sm btn-secondary" onClick={() => comunicazione(g)}
-                  title={g.comunicazione ? 'Conferma data: le persone passano al negozio di destinazione alla scadenza del trasferimento. Clicca per togliere la conferma' : 'Conferma definitiva: mostra a tutti "Comunicazione inviata agli store" e fa partire il trasferimento alla sua scadenza'}
+                <button className="btn btn-sm btn-secondary" disabled={!g.aperto} onClick={() => comunicazione(g)}
+                  title={!g.aperto ? `Si apre il ${dataBreve(g.aperto_dal)}` : g.comunicazione ? 'Conferma data: le persone passano al negozio di destinazione alla scadenza del trasferimento. Clicca per togliere la conferma' : 'Conferma definitiva: mostra a tutti "Comunicazione inviata agli store" e fa partire il trasferimento alla sua scadenza'}
                   style={g.comunicazione ? { background: '#1E3A8A', color: '#fff', borderColor: '#1E3A8A' } : undefined}>
                   📣 COMUNICAZIONE
                 </button>
               )}
               {/* Un solo tasto: Salva e blocca; da bloccata diventa grigio "Richiedi sblocco".
                   L'Admin invece sblocca subito, senza richiesta. */}
-              {!solaLettura && g.puo_bloccare && (
-                <button className="btn btn-sm btn-primary" disabled={!g.aperto && !admin} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
+              {!solaLettura && (g.puo_bloccare || (!g.aperto && g.stato === 'aperto')) && (
+                <button className="btn btn-sm btn-primary" disabled={!g.aperto} title={!g.aperto ? `Si apre il ${dataBreve(g.aperto_dal)}` : undefined} onClick={() => salvaBlocca(g)}>🔒 Salva e blocca</button>
               )}
 
               {!solaLettura && g.puo_sbloccare && (
@@ -202,9 +202,9 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
                       <td>
                         {negativo ? (
                           <span title={`Nessuna destinazione: ${r.esito_testo}`} style={{ color: '#DC2626', fontWeight: 800, fontSize: 14 }}>✕</span>
-                        ) : modificabile ? (
+                        ) : modificabile || (!g.aperto && r.da_destinare && !solaLettura) ? (
                           <select className="form-control" style={{ fontSize: 11, padding: '1px 4px', height: 'auto', minWidth: 160, fontWeight: r.store_destinazione && destinazioneInGrassetto(r) ? 700 : 400 }}
-                            value={r.store_destinazione || ''} disabled={salvando === r.id}
+                            value={r.store_destinazione || ''} disabled={!modificabile || salvando === r.id}
                             title={r.destinazione_inserita_da_nome ? `Inserita da ${r.destinazione_inserita_da_nome} il ${dataIt(r.destinazione_inserita_il)}` : undefined}
                             onChange={e => salvaPersona(r, { store_destinazione: e.target.value || null },
                               e.target.value ? `Destinazione di ${r.cognome} ${r.nome} salvata.` : 'Destinazione tolta.')}>
