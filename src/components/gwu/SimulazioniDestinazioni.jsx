@@ -4,7 +4,7 @@ import api from '../../api/client'
 import Modal from '../ui/Modal'
 
 // Destinazioni GWU (18/12/2026): si apre una delle proprie simulazioni di Matrix e si vede cosa
-// era stato scelto (nomi e numeri). "Applica le scelte" dà ai GWU RA-TM piazzati nella simulazione
+// era stato scelto (nomi e numeri). "Applica", persona per persona, dà al GWU RA-TM della simulazione
 // quel negozio come destinazione; chi non era nella simulazione resta in attesa.
 
 const NOMI = { SM: 'SM', AM: 'AM', DM: 'DM', TM: 'TeM', VM: 'VM' }
@@ -15,7 +15,7 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
   const [aperto, setAperto] = useState(false)
   const [lista, setLista] = useState(null)
   const [scelta, setScelta] = useState('')
-  const [occupato, setOccupato] = useState(false)
+  const [occupato, setOccupato] = useState(null)
 
   const apri = async () => {
     setAperto(true); setLista(null)
@@ -25,17 +25,19 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
     } catch (e) { toast.error(e.response?.data?.detail || 'Simulazioni non disponibili.'); setLista([]) }
   }
   const sim = lista?.find(s => String(s.id) === scelta)
-  const applicabili = sim ? sim.gwu.filter(g => g.applicabile).length : 0
 
-  const applica = async () => {
-    if (!window.confirm(`Applicare le scelte di "${sim.nome}"? ${applicabili} GWU RA-TM riceveranno il negozio scelto nella simulazione; gli altri restano in attesa.`)) return
-    setOccupato(true)
+  // "Applica" su una persona: riceve il negozio scelto nella simulazione; gli altri restano in attesa.
+  const applica = async (g) => {
+    setOccupato(g.utente)
     try {
-      const { data } = await api.post(`/gwu/destinazioni/simulazioni/${sim.id}/applica/`, { chiave: edizione?.chiave })
-      toast.success(`${data.applicate.length} destinazioni applicate${data.saltate.length ? `, ${data.saltate.length} saltate` : ''}.`)
-      setAperto(false); onApplicata?.()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') } finally { setOccupato(false) }
+      const { data } = await api.post(`/gwu/destinazioni/simulazioni/${sim.id}/applica/`, { chiave: edizione?.chiave, utente: g.utente })
+      if (!data.applicate.length) { toast.error(data.saltate[0] || 'Non applicata.'); return }
+      toast.success(`${g.cognome}: destinazione ${g.a} applicata.`)
+      setLista(l => l.map(x => (x.id !== sim.id ? x : { ...x, gwu: x.gwu.map(y => (y.utente === g.utente ? { ...y, attuale: g.a } : y)) })))
+      onApplicata?.()
+    } catch (e) { toast.error(e.response?.data?.detail || 'Operazione non riuscita.') } finally { setOccupato(null) }
   }
+
 
   return (
     <>
@@ -57,15 +59,21 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                   <h4 style={h4}>👥 GWU RA-TM di questa edizione nella simulazione ({sim.gwu.length})</h4>
                   {sim.gwu.length ? (
                     <div className="table-wrapper"><table style={{ fontSize: 12.5 }}>
-                      <thead><tr><th>Persona</th><th>Edizione</th><th>Da</th><th>Destinazione scelta</th><th>Destinazione di oggi</th><th /></tr></thead>
+                      <thead><tr><th>Persona</th><th>Edizione</th><th>Da</th><th>Destinazione scelta</th></tr></thead>
                       <tbody>{sim.gwu.map(g => (
                         <tr key={g.utente} style={{ color: g.applicabile ? undefined : '#9CA3AF' }}>
                           <td style={{ fontWeight: 600 }}>{g.cognome} {g.nome} <span style={{ fontWeight: 400, color: '#6B7280' }}>· {g.ruolo_target}</span></td>
                           <td>{g.edizione}</td>
                           <td>{g.da}</td>
-                          <td style={{ fontWeight: 700, color: g.applicabile ? '#92400E' : undefined }}>→ {g.a}</td>
-                          <td>{g.attuale || <span style={{ color: '#9CA3AF' }}>in attesa</span>}</td>
-                          <td style={{ fontSize: 11.5 }}>{g.applicabile ? '✓' : g.motivo}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <b style={{ color: g.applicabile ? '#92400E' : undefined }}>→ {g.a}</b>{' '}
+                            {g.attuale === g.a
+                              ? <span style={{ color: '#15803D', fontWeight: 700, fontSize: 12 }}>✓ applicata</span>
+                              : g.applicabile && !solaLettura
+                                ? <button className="btn btn-primary btn-sm" style={{ marginLeft: 6, padding: '1px 8px' }} disabled={occupato === g.utente}
+                                    title={g.attuale ? `Oggi: ${g.attuale}` : 'Oggi in attesa di destinazione'} onClick={() => applica(g)}>Applica</button>
+                                : <span style={{ fontSize: 11.5 }}>{g.motivo}</span>}
+                          </td>
                         </tr>
                       ))}</tbody>
                     </table></div>
@@ -83,22 +91,6 @@ export default function SimulazioniDestinazioni({ g: edizione, solaLettura, onAp
                     </div>
                   ) : <p style={{ color: '#6B7280', margin: 0 }}>Nessun numero cambiato.</p>}
 
-                  {sim.altre.length > 0 && (
-                    <>
-                      <h4 style={h4}>🔀 Altri spostamenti di persone</h4>
-                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5 }}>
-                        {sim.altre.map(m => <li key={m.utente}>{m.cognome} {m.nome}: {m.da} → <b>{m.a}</b>{m.ruolo ? ` come ${NOMI[m.ruolo] || m.ruolo}` : ''}</li>)}
-                      </ul>
-                      <p style={{ fontSize: 11.5, color: '#6B7280', margin: '4px 0 0' }}>Solo da leggere: qui si applicano le destinazioni dei GWU RA-TM.</p>
-                    </>
-                  )}
-
-                  {!solaLettura && (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 14 }}>
-                      <button className="btn btn-primary" disabled={!applicabili || occupato} onClick={applica}>✅ Applica le scelte ({applicabili})</button>
-                      <span style={{ fontSize: 12, color: '#6B7280' }}>Chi non è nella simulazione resta in attesa di destinazione.</span>
-                    </div>
-                  )}
                 </>
               )}
             </div>
