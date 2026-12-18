@@ -9,6 +9,7 @@ import { preferenzaTesto } from '../../utils/gwu'
 // le persone in proporzione al bisogno di ogni negozio, rispettando:
 // - la preferenza territoriale: vincolo; chi è "flessibile" (o Nazionale) può andare nell'altra area;
 // - il suggerimento A/M/B: preferenza; se non c'è lo stesso flusso, il più vicino;
+// - la città: meglio evitare la stessa città di origine, domicilio o negozio di partenza;
 // - chi è in più rispetto ai posti chiesti resta in alto, da piazzare a mano.
 // Niente è salvato finché non si preme "Applica".
 
@@ -41,6 +42,13 @@ function puntiArea(p, n) {
   if ((ZONE[pref] || [pref]).includes(n.area_territoriale)) return 0
   return p.preferenza_flessibile ? 3 : null // null = non compatibile
 }
+// Città (decisione del 18/12/2026): meglio evitare un negozio nella stessa città di origine,
+// di domicilio o del negozio di partenza della persona.
+const citta = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[(,/]| - /)[0].trim()
+function stessaCitta(p, n) {
+  const c = citta(n.comune)
+  return !!c && [p.citta_origine, p.citta_residenza, p.store_partenza_comune].some(x => citta(x) === c)
+}
 function puntiFlusso(p, n) {
   if (!p.store_consigliato || !n.flusso) return 0.5
   return Math.abs(FLUSSI.indexOf(p.store_consigliato) - FLUSSI.indexOf(n.flusso))
@@ -64,11 +72,16 @@ export function distribuisci(persone, negozi, bisogno, giaPosti) {
       .map(id => {
         const n = negozio[id]
         const libero = (limite(id) - (messi[id] || 0)) / limite(id)
-        return { id, punti: puntiArea(p, n) * 10 + puntiFlusso(p, n) * 3 - libero * 2 }
+        return { id, punti: puntiArea(p, n) * 10 + (stessaCitta(p, n) ? 8 : 0) + puntiFlusso(p, n) * 3 - libero * 2 }
       })
       .sort((a, b) => a.punti - b.punti)[0]
     // Prima dentro la quota proporzionale; se non c'è posto compatibile, fino al bisogno del negozio.
-    const s = scelta(id => q[id] || 0) || scelta(id => resto[id])
+    let s = scelta(id => q[id] || 0) || scelta(id => resto[id])
+    // Se l'unico posto nella quota è nella sua stessa città, meglio un altro negozio che ha ancora bisogno.
+    if (s && stessaCitta(p, negozio[s.id])) {
+      const altro = scelta(id => (stessaCitta(p, negozio[id]) ? 0 : resto[id]))
+      if (altro) s = altro
+    }
     if (s) { assegnati[p.id] = Number(s.id); messi[s.id] = (messi[s.id] || 0) + 1 }
   }
   return assegnati
@@ -85,7 +98,7 @@ function Persona({ p, piccola }) {
       <div style={{ fontWeight: 700 }}>{p.cognome} {piccola ? `${p.nome[0]}.` : p.nome}{p.ruolo_target === 'VM' && ' · VM'}</div>
       {!piccola && (
         <div style={{ fontSize: 11, color: '#6B7280' }}>
-          {breve(p.store_partenza_nome) || '—'} · {preferenzaTesto(p) || 'nessuna pref.'}
+          {breve(p.store_partenza_nome) || '—'}{p.citta_residenza && ` · dom. ${p.citta_residenza}`}{p.citta_origine && ` · orig. ${p.citta_origine}`} · {preferenzaTesto(p) || 'nessuna pref.'}
           {p.store_consigliato && <b style={{ color: '#1F3864' }}> · {LETTERA[p.store_consigliato]}</b>}
         </div>
       )}
