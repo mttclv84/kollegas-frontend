@@ -177,7 +177,7 @@ export default function TabellaDestinazioni({ solaLettura = false, admin = false
             <table className="tabella-gwu">
               <thead>
                 <tr>
-                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Origine</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Store consigliato dal P&C BP: A alto flusso, M medio flusso, B basso flusso">INPUT</th>
+                  <th>Persona</th><th>Ruolo</th><th>Partenza</th><th>Origine</th><th>Residenza</th><th>Preferenza</th><th>Esito</th><th title="Store consigliato dal P&C BP: A alto flusso, M medio flusso, B basso flusso">FLUSSO</th>
                   <th>Store di destinazione</th><th title="Nuova apertura (New Store Opening)">NSO</th>
                 </tr>
               </thead>

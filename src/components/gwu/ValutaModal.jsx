@@ -45,7 +45,7 @@ export default function ValutaModal({ r, fase, onClose, onSalvato }) {
       </div>
       {tm && esito === 'positivo' && (
         <div className="form-group">
-          <label className="form-label">INPUT · Store consigliato *</label>
+          <label className="form-label">FLUSSO · Store consigliato *</label>
           <select className="form-control" value={flusso} onChange={e => setFlusso(e.target.value)}>
             <option value="">— scegli —</option>
             {FLUSSI.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
