@@ -77,6 +77,7 @@ export default function EHSCercaFormazioni({ onApri }) {
               <option value="">In presenza e online</option>
               <option value="PRESENZA">In presenza</option>
               <option value="ONLINE">Online</option>
+              <option value="ELEARNING">E-learning</option>
             </select>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12, flexWrap: 'wrap' }}>
@@ -106,7 +107,7 @@ export default function EHSCercaFormazioni({ onApri }) {
                       <tr key={r.id}>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {fmtDataOra(r.data)}
-                          {r.modalita === 'ONLINE' && <span className="badge badge-neutral" style={{ marginLeft: 6 }}>online</span>}
+                          {r.modalita !== 'PRESENZA' && r.modalita && <span className="badge badge-neutral" style={{ marginLeft: 6 }}>{r.modalita === 'ELEARNING' ? 'e-learning' : 'online'}</span>}
                         </td>
                         <td style={{ fontWeight: 600 }}>{r.corso_nome}</td>
                         <td>{r.negozio_nome}<div style={{ fontSize: 11, color: '#9CA3AF' }}>{r.negozio_comune}</div></td>

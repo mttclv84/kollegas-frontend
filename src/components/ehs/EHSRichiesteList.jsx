@@ -139,6 +139,7 @@ const EHSRichiesteList = forwardRef(function EHSRichiesteList({ onSelect }, ref)
                   <td>
                     <strong>{s.corso_nome}</strong>
                     {s.modalita === 'ONLINE' && <span style={{ ...tagStyle, background: '#E0F2FE', color: '#075985' }}>ONLINE</span>}
+                    {s.modalita === 'ELEARNING' && <span style={{ ...tagStyle, background: '#EDE9FE', color: '#5B21B6' }}>E-LEARNING</span>}
                     {s.eccezionale && <span style={{ ...tagStyle, background: '#EDE9FE', color: '#5B21B6' }}>ECCEZIONALE</span>}
                     {s.creata_dal_fornitore && <span style={{ ...tagStyle, background: '#FEF3C7', color: '#92400E' }}>CREATA DAL FORNITORE</span>}
                   </td>

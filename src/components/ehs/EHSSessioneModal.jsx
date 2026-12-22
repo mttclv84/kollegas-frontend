@@ -9,6 +9,7 @@ import EHSDataOraPicker from './EHSDataOraPicker'
 import EHSDocumentiSezioni from './EHSDocumentiSezioni'
 import DatiAttestatoFornitore from './DatiAttestatoFornitore'
 import '../calendario/EventoModal.css'
+import { ETICHETTA_MODALITA, MODALITA_EHS, giorniChiusura, senzaMinimo } from '../../utils/modalitaEhs'
 import BadgeLA from '../ui/BadgeLA'
 
 const STATO_LABELS = {
@@ -199,9 +200,9 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const handleProponiData = () => {
     if (!nuovaData) { toast.error('Seleziona data e ora.'); return }
     if (!docenteNome.trim() || !docenteTelefono.trim()) { toast.error('Nome del docente e telefono (docente o ente) sono obbligatori.'); return }
-    const online = modalitaScelta === 'ONLINE'
+    const online = senzaMinimo(modalitaScelta)
     const link = linkOnline.trim() || sessione.link_online
-    if (online && !link) { toast.error('Inserisci il link alla call.'); return }
+    if (modalitaScelta === 'ONLINE' && !link) { toast.error('Inserisci il link alla call.'); return }
     const minimo = Number(partMin), massimo = Number(partMax)
     // Online nessun minimo: la formazione si svolge a prescindere, serve solo il massimo.
     if (online) {
@@ -297,7 +298,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const giornoAula = sessione?.data_confermata ? new Date(sessione.data_confermata) : null
   const aulaFutura = !!giornoAula && new Date().setHours(0, 0, 0, 0) < new Date(giornoAula).setHours(0, 0, 0, 0)
   const giornoDopo = giornoAula
-    ? new Date(giornoAula.getFullYear(), giornoAula.getMonth(), giornoAula.getDate() + 1)
+    ? new Date(giornoAula.getFullYear(), giornoAula.getMonth(), giornoAula.getDate() + giorniChiusura(sessione?.modalita))
     : null
 
   const handleChiudiAula = () => {
@@ -341,15 +342,15 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
   const campiPartecipanti = (
     <div style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'center', fontSize: 13 }}>
       <span>Partecipanti</span>
-      {modalitaScelta !== 'ONLINE' && (
+      {!senzaMinimo(modalitaScelta) && (
         <input type="number" className="form-control" style={{ maxWidth: 110 }} min={PARTECIPANTI_MINIMI}
           placeholder="Minimo *" title={`Minimo (almeno ${PARTECIPANTI_MINIMI})`} value={partMin}
           onChange={e => setPartMin(e.target.value)} />
       )}
-      <input type="number" className="form-control" style={{ maxWidth: 110 }} min={modalitaScelta === 'ONLINE' ? 1 : (partMin || PARTECIPANTI_MINIMI)}
+      <input type="number" className="form-control" style={{ maxWidth: 110 }} min={senzaMinimo(modalitaScelta) ? 1 : (partMin || PARTECIPANTI_MINIMI)}
         placeholder="Massimo *" title="Massimo" value={partMax} onChange={e => setPartMax(e.target.value)} />
-      {modalitaScelta === 'ONLINE' && (
-        <span style={{ fontSize: 12, color: '#6B7280' }}>Online: nessun minimo</span>
+      {senzaMinimo(modalitaScelta) && (
+        <span style={{ fontSize: 12, color: '#6B7280' }}>{modalitaScelta === 'ELEARNING' ? 'E-learning' : 'Online'}: nessun minimo</span>
       )}
     </div>
   )
@@ -415,7 +416,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
               <div className="detail-row"><span>Stato</span><strong>{statoLabel}</strong></div>
               <div className="detail-row"><span>Modalità</span><strong>{
                 ['IN_APPROVAZIONE', 'RICHIESTA_INVIATA', 'NON_DISPONIBILE'].includes(sessione.stato)
-                  ? 'Da indicare dal fornitore' : isOnline ? '💻 Online' : '🏬 In presenza'}</strong></div>
+                  ? 'Da indicare dal fornitore' : ETICHETTA_MODALITA[sessione.modalita] || '🏬 In presenza'}</strong></div>
               {isOnline && sessione.link_online && (
                 <div className="detail-row">
                   <span>Link call</span>
@@ -570,7 +571,7 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                 {campiPartecipanti}
                 <div style={{ display: 'flex', gap: 16, marginBottom: 8, fontSize: 13, alignItems: 'center' }}>
                   <span>Modalità *</span>
-                  {[['PRESENZA', 'In presenza'], ['ONLINE', 'Online']].map(([val, label]) => (
+                  {MODALITA_EHS.map(([val, label]) => (
                     <label key={val} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <input type="radio" name="modalita" checked={modalitaScelta === val} onChange={() => setModalitaScelta(val)} />
                       {label}
@@ -671,13 +672,13 @@ export default function EHSSessioneModal({ sessioneId, onClose, onChanged }) {
                 {isFornitoreLato && wizardStep === 0 && (
                   <div style={{ marginTop: 16 }}>
                     <button className="btn btn-primary btn-sm" disabled={!chiusuraConsentita} onClick={avviaWizard}
-                      title={!chiusuraConsentita ? 'Disponibile il giorno della sessione e il giorno successivo' : undefined}>
+                      title={!chiusuraConsentita ? (sessione.modalita === 'ELEARNING' ? 'Disponibile dal giorno della sessione per 60 giorni' : 'Disponibile il giorno della sessione e il giorno successivo') : undefined}>
                       Aula Completata
                     </button>
                     {!chiusuraConsentita && giornoAula && (
                       <div style={{ fontSize: 12, color: aulaFutura ? '#9CA3AF' : '#B45309', marginTop: 6 }}>
                         {aulaFutura
-                          ? `Disponibile il ${giornoAula.toLocaleDateString('it-IT')} e il ${giornoDopo.toLocaleDateString('it-IT')}`
+                          ? `Disponibile ${sessione.modalita === 'ELEARNING' ? 'dal' : 'il'} ${giornoAula.toLocaleDateString('it-IT')} ${sessione.modalita === 'ELEARNING' ? 'al' : 'e il'} ${giornoDopo.toLocaleDateString('it-IT')}`
                           : "Termine per comunicare presenti e assenti scaduto: contatta l'EHS Admin."}
                       </div>
                     )}

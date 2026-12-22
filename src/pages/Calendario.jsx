@@ -153,6 +153,7 @@ export default function Calendario() {
               onClick={(e) => handleEventoClick(e, ev)}
               dimmed={isAulaChiusa(ev.data)}
               ehsRidotto={ev.is_ehs}
+              conLocation
             />
           ))}
         </div>

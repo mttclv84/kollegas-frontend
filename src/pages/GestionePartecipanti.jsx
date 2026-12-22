@@ -105,6 +105,8 @@ export default function GestionePartecipanti() {
   // Aule EHS (17/12/2026): i dati per l'attestato si chiedono all'iscrizione; `conDati` = chi li ha già.
   const [datiPer, setDatiPer] = useState(null) // { persona, modo: 'iscrivi' | 'completa' }
   const [conDati, setConDati] = useState(new Set())
+  // Dati richiesti per modalità (22/12/2026): 'ELEARNING' (email) o 'PRESENZA' (codice fiscale e nascita).
+  const [tipoDati, setTipoDati] = useState('PRESENZA')
 
   const fetchData = async () => {
     if (!eventoId) return
@@ -119,7 +121,8 @@ export default function GestionePartecipanti() {
       setEvento(evRes.data)
       if (evRes.data.is_ehs) {
         api.get('/ehs/dati-attestato/', { params: { evento: eventoId } })
-          .then(({ data }) => setConDati(new Set(data.con_dati))).catch(() => setConDati(new Set()))
+          .then(({ data }) => { setConDati(new Set(data.con_dati)); setTipoDati(data.tipo || 'PRESENZA') })
+          .catch(() => setConDati(new Set()))
       }
       const iscrittiData = iscRes.data.results || iscRes.data
       setIscritti(iscrittiData)
@@ -177,7 +180,7 @@ export default function GestionePartecipanti() {
     if (modo === 'iscrivi') await handleAssegna(persona.id, dati)
     else {
       await api.put('/ehs/dati-attestato/', { evento: eventoId, utente: persona.id, dati_attestato: dati })
-      toast.success('Dati per l\'attestato salvati.')
+      toast.success('Dati salvati: iscrizione completa.')
       setConDati(prev => new Set([...prev, persona.id]))
     }
     setDatiPer(null)
@@ -296,8 +299,7 @@ export default function GestionePartecipanti() {
       )}
 
       {datiPer && (
-        <DatiAttestatoModal persona={datiPer.persona} onConferma={salvaDati} onClose={() => setDatiPer(null)}
-          titolo={datiPer.modo === 'iscrivi' ? "Iscrizione: dati per l'attestato" : "Completa i dati per l'attestato"} />
+        <DatiAttestatoModal persona={datiPer.persona} tipo={tipoDati} onConferma={salvaDati} onClose={() => setDatiPer(null)} />
       )}
 
       {confermaAssegna && (
@@ -476,10 +478,10 @@ export default function GestionePartecipanti() {
                         <td>
                           {i.user_cognome} {i.user_nome}<BadgeLA attivo={i.user_long_absence} /><BadgeTMT userId={i.user} />
                           {evento?.is_ehs && !conDati.has(i.user) && i.stato === 'iscritto' && (
-                            <span title="Mancano codice fiscale, data e luogo di nascita per l'attestato"
+                            <span title={tipoDati === 'ELEARNING' ? "Manca l'email per l'e-learning" : "Manca il codice fiscale per l'attestato"}
                               style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: '#B91C1C', background: '#FEF2F2',
                                 border: '1px solid #FCA5A5', borderRadius: 4, padding: '1px 6px' }}>
-                              Dati attestato mancanti
+                              Dati iscrizione mancanti
                               {editable && !soloVisione && (
                                 <button type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 4, padding: '0 4px', fontSize: 10 }}
                                   onClick={() => setDatiPer({ persona: { id: i.user, cognome: i.user_cognome, nome: i.user_nome }, modo: 'completa' })}>

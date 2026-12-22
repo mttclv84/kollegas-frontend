@@ -198,7 +198,8 @@ export default function EHS() {
               + Nuova richiesta
             </button>
           )}
-          {isFornitore && (
+          {/* Admin e Admin EHS creano aule per conto di un fornitore (22/12/2026). */}
+          {(isFornitore || isAdmin) && (
             <button className="btn btn-primary btn-sm" onClick={() => setCreaAulaData('')}>
               + Crea aula
             </button>
@@ -279,6 +280,7 @@ export default function EHS() {
       {creaAulaData !== null && (
         <EHSAulaFornitoreModal
           dataIniziale={creaAulaData}
+          perConto={!isFornitore}
           onClose={() => setCreaAulaData(null)}
           onCreated={(sessione) => {
             setCreaAulaData(null)

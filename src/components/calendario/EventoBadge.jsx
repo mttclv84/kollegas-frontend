@@ -18,7 +18,13 @@ export const ROSSO_FUOCO_EHS = '#E8170B'
 
 // `ehsRidotto`: formazione EHS vista dal calendario principale — casella grigia larga
 // la metà e senza numero di iscritti (si gestisce nell'area EHS).
-export default function EventoBadge({ evento, onClick, dimmed = false, clickable = true, ehsRidotto = false }) {
+// Calendario generale (22/12/2026): nome dell'attività (max 23 lettere), uno spazio e la location in
+// grassetto (max 10 lettere), oltre al numero di partecipanti.
+export const MAX_NOME_STRISCIA = 23
+export const MAX_LOCATION_STRISCIA = 10
+const tronca = (testo, max) => (testo || '').trim().slice(0, max).trim()
+
+export default function EventoBadge({ evento, onClick, dimmed = false, clickable = true, ehsRidotto = false, conLocation = false }) {
   const color = dimmed || ehsRidotto ? '#9CA3AF' : getEventColor(evento)
 
   const hasLimit = evento.max_partecipanti > 0
@@ -53,7 +59,15 @@ export default function EventoBadge({ evento, onClick, dimmed = false, clickable
     <>
       {/* Presenze complete (tutti presenti o assenti): rettangolino nero al posto del pallino. */}
       <span className={`badge-dot${evento.presenze_complete ? ' badge-dot-completo' : ''}`} />
-      <span className="badge-text">{labelTesto}</span>
+      {conLocation && !occupato ? (
+        <span className="badge-text">
+          {tronca(evento.attivita_nome, MAX_NOME_STRISCIA)}
+          {evento.location_breve && <> <b>{tronca(evento.location_breve, MAX_LOCATION_STRISCIA)}</b></>}
+          {evento.giornate_totali > 1 && <span style={{ opacity: .7 }}> g{evento.giornata}/{evento.giornate_totali}</span>}
+        </span>
+      ) : (
+        <span className="badge-text">{labelTesto}</span>
+      )}
       {!occupato && (
         <span className="badge-count">
           {evento.iscritti_count}
