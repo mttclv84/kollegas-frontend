@@ -20,12 +20,21 @@ export function CellaValuta({ r, fase, onValuta }) {
     return <td title="Si valuta solo dopo una fase RA positiva" style={{ color: '#D1D5DB' }}>—</td>
   }
   const aperta = fase === 'tm' ? r.valuta_tm : r.valuta_ra
+  // Valutazione già data (23/12/2026): niente più VALUTA, l'esito e una piccola ✏️ per riaprirla
+  // finché l'edizione non viene bloccata dagli Area Manager.
+  if (aperta && valore) {
+    return (
+      <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+        <Esito valore={valore} />
+        <button className="tasto-modifica-valutazione" onClick={() => onValuta(r, fase)}
+          title="Modifica la valutazione (si può fino al blocco dell'edizione)" aria-label="Modifica la valutazione">✏️</button>
+      </td>
+    )
+  }
   if (aperta) {
     return (
       <td onClick={e => e.stopPropagation()}>
-        {valore && <><Esito valore={valore} />{' '}</>}
-        <button className="tasto-valuta" onClick={() => onValuta(r, fase)}
-          title={valore ? 'Modifica la valutazione' : 'Valuta la persona'}>valuta</button>
+        <button className="tasto-valuta" onClick={() => onValuta(r, fase)} title="Valuta la persona">valuta</button>
       </td>
     )
   }

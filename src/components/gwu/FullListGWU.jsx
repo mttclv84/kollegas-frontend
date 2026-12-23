@@ -26,11 +26,22 @@ const piuGiorni = (iso, giorni) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const dataLunga = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('it-IT')
-// La finestra aperta di una persona: { fase, dal, entro, valutata }. La fase TM ha la precedenza.
-function finestraAperta(v) {
-  if (!v) return null
-  if (v.valuta_tm && v.tm_dal) return { fase: 'tm', dal: v.tm_dal, entro: piuGiorni(v.tm_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_tm_training }
-  if (v.valuta_ra && v.ra_dal) return { fase: 'ra', dal: v.ra_dal, entro: piuGiorni(v.ra_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_ra }
+// Quanto resta evidenziata una cornice (23/12/2026): la fase RA 20 giorni dall'apertura; il passaggio a TM di
+// ruolo fino alla data di nomina. Poi le persone restano solo nella lista, con la freccetta dell'edizione.
+export const GIORNI_CORNICE_RA = 20
+// La cornice di una persona, decisa dalle date (non dal tasto VALUTA, che sparisce al blocco dell'edizione):
+// { fase, chiave, dal, entro, nomina, valutata }. Il passaggio a TM ha la precedenza. I disattivati non ci entrano.
+function cornicePer(v, oggi) {
+  if (!v || v.in_storico || !v.utente || v.utente_attivo === false) return null
+  const tm = v.provenienza === 'INT' || v.esito_ra === 'positivo'
+  if (tm && v.tm_dal && v.tm_dal <= oggi && oggi < v.data_nomina) {
+    return { fase: 'tm', chiave: `tm-${v.data_nomina}`, dal: v.tm_dal, nomina: v.data_nomina,
+      entro: piuGiorni(v.tm_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_tm_training }
+  }
+  if (v.provenienza === 'EST' && v.ra_dal && v.ra_dal <= oggi && oggi < piuGiorni(v.ra_dal, GIORNI_CORNICE_RA)) {
+    return { fase: 'ra', chiave: `ra-${v.ra_dal}`, dal: v.ra_dal,
+      entro: piuGiorni(v.ra_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_ra }
+  }
   return null
 }
 
@@ -95,23 +106,23 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
 
   const daValutare = (r) => !!(stati[r.id] && (stati[r.id].valuta_ra || stati[r.id].valuta_tm))
   const filtrate = (righe || []).filter(r => !soloDaValutare || daValutare(r))
-  // Cornici "DA VALUTARE ENTRO": una per scadenza, in ordine; chi ci entra esce dalla lista sotto.
+  const oggiIso = new Date().toISOString().slice(0, 10)
+  // Cornici delle valutazioni: prima i passaggi a TM di ruolo, poi le fasi RA; chi ci entra esce dalla lista sotto.
   const cornici = useMemo(() => {
     if (!valutazioni) return []
     const gruppi = new Map()
     for (const r of filtrate) {
-      const f = finestraAperta(stati[r.id])
+      const f = cornicePer(stati[r.id] && { ...r, ...stati[r.id] }, oggiIso)
       if (!f) continue
-      if (!gruppi.has(f.entro)) gruppi.set(f.entro, { entro: f.entro, dal: f.dal, righe: [], valutate: 0 })
-      const g = gruppi.get(f.entro)
+      if (!gruppi.has(f.chiave)) gruppi.set(f.chiave, { ...f, righe: [], valutate: 0 })
+      const g = gruppi.get(f.chiave)
       g.righe.push(r)
       if (f.valutata) g.valutate += 1
     }
-    return [...gruppi.values()].sort((a, b) => a.entro.localeCompare(b.entro))
-  }, [valutazioni, filtrate, stati])
+    return [...gruppi.values()].sort((a, b) => (a.fase === b.fase ? a.dal.localeCompare(b.dal) : a.fase === 'tm' ? -1 : 1))
+  }, [valutazioni, filtrate, stati, oggiIso])
   const inCornice = new Set(cornici.flatMap(c => c.righe.map(r => r.id)))
   const visibili = filtrate.filter(r => !inCornice.has(r.id))
-  const oggiIso = new Date().toISOString().slice(0, 10)
   const colori = useMemo(() => Object.fromEntries(opzioni.edizione.slice().reverse().map((e, i) => [e, PASTELLI[i % PASTELLI.length]])), [opzioni])
   const attivi = Object.values(filtri).filter(Boolean).length
 
@@ -270,15 +281,27 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
         </p>
       )}
       {righe !== null && cornici.map(c => {
-        const scaduta = oggiIso > c.entro
-        const colore = scaduta ? '#B91C1C' : '#B45309'
+        const completata = c.valutate === c.righe.length
+        const scaduta = !completata && oggiIso > c.entro
+        const colore = completata ? '#15803D' : scaduta ? '#B91C1C' : '#B45309'
+        const sfondo = completata ? '#F0FDF4' : scaduta ? '#FEF2F2' : '#FFFBEB'
         return (
-          <div key={c.entro} style={{ border: `2px solid ${colore}`, borderRadius: 10, padding: '8px 10px 4px', margin: '4px 0 18px',
-            background: scaduta ? '#FEF2F2' : '#FFFBEB' }}>
+          <div key={c.chiave} style={{ border: `2px solid ${colore}`, borderRadius: 10, padding: '8px 10px 4px', margin: '4px 0 18px', background: sfondo }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-              <strong style={{ color: colore, fontSize: 14, letterSpacing: '.03em' }}>DA VALUTARE ENTRO IL {dataLunga(c.entro)}</strong>
-              <span style={{ fontSize: 12, color: '#6B7280' }}>
-                finestra aperta dal {dataLunga(c.dal)} · {c.valutate} di {c.righe.length} già valutat{c.righe.length === 1 ? 'a' : 'e'}
+              <strong style={{ color: colore, fontSize: 15, letterSpacing: '.03em' }}>
+                {c.fase === 'tm' ? 'PASSAGGIO A TM DI RUOLO' : 'VALUTAZIONE FASE RA'}
+              </strong>
+              {c.fase === 'tm' && <span style={{ fontSize: 12, color: '#374151' }}>nomina il {dataLunga(c.nomina)}</span>}
+              {completata ? (
+                <>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: '#15803D' }}>✓ VALUTAZIONE COMPLETATA</span>
+                  {c.fase === 'tm' && <span style={{ fontSize: 12, fontWeight: 700, color: '#1F3864' }}>IN ATTESA DELLE DESTINAZIONI</span>}
+                </>
+              ) : (
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: colore }}>Da valutare entro il {dataLunga(c.entro)}</span>
+              )}
+              <span style={{ fontSize: 11.5, color: '#6B7280' }}>
+                aperta dal {dataLunga(c.dal)} · {c.valutate} di {c.righe.length} valutat{c.righe.length === 1 ? 'a' : 'e'}
                 {scaduta && ' · termine indicativo superato: si può ancora valutare'}
               </span>
             </div>

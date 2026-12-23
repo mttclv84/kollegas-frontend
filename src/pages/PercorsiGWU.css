@@ -30,3 +30,9 @@ select.cella-esito.esito-pdp { background: #FEE2E2; color: #991B1B; border-color
   background: transparent; color: #1F3864; border: 1px solid #A5B4CB;
 }
 .tasto-valuta:hover { background: #EEF2F8; border-color: #1F3864; }
+/* Valutazione già data: piccola matita per riaprirla (23/12/2026). */
+.tasto-modifica-valutazione {
+  margin-left: 4px; padding: 0 2px; border: none; background: transparent; cursor: pointer;
+  font-size: 11px; line-height: 1; opacity: .55; vertical-align: middle;
+}
+.tasto-modifica-valutazione:hover { opacity: 1; }
