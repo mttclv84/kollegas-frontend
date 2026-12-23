@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../api/client'
+import ModelliStatici from '../components/posta/ModelliStatici'
 
 // Comunicazioni email (solo Admin): si scrive, si scelgono i destinatari, si prova su sé stessi
 // e si invia a mano. Nessuna automazione. Ogni persona riceve la sua email (nessuno vede gli altri).
@@ -331,7 +332,8 @@ function Inviate() {
 }
 
 export default function ComunicazioniEmail() {
-  const [tab, setTab] = useState('scrivi')
+  // ?scheda=modelli-statici: dall'avviso in campanella all'apertura di una valutazione GWU.
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('scheda') || 'scrivi')
   const [opzioni, setOpzioni] = useState(null)
   const [bozza, setBozza] = useState({ oggetto: '', corpo: '', filtri: FILTRI_VUOTI, modello: null, nomeModello: '' })
   const caricaOpzioni = () => api.get('/posta/opzioni/').then(({ data }) => setOpzioni(data)).catch(() => toast.error('Pannello non disponibile.'))
@@ -352,7 +354,7 @@ export default function ComunicazioniEmail() {
         non ci sono invii automatici. Mittente: Kollegas &lt;noreply@kollegas.it&gt;, che non riceve risposte.
       </p>
       <div style={{ display: 'flex', gap: 6, marginBottom: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-        {[['scrivi', '✍️ Scrivi'], ['modelli', '🗂️ Modelli'], ['inviate', '📜 Inviate']].map(([k, t]) => (
+        {[['scrivi', '✍️ Scrivi'], ['modelli', '🗂️ Modelli'], ['modelli-statici', '🖼️ Modelli statici'], ['inviate', '📜 Inviate']].map(([k, t]) => (
           <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>
         ))}
         {tab === 'scrivi' && (bozza.oggetto || bozza.corpo) && (
@@ -362,6 +364,7 @@ export default function ComunicazioniEmail() {
       {tab === 'scrivi' && bozza.modello && <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 8 }}>Dal modello: <b>{bozza.nomeModello}</b></div>}
       {tab === 'scrivi' && <Scrivi opzioni={opzioni} bozza={bozza} setBozza={setBozza} onInviata={() => setTab('inviate')} ricaricaOpzioni={caricaOpzioni} />}
       {tab === 'modelli' && <Modelli onUsa={usaModello} />}
+      {tab === 'modelli-statici' && <ModelliStatici />}
       {tab === 'inviate' && <Inviate />}
     </div>
   )
