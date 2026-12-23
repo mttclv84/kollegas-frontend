@@ -193,7 +193,15 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
                   <td>{dataBreve(r.data_nomina)}</td>
                   {destinazioneInDefinizione(r)
                     ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
-                    : <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>}
+                    : <td title={r.store_destinazione_nome}>
+                        {/* Destinazione nuova (23/12/2026): in grassetto ed evidenziata fino alla data del trasferimento. */}
+                        {r.store_destinazione_nome && r.scadenza_trasferimento && oggiIso < r.scadenza_trasferimento
+                          ? <span title={`Nuova destinazione: trasferimento il ${dataBreve(r.scadenza_trasferimento)}`}
+                              style={{ fontWeight: 800, color: '#14532D', background: '#BBF7D0', borderRadius: 4, padding: '1px 5px' }}>
+                              {negozioBreve(r.store_destinazione_nome)}
+                            </span>
+                          : negozioBreve(r.store_destinazione_nome)}
+                      </td>}
                   <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
                     style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
                     {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
