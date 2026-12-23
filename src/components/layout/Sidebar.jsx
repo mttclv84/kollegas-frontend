@@ -83,7 +83,7 @@ const NAV_ITEMS = [
   { divider: true },
   { to: '/eccezioni',        label: 'Eccezioni Calendario',  icon: '📌', roles: ['admin'] },
   { to: '/richieste',        label: 'Richieste di Modifica', icon: '🔔', roles: ['admin', 'ho'], alertBadge: true },
-  { to: '/richieste-password', label: 'Richieste reset password', icon: '🔑', roles: ['admin'], resetBadge: true },
+  { to: '/richieste-password', label: 'Richieste reset password', icon: '🔑', roles: ['admin', 'pcbp'], resetBadge: true },
   { to: '/audit',            label: 'Audit Log',              icon: '📋', roles: ['admin'] },
   { to: '/comunicazioni',    label: 'Comunicazioni email',    icon: '✉️', roles: ['admin'] },
   { to: '/guida',            label: 'Guida',                  icon: '📘', adminEhs: true, roles: ['admin', 'admin_ehs', 'ho', 'area', 'store', 'fornitore'] },
@@ -167,6 +167,11 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   }, [user, location.pathname, giro])
 
   useEffect(() => {
+    // Il P&C BP vede le richieste di reset dei suoi negozi (23/12/2026).
+    if (user?.livello_accesso === 'pcbp') {
+      api.get('/richieste-reset-password/').then(({ data }) => setResetBadge(data.length)).catch(() => {})
+      return
+    }
     if (!user || !can(['admin'])) return
     api.get('/richieste-reset-password/').then(({ data }) => setResetBadge(data.length)).catch(() => {})
     // Disattivazioni di attività + eliminazioni di documenti chieste dai negozi (17/12/2026).

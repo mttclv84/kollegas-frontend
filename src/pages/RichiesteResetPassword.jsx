@@ -62,7 +62,8 @@ export default function RichiesteResetPassword() {
     <div>
       <h1 className="page-title">🔑 Richieste reset password</h1>
       <p style={{ fontSize: 13, color: '#6B7280', marginTop: -8, marginBottom: 16, maxWidth: 760 }}>
-        Prima di procedere verifica che la richiesta arrivi davvero dalla persona indicata.
+        Prima di procedere verifica che la richiesta arrivi davvero dalla persona indicata. Le richieste dei profili Store e
+        P&C dei negozi con un P&C BP le può gestire anche il BP: la prima risposta vale per tutti.
       </p>
       <div className="card">
         {richieste === null ? (

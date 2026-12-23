@@ -109,7 +109,7 @@ export const router = createBrowserRouter([
       { path: 'stats', element: <ProtectedRoute roles={['admin','ho','area']}><Stats /></ProtectedRoute> },
       { path: 'ehs/stats', element: <PinGate area="ehs"><ProtectedRoute roles={['admin','admin_ehs']}><StatsEHS /></ProtectedRoute></PinGate> },
       { path: 'richieste', element: <ProtectedRoute roles={['admin','ho']}><RichiesteModifica ambito="altro" /></ProtectedRoute> },
-      { path: 'richieste-password', element: <ProtectedRoute roles={['admin']}><RichiesteResetPassword /></ProtectedRoute> },
+      { path: 'richieste-password', element: <ProtectedRoute roles={['admin', 'pcbp']}><RichiesteResetPassword /></ProtectedRoute> },
       { path: 'assistenza', element: <Assistenza /> },
       { path: 'guida', element: <ProtectedRoute roles={['admin','admin_ehs','ho','area','store','fornitore']}><Guida /></ProtectedRoute> },
       // Sezione riservata: le pagine stesse controllano l'accesso (sbloccato persona per persona dall'Admin).

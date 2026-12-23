@@ -14,6 +14,8 @@ export default function Login() {
   const [errore, setErrore] = useState(false)
   const [modoReset, setModoReset] = useState(false)
   const [esitoReset, setEsitoReset] = useState('')
+  // Negozio con un P&C BP (23/12/2026): la richiesta arriva anche a lui, lo diciamo in un popup.
+  const [popupBp, setPopupBp] = useState('')
   const [inattivita] = useState(() => {
     try {
       const v = sessionStorage.getItem('logout_inattivita') === '1'
@@ -43,6 +45,7 @@ export default function Login() {
     try {
       const { data } = await api.post('/auth/richiedi-reset/', { email: form.email })
       setEsitoReset(data.detail)
+      if (data.bp) setPopupBp(data.detail)
     } catch {
       setEsitoReset('Invio non riuscito. Riprova tra qualche minuto.')
     } finally {
@@ -54,6 +57,17 @@ export default function Login() {
 
   return (
     <div className="login-page">
+      {popupBp && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          onClick={() => setPopupBp('')}>
+          <div role="alertdialog" style={{ background: '#fff', borderRadius: 12, padding: '32px 36px', textAlign: 'center', boxShadow: '0 8px 32px rgba(0,0,0,0.18)', maxWidth: 420 }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
+            <p style={{ fontSize: 16, fontWeight: 600, color: '#111827', margin: '0 0 18px', lineHeight: 1.45 }}>{popupBp}</p>
+            <button className="btn btn-primary" onClick={() => setPopupBp('')}>Ho capito</button>
+          </div>
+        </div>
+      )}
       {errore && (
         <div
           style={{
@@ -111,7 +125,7 @@ export default function Login() {
             ) : (
               <>
                 <p style={{ fontSize: 13, color: '#6B7280', margin: '0 0 12px' }}>
-                  La richiesta arriva all'Admin, che ti comunicherà una password temporanea.
+                  La richiesta arriva all'Admin (o allo Store P&C BP del tuo negozio), che ti comunicherà una password temporanea.
                 </p>
                 <div className="form-group">
                   <label className="form-label">Email</label>
