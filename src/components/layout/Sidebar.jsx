@@ -118,7 +118,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen }) {
   // P&C BP: persone con VALUTA aperto nel negozio scelto → pallino sulla Full list GWU.
   const [daValutare, setDaValutare] = useState(0)
   useEffect(() => {
-    if (!accessoGwu?.valutazioni || user?.livello_accesso !== 'pcbp') { setDaValutare(0); return }
+    if (!accessoGwu?.valutazioni || !['pcbp', 'storemgr'].includes(user?.livello_accesso)) { setDaValutare(0); return }
     api.get('/gwu/valutazioni/').then(({ data }) => setDaValutare(data.filter(r => r.valuta_ra || r.valuta_tm).length))
       .catch(() => setDaValutare(0))
   }, [accessoGwu?.valutazioni, user?.livello_accesso, giro])

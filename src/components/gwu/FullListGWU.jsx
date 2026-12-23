@@ -191,7 +191,7 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
                   </td>
                   <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
                   {valutazioni && (
-                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }} data-sl-consentito="1">
                       {inCorso && r.bloccata && !r.sblocco_richiesto && (
                         <button className="btn btn-sm btn-secondary" style={{ fontSize: 10.5, padding: '1px 8px' }}
                           title="Cliccando richiedi lo sblocco ad Admin" onClick={() => chiediSblocco(r)}>🔓 Richiedi sblocco</button>

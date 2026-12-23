@@ -11,6 +11,8 @@ function nascondiAzioni(radice, conDownload = false) {
   radice.querySelectorAll('button:not([data-sl])').forEach(b => {
     b.dataset.sl = '1'
     if (b.closest('.sidebar')) return
+    // Azioni concesse anche in sola lettura (valutazioni GWU per l'SM, 23/12/2026).
+    if (b.closest('[data-sl-consentito]')) return
     const testo = `${b.textContent} ${b.title || ''}`
     if (conDownload && DOWNLOAD.test(testo)) return
     if (AZIONI.test(testo)) {
@@ -46,7 +48,7 @@ export function SolaLetturaStoreManager() {
       background: '#111827', color: '#fff', padding: '6px 16px', borderRadius: 999, fontSize: 12,
       fontWeight: 700, letterSpacing: 0.5, boxShadow: '0 4px 14px rgba(0,0,0,0.25)', pointerEvents: 'none',
     }}>
-      👁 SM · SOLA LETTURA
+      👁 SM · SOLA LETTURA (tranne le valutazioni GWU)
     </div>
   )
 }

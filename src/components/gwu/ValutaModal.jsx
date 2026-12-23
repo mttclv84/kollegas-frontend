@@ -33,6 +33,7 @@ export default function ValutaModal({ r, fase, onClose, onSalvato }) {
 
   return (
     <Modal title={`VALUTA — ${r.cognome} ${r.nome}`} onClose={onClose}>
+      <div data-sl-consentito="1">
       <p style={{ fontSize: 12.5, color: '#6B7280', margin: '0 0 10px' }}>
         {tm ? 'Fine del TM in training (nomina a TM di ruolo)' : 'Fine della fase RA (3° mese)'} · edizione {r.edizione} · {r.store_partenza_nome}
       </p>
@@ -65,6 +66,7 @@ export default function ValutaModal({ r, fase, onClose, onSalvato }) {
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
         <button className="btn btn-secondary" onClick={onClose}>Annulla</button>
         <button className="btn btn-primary" onClick={salva} disabled={salvando}>{salvando ? 'Salvataggio…' : 'Salva valutazione'}</button>
+      </div>
       </div>
     </Modal>
   )

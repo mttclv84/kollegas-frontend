@@ -24,7 +24,7 @@ export function CellaValuta({ r, fase, onValuta }) {
   // finché l'edizione non viene bloccata dagli Area Manager.
   if (aperta && valore) {
     return (
-      <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+      <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }} data-sl-consentito="1">
         <Esito valore={valore} />
         <button className="tasto-modifica-valutazione" onClick={() => onValuta(r, fase)}
           title="Modifica la valutazione (si può fino al blocco dell'edizione)" aria-label="Modifica la valutazione">✏️</button>
@@ -33,7 +33,7 @@ export function CellaValuta({ r, fase, onValuta }) {
   }
   if (aperta) {
     return (
-      <td onClick={e => e.stopPropagation()}>
+      <td onClick={e => e.stopPropagation()} data-sl-consentito="1">
         <button className="tasto-valuta" onClick={() => onValuta(r, fase)} title="Valuta la persona">valuta</button>
       </td>
     )
