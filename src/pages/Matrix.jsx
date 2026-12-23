@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { conta, fmtData } from '../utils/matrix'
 import AreeMatrix from './matrix/AreeMatrix'
 import GrandTotalMatrix from './matrix/GrandTotalMatrix'
+import RecapMatrix from './matrix/RecapMatrix'
 import TabellaDestinazioni from '../components/gwu/TabellaDestinazioni'
 import AnalyticsAree from './matrix/AnalyticsAree'
 
@@ -134,7 +135,7 @@ export default function Matrix() {
   const sola = !!user?.sola_lettura || !!user?.visualizzato_da
   const onIdeale = (id, ideale) => setDati(d => ({ ...d, negozi: d.negozi.map(n => (n.id === id ? { ...n, ideale } : n)) }))
   const onCompleanno = (id, compleanno) => setDati(d => ({ ...d, persone: d.persone.map(p => (p.id === id ? { ...p, compleanno } : p)) }))
-  const schede = [['recap', '📋 Grand Total'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Simulazioni'],
+  const schede = [['recap', '📋 Grand Total'], ['recap-vacancies', '📑 RECAP'], ['analytics', '📊 Analytics Aree'], ['aree', '🗺️ Simulazioni'],
     ...(admin ? [['spostamenti', `📅 Spostamenti programmati${dati.proposte.length ? ` (${dati.proposte.length} da vedere)` : ''}`], ['accessi', '🔐 Accessi']] : [])]
 
   return (
@@ -148,6 +149,7 @@ export default function Matrix() {
         {schede.map(([k, t]) => <button key={k} style={stileTab(tab === k)} onClick={() => setTab(k)}>{t}</button>)}
       </div>
       {tab === 'recap' && <GrandTotalMatrix dati={dati} conteggi={conteggi} admin={admin && !sola} onIdeale={onIdeale} />}
+      {tab === 'recap-vacancies' && <RecapMatrix dati={dati} conteggi={conteggi} />}
       {tab === 'analytics' && <AnalyticsAree dati={dati} conteggi={conteggi} onCompleanno={onCompleanno} sola={sola} />}
       {tab === 'aree' && <AreeMatrix dati={dati} admin={admin && !sola} onCambio={carica} />}
       {tab === 'spostamenti' && admin && <Spostamenti dati={dati} onCambio={carica} />}
