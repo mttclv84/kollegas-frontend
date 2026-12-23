@@ -17,6 +17,23 @@ const RUOLI_DEL_PERCORSO = ['GWU RA-TM', 'Team Manager', 'Team Visual Manager', 
 const cresciuto = (r) => r.esito_finale === 'positivo' && !RUOLI_DEL_PERCORSO.includes(r.utente_ruolo || '')
 const dataBreve = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '')
 const chiaveEdizione = (e) => { const [m, a] = String(e || '').split('.'); return `${a || ''}${(m || '').padStart(2, '0')}` }
+// Finestre di valutazione aperte (23/12/2026): chi è da valutare sale in alto, in una cornice
+// "DA VALUTARE ENTRO" con la scadenza a 14 giorni dall'apertura. È solo un'indicazione: dopo non si blocca nulla.
+export const GIORNI_SCADENZA_VALUTAZIONE = 14
+const piuGiorni = (iso, giorni) => {
+  const d = new Date(iso + 'T00:00:00')
+  d.setDate(d.getDate() + giorni)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const dataLunga = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('it-IT')
+// La finestra aperta di una persona: { fase, dal, entro, valutata }. La fase TM ha la precedenza.
+function finestraAperta(v) {
+  if (!v) return null
+  if (v.valuta_tm && v.tm_dal) return { fase: 'tm', dal: v.tm_dal, entro: piuGiorni(v.tm_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_tm_training }
+  if (v.valuta_ra && v.ra_dal) return { fase: 'ra', dal: v.ra_dal, entro: piuGiorni(v.ra_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_ra }
+  return null
+}
+
 const PASTELLI = ['#FDECEC', '#FEF3E2', '#FEFBE0', '#EAF7EC', '#E6F4F6', '#E9F0FC', '#F0EBFB', '#FBEAF4', '#F1F5E8', '#EDEFF2']
 
 const VUOTI = {
@@ -77,7 +94,24 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
   }, [tutti])
 
   const daValutare = (r) => !!(stati[r.id] && (stati[r.id].valuta_ra || stati[r.id].valuta_tm))
-  const visibili = (righe || []).filter(r => !soloDaValutare || daValutare(r))
+  const filtrate = (righe || []).filter(r => !soloDaValutare || daValutare(r))
+  // Cornici "DA VALUTARE ENTRO": una per scadenza, in ordine; chi ci entra esce dalla lista sotto.
+  const cornici = useMemo(() => {
+    if (!valutazioni) return []
+    const gruppi = new Map()
+    for (const r of filtrate) {
+      const f = finestraAperta(stati[r.id])
+      if (!f) continue
+      if (!gruppi.has(f.entro)) gruppi.set(f.entro, { entro: f.entro, dal: f.dal, righe: [], valutate: 0 })
+      const g = gruppi.get(f.entro)
+      g.righe.push(r)
+      if (f.valutata) g.valutate += 1
+    }
+    return [...gruppi.values()].sort((a, b) => a.entro.localeCompare(b.entro))
+  }, [valutazioni, filtrate, stati])
+  const inCornice = new Set(cornici.flatMap(c => c.righe.map(r => r.id)))
+  const visibili = filtrate.filter(r => !inCornice.has(r.id))
+  const oggiIso = new Date().toISOString().slice(0, 10)
   const colori = useMemo(() => Object.fromEntries(opzioni.edizione.slice().reverse().map((e, i) => [e, PASTELLI[i % PASTELLI.length]])), [opzioni])
   const attivi = Object.values(filtri).filter(Boolean).length
 
@@ -86,6 +120,81 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
     scaricaExcel(`/gwu/full-list/excel/${qs ? `?${qs}` : ''}`, `Full_list_GWU_RA-TM_${new Date().toISOString().slice(0, 10)}.xlsx`)
       .catch(() => toast.error('Export non riuscito.'))
   }
+
+  // La tabella delle persone: la usano le cornici "DA VALUTARE ENTRO" e la lista completa.
+  const tabella = (lista) => (
+        <div className="table-wrapper">
+          <table className="tabella-gwu">
+            <thead>
+              <tr>
+                <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Start</th>
+                <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
+                <th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
+                <th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th>
+                {valutazioni && <th></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map(riga => {
+                const v = stati[riga.id]
+                const r = v ? { ...riga, ...v } : riga   // con le valutazioni: commenti, VALUTA, blocchi
+                const inCorso = v && !v.in_storico
+                return (
+                <tr key={r.id} onClick={() => setCrescita(riga)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}
+                  title={preferenzaTesto(r) ? `Preferenza: ${preferenzaTesto(r)}` : undefined}>
+                  <NomeGWU r={r} avvisoDisattivato />
+                  <td>{r.fy}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {inValutazione(r) && (
+                      <span title={`Edizione in valutazione e inserimento negozi: dal ${dataBreve(r.data_richiesta_feedback)} al ${dataBreve(r.scadenza_trasferimento)}`}
+                        style={{ color: '#DC2626', fontWeight: 900, marginRight: 3 }}>➤</span>
+                    )}
+                    {r.edizione}
+                  </td>
+                  <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
+                  <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
+                  <td>{dataBreve(r.data_start)}</td>
+                  <td><span className={`badge ${(FASI[r.fase] || [])[1] || 'badge-neutral'}`} style={{ fontSize: 10, padding: '1px 5px', whiteSpace: 'nowrap' }}
+                    title={(FASI[r.fase] || [''])[0]}>{FASE_BREVE[r.fase] || ''}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>
+                  {inCorso ? (
+                    <>
+                      <CellaValuta r={r} fase="ra" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
+                      <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
+                    </>
+                  ) : (
+                    <>
+                      <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
+                      <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
+                    </>
+                  )}
+                  <td>{dataBreve(r.data_nomina)}</td>
+                  {destinazioneInDefinizione(r)
+                    ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
+                    : <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>}
+                  <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
+                    style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
+                    {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
+                  </td>
+                  <td title={r.utente_ruolo}>
+                    {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
+                  </td>
+                  <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
+                  {valutazioni && (
+                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+                      {inCorso && r.bloccata && !r.sblocco_richiesto && (
+                        <button className="btn btn-sm btn-secondary" style={{ fontSize: 10.5, padding: '1px 8px' }}
+                          title="Cliccando richiedi lo sblocco ad Admin" onClick={() => chiediSblocco(r)}>🔓 Richiedi sblocco</button>
+                      )}
+                      {inCorso && r.sblocco_richiesto && <span style={{ fontSize: 10.5, color: '#92400E' }}>⏳ sblocco richiesto</span>}
+                    </td>
+                  )}
+                </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+  )
 
   if (tutti === null) return <div className="loading-center"><div className="spinner" /></div>
 
@@ -146,7 +255,7 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
           </label>
         )}
         {attivi > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setFiltri(VUOTI)}>✕ Azzera filtri</button>}
-        <span style={{ fontSize: 11.5, color: '#6B7280' }}>{righe === null ? '…' : `${visibili.length} persone`}</span>
+        <span style={{ fontSize: 11.5, color: '#6B7280' }}>{righe === null ? '…' : `${filtrate.length} persone`}</span>
         {excel && (
           <div style={{ marginLeft: 'auto' }}>
             <button className="btn btn-secondary" onClick={scarica} disabled={!righe?.length}
@@ -160,78 +269,28 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
           (solo EST) e del TM in training; si può cambiare finché gli Area Manager non bloccano l'edizione (🔒). 💬 = commenti (passa il mouse).
         </p>
       )}
+      {righe !== null && cornici.map(c => {
+        const scaduta = oggiIso > c.entro
+        const colore = scaduta ? '#B91C1C' : '#B45309'
+        return (
+          <div key={c.entro} style={{ border: `2px solid ${colore}`, borderRadius: 10, padding: '8px 10px 4px', margin: '4px 0 18px',
+            background: scaduta ? '#FEF2F2' : '#FFFBEB' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+              <strong style={{ color: colore, fontSize: 14, letterSpacing: '.03em' }}>DA VALUTARE ENTRO IL {dataLunga(c.entro)}</strong>
+              <span style={{ fontSize: 12, color: '#6B7280' }}>
+                finestra aperta dal {dataLunga(c.dal)} · {c.valutate} di {c.righe.length} già valutat{c.righe.length === 1 ? 'a' : 'e'}
+                {scaduta && ' · termine indicativo superato: si può ancora valutare'}
+              </span>
+            </div>
+            {tabella(c.righe)}
+          </div>
+        )
+      })}
       {righe === null ? <div className="loading-center"><div className="spinner" /></div> : (
-        <div className="table-wrapper">
-          <table className="tabella-gwu">
-            <thead>
-              <tr>
-                <th>Persona</th><th>FY</th><th>Ed.</th><th title="Ruolo · INT/EST">Ruolo</th><th>Partenza</th><th>Start</th>
-                <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
-                <th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
-                <th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th>
-                {valutazioni && <th></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {visibili.map(riga => {
-                const v = stati[riga.id]
-                const r = v ? { ...riga, ...v } : riga   // con le valutazioni: commenti, VALUTA, blocchi
-                const inCorso = v && !v.in_storico
-                return (
-                <tr key={r.id} onClick={() => setCrescita(riga)} style={{ cursor: 'pointer', background: colori[r.edizione] || '#fff' }}
-                  title={preferenzaTesto(r) ? `Preferenza: ${preferenzaTesto(r)}` : undefined}>
-                  <NomeGWU r={r} avvisoDisattivato />
-                  <td>{r.fy}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {inValutazione(r) && (
-                      <span title={`Edizione in valutazione e inserimento negozi: dal ${dataBreve(r.data_richiesta_feedback)} al ${dataBreve(r.scadenza_trasferimento)}`}
-                        style={{ color: '#DC2626', fontWeight: 900, marginRight: 3 }}>➤</span>
-                    )}
-                    {r.edizione}
-                  </td>
-                  <td><RuoloGWU v={r.ruolo_target} /> · <Provenienza v={r.provenienza} /></td>
-                  <td title={r.store_partenza_nome}>{negozioBreve(r.store_partenza_nome)}</td>
-                  <td>{dataBreve(r.data_start)}</td>
-                  <td><span className={`badge ${(FASI[r.fase] || [])[1] || 'badge-neutral'}`} style={{ fontSize: 10, padding: '1px 5px', whiteSpace: 'nowrap' }}
-                    title={(FASI[r.fase] || [''])[0]}>{FASE_BREVE[r.fase] || ''}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>
-                  {inCorso ? (
-                    <>
-                      <CellaValuta r={r} fase="ra" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
-                      <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
-                    </>
-                  ) : (
-                    <>
-                      <td title={etichetta(ESITI, r.esito_ra)}>{r.provenienza === 'INT' ? '—' : ESITO_BREVE[r.esito_ra] || ''}</td>
-                      <td title={etichetta(ESITI, r.esito_tm_training)}>{ESITO_BREVE[r.esito_tm_training] || ''}</td>
-                    </>
-                  )}
-                  <td>{dataBreve(r.data_nomina)}</td>
-                  {destinazioneInDefinizione(r)
-                    ? <td style={{ color: '#9CA3AF', fontStyle: 'italic', fontWeight: 400 }}>{IN_DEFINIZIONE}</td>
-                    : <td title={r.store_destinazione_nome}>{negozioBreve(r.store_destinazione_nome)}</td>}
-                  <td title={r.utente ? (r.utente_attivo ? 'Profilo attivo' : 'Profilo disattivato') : 'Solo storico, senza profilo'}
-                    style={{ textAlign: 'center', color: r.utente ? (r.utente_attivo ? '#059669' : '#9CA3AF') : '#D1D5DB' }}>
-                    {r.utente ? (r.utente_attivo ? '●' : '○') : '–'}
-                  </td>
-                  <td title={r.utente_ruolo}>
-                    {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
-                  </td>
-                  <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
-                  {valutazioni && (
-                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
-                      {inCorso && r.bloccata && !r.sblocco_richiesto && (
-                        <button className="btn btn-sm btn-secondary" style={{ fontSize: 10.5, padding: '1px 8px' }}
-                          title="Cliccando richiedi lo sblocco ad Admin" onClick={() => chiediSblocco(r)}>🔓 Richiedi sblocco</button>
-                      )}
-                      {inCorso && r.sblocco_richiesto && <span style={{ fontSize: 10.5, color: '#92400E' }}>⏳ sblocco richiesto</span>}
-                    </td>
-                  )}
-                </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+        {cornici.length > 0 && <div style={{ fontSize: 12.5, fontWeight: 700, color: '#374151', margin: '0 0 6px' }}>Tutte le altre persone</div>}
+        {tabella(visibili)}
+        </>
       )}
       {crescita && <CrescitaProfilo percorso={crescita} onClose={() => setCrescita(null)} />}
       {valuta && (
