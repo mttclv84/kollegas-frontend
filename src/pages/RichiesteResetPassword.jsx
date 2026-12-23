@@ -42,7 +42,7 @@ export default function RichiesteResetPassword() {
 
   const decidi = async (r, azione) => {
     const domanda = azione === 'reset'
-      ? `Generare una password temporanea per ${r.utente_nome}? La password attuale smetterà di funzionare.`
+      ? `Prima di generarla, verifica con il negozio indicato (ad esempio con una telefonata) che la richiesta sia partita davvero da loro.\n\nGenerare una password temporanea per ${r.utente_nome}? La password attuale smetterà di funzionare.`
       : `Rifiutare la richiesta di ${r.utente_nome}?`
     if (!window.confirm(domanda)) return
     setBusy(r.id)
@@ -62,7 +62,7 @@ export default function RichiesteResetPassword() {
     <div>
       <h1 className="page-title">🔑 Richieste reset password</h1>
       <p style={{ fontSize: 13, color: '#6B7280', marginTop: -8, marginBottom: 16, maxWidth: 760 }}>
-        Prima di procedere verifica che la richiesta arrivi davvero dalla persona indicata. Le richieste dei profili Store e
+        Prima di procedere verifica che la richiesta arrivi davvero dal negozio indicato. Le richieste dei profili Store e
         P&C dei negozi con un P&C BP le può gestire anche il BP: la prima risposta vale per tutti.
       </p>
       <div className="card">
