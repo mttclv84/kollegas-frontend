@@ -42,15 +42,8 @@ export function SolaLetturaStoreManager() {
     obs.observe(document.body, { childList: true, subtree: true })
     return () => obs.disconnect()
   }, [])
-  return (
-    <div style={{
-      position: 'fixed', bottom: 14, left: '50%', transform: 'translateX(-50%)', zIndex: 99991,
-      background: '#111827', color: '#fff', padding: '6px 16px', borderRadius: 999, fontSize: 12,
-      fontWeight: 700, letterSpacing: 0.5, boxShadow: '0 4px 14px rgba(0,0,0,0.25)', pointerEvents: 'none',
-    }}>
-      👁 SM · SOLA LETTURA (tranne le valutazioni GWU)
-    </div>
-  )
+  // Nessuna scritta "sola lettura" (23/12/2026, decisione dell'utente): ora l'SM valuta i GWU e confondeva.
+  return null
 }
 
 export default function SolaLettura({ user }) {
