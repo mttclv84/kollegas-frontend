@@ -114,12 +114,24 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
     for (const r of filtrate) {
       const f = cornicePer(stati[r.id] && { ...r, ...stati[r.id] }, oggiIso)
       if (!f) continue
-      if (!gruppi.has(f.chiave)) gruppi.set(f.chiave, { ...f, righe: [], valutate: 0 })
+      if (!gruppi.has(f.chiave)) gruppi.set(f.chiave, { ...f, righe: [], valutate: 0, positivi: 0, conDestinazione: 0 })
       const g = gruppi.get(f.chiave)
       g.righe.push(r)
       if (f.valutata) g.valutate += 1
+      const v = { ...r, ...stati[r.id] }
+      if (f.fase === 'tm' && v.esito_tm_training === 'positivo') {
+        g.positivi += 1
+        if (v.store_destinazione_nome) g.conDestinazione += 1
+      }
     }
-    return [...gruppi.values()].sort((a, b) => (a.fase === b.fase ? a.dal.localeCompare(b.dal) : a.fase === 'tm' ? -1 : 1))
+    // Ordine (23/12/2026): prima i passaggi a TM ancora da valutare, poi quelli in attesa delle destinazioni,
+    // poi quelli con le destinazioni arrivate; in fondo le fasi RA. A parità, per data di apertura.
+    const stato = (g) => {
+      if (g.fase !== 'tm') return 3
+      if (g.valutate < g.righe.length) return 0
+      return g.conDestinazione < g.positivi ? 1 : 2
+    }
+    return [...gruppi.values()].sort((a, b) => stato(a) - stato(b) || a.dal.localeCompare(b.dal))
   }, [valutazioni, filtrate, stati, oggiIso])
   const inCornice = new Set(cornici.flatMap(c => c.righe.map(r => r.id)))
   const visibili = filtrate.filter(r => !inCornice.has(r.id))
@@ -282,6 +294,8 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
       )}
       {righe !== null && cornici.map(c => {
         const completata = c.valutate === c.righe.length
+        // Destinazioni arrivate: ogni positivo ha il suo store di destinazione.
+        const destinazioniArrivate = c.fase === 'tm' && completata && c.conDestinazione === c.positivi
         const scaduta = !completata && oggiIso > c.entro
         const colore = completata ? '#15803D' : scaduta ? '#B91C1C' : '#B45309'
         const sfondo = completata ? '#F0FDF4' : scaduta ? '#FEF2F2' : '#FFFBEB'
@@ -295,7 +309,7 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
               {completata ? (
                 <>
                   <span style={{ fontSize: 12, fontWeight: 800, color: '#15803D' }}>✓ VALUTAZIONE COMPLETATA</span>
-                  {c.fase === 'tm' && <span style={{ fontSize: 12, fontWeight: 700, color: '#1F3864' }}>IN ATTESA DELLE DESTINAZIONI</span>}
+                  {c.fase === 'tm' && !destinazioniArrivate && <span style={{ fontSize: 12, fontWeight: 700, color: '#1F3864' }}>IN ATTESA DELLE DESTINAZIONI</span>}
                 </>
               ) : (
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: colore }}>Da valutare entro il {dataLunga(c.entro)}</span>
