@@ -12,7 +12,7 @@ export function Esito({ valore }) {
 
 // Cella di una fase: VALUTA quando la finestra dei 40 giorni è aperta, altrimenti l'esito (o la data di apertura).
 // Il clic su VALUTA non apre la scheda della persona (la riga della Full list è cliccabile).
-export function CellaValuta({ r, fase, onValuta }) {
+export function CellaValuta({ r, fase, onValuta, onSblocco }) {
   const valore = fase === 'tm' ? r.esito_tm_training : r.esito_ra
   if (fase === 'ra' && r.provenienza === 'INT') return <td title="Gli interni non fanno la fase RA">—</td>
   // EST con fase RA non positiva: niente valutazione del TM in training.
@@ -41,9 +41,20 @@ export function CellaValuta({ r, fase, onValuta }) {
   const dal = fase === 'tm' ? r.tm_dal : r.ra_dal
   const oggi = new Date().toISOString().slice(0, 10)
   return (
-    <td title={!valore && dal > oggi ? `VALUTA si attiva il ${dataBreve(dal)}` : etichetta(ESITI, valore)}>
+    <td title={!valore && dal > oggi ? `VALUTA si attiva il ${dataBreve(dal)}` : etichetta(ESITI, valore)}
+      style={{ whiteSpace: 'nowrap' }} data-sl-consentito="1">
       {valore ? <Esito valore={valore} /> : (dal > oggi ? <span style={{ color: '#9CA3AF', fontSize: 10.5 }}>dal {dataBreve(dal)}</span> : <span style={{ color: '#9CA3AF' }}>—</span>)}
-      {r.bloccata && valore && <span title="Edizione salvata e bloccata dagli Area Manager" style={{ marginLeft: 4 }}>🔒</span>}
+      {/* Edizione bloccata: lo sblocco si chiede cliccando il lucchetto (23/12/2026). Nel TMT il lucchetto c'è
+          anche senza esito, per chiedere di valutare dopo il blocco. */}
+      {r.bloccata && (valore || fase === 'tm') && (
+        r.sblocco_richiesto
+          ? <span title="Sblocco richiesto: in attesa dell'Admin" style={{ marginLeft: 4, fontSize: 11 }}>⏳</span>
+          : onSblocco
+            ? <button className="tasto-modifica-valutazione" style={{ opacity: 0.85 }} onClick={e => { e.stopPropagation(); onSblocco(r) }}
+                title="Edizione bloccata dagli Area Manager: clicca il lucchetto per chiedere lo sblocco all'Admin"
+                aria-label="Chiedi lo sblocco all'Admin">🔒</button>
+            : <span title="Edizione salvata e bloccata dagli Area Manager" style={{ marginLeft: 4 }}>🔒</span>
+      )}
     </td>
   )
 }

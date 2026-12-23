@@ -36,7 +36,8 @@ function cornicePer(v, oggi) {
   const tm = v.provenienza === 'INT' || v.esito_ra === 'positivo'
   if (tm && v.tm_dal && v.tm_dal <= oggi && oggi < v.data_nomina) {
     return { fase: 'tm', chiave: `tm-${v.data_nomina}`, dal: v.tm_dal, nomina: v.data_nomina,
-      entro: piuGiorni(v.tm_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_tm_training }
+      entro: piuGiorni(v.tm_dal, GIORNI_SCADENZA_VALUTAZIONE), valutata: !!v.esito_tm_training,
+      trasferimento: v.scadenza_trasferimento }
   }
   if (v.provenienza === 'EST' && v.ra_dal && v.ra_dal <= oggi && oggi < piuGiorni(v.ra_dal, GIORNI_CORNICE_RA)) {
     return { fase: 'ra', chiave: `ra-${v.ra_dal}`, dal: v.ra_dal,
@@ -154,7 +155,6 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
                 <th>Fase</th><th title="Esito fase RA (solo EST)">RA</th><th title="Esito TM in training">TMT</th><th>Nomina</th>
                 <th>Destin.</th><th title="Profilo Kollegas">Prof.</th>
                 <th title="Ruolo di oggi del profilo Kollegas">Ruolo oggi</th><th title="Negozio di oggi">Negozio oggi</th>
-                {valutazioni && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -181,8 +181,8 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
                     title={(FASI[r.fase] || [''])[0]}>{FASE_BREVE[r.fase] || ''}{r.mese_percorso ? ` ${r.mese_percorso}` : ''}</span></td>
                   {inCorso ? (
                     <>
-                      <CellaValuta r={r} fase="ra" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
-                      <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} />
+                      <CellaValuta r={r} fase="ra" onValuta={(x, f) => setValuta({ r: x, fase: f })} onSblocco={chiediSblocco} />
+                      <CellaValuta r={r} fase="tm" onValuta={(x, f) => setValuta({ r: x, fase: f })} onSblocco={chiediSblocco} />
                     </>
                   ) : (
                     <>
@@ -210,15 +210,6 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
                     {r.utente_ruolo}{cresciuto(r) && <span title="Cresciuto dopo il percorso" style={{ color: '#059669', fontWeight: 800, marginLeft: 3 }}>↑</span>}
                   </td>
                   <td title={r.utente_store}>{negozioBreve(r.utente_store)}</td>
-                  {valutazioni && (
-                    <td onClick={e => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }} data-sl-consentito="1">
-                      {inCorso && r.bloccata && !r.sblocco_richiesto && (
-                        <button className="btn btn-sm btn-secondary" style={{ fontSize: 10.5, padding: '1px 8px' }}
-                          title="Cliccando richiedi lo sblocco ad Admin" onClick={() => chiediSblocco(r)}>🔓 Richiedi sblocco</button>
-                      )}
-                      {inCorso && r.sblocco_richiesto && <span style={{ fontSize: 10.5, color: '#92400E' }}>⏳ sblocco richiesto</span>}
-                    </td>
-                  )}
                 </tr>
                 )
               })}
@@ -313,7 +304,11 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
               <strong style={{ color: colore, fontSize: 15, letterSpacing: '.03em' }}>
                 {c.fase === 'tm' ? 'PASSAGGIO A TM DI RUOLO' : 'VALUTAZIONE FASE RA'}
               </strong>
-              {c.fase === 'tm' && <span style={{ fontSize: 12, color: '#374151' }}>nomina il {dataLunga(c.nomina)}</span>}
+              {c.fase === 'tm' && (
+                <span style={{ fontSize: 12, color: '#374151' }}>
+                  nomina il {dataLunga(c.nomina)}{c.trasferimento && <> · trasferimento previsto il {dataLunga(c.trasferimento)}</>}
+                </span>
+              )}
               {completata ? (
                 <>
                   <span style={{ fontSize: 12, fontWeight: 800, color: '#15803D' }}>✓ VALUTAZIONE COMPLETATA</span>
@@ -322,9 +317,9 @@ export default function FullListGWU({ excel = false, valutazioni = false }) {
               ) : (
                 <span style={{ fontSize: 11.5, fontWeight: 700, color: colore }}>Da valutare entro il {dataLunga(c.entro)}</span>
               )}
-              <span style={{ fontSize: 11.5, color: '#6B7280' }}>
-                aperta dal {dataLunga(c.dal)} · {c.valutate} di {c.righe.length} valutat{c.righe.length === 1 ? 'a' : 'e'}
-                {scaduta && ' · termine indicativo superato: si può ancora valutare'}
+              {scaduta && <span style={{ fontSize: 11, color: '#B91C1C' }}>termine indicativo superato: si può ancora valutare</span>}
+              <span style={{ marginLeft: 'auto', fontSize: 10.5, color: '#6B7280' }}>
+                {c.valutate}/{c.righe.length} valutat{c.righe.length === 1 ? 'a' : 'e'}
               </span>
             </div>
             {tabella(c.righe)}
